@@ -1,6 +1,6 @@
 // Keeps Potion Pour working offline. Bump VERSION whenever you upload new files.
-const VERSION = "potion-pour-v8";
-const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png"];
+const VERSION = "potion-pour-v9";
+const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
 self.addEventListener("install", e => {
   // cache: "reload" makes sure we save fresh copies from GitHub, not the iPad's short-term copies
