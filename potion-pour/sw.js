@@ -1,9 +1,14 @@
 // Keeps Potion Pour working offline. Bump VERSION whenever you upload new files.
-const VERSION = "potion-pour-v7";
+const VERSION = "potion-pour-v8";
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // cache: "reload" makes sure we save fresh copies from GitHub, not the iPad's short-term copies
+  e.waitUntil(
+    caches.open(VERSION)
+      .then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", e => {
@@ -20,7 +25,7 @@ self.addEventListener("fetch", e => {
   e.respondWith(
     caches.open(VERSION).then(cache =>
       cache.match(e.request).then(cached => {
-        const fresh = fetch(e.request).then(res => {
+        const fresh = fetch(e.request, { cache: "no-cache" }).then(res => {
           if (res.ok) cache.put(e.request, res.clone());
           return res;
         }).catch(() => cached);
