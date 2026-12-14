@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Potion Pour">
+<meta name="theme-color" content="#2a1b4d">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Potion Pour</title>
+<style>
+  :root {
+    --bg1: #2a1b4d;
+    --bg2: #14203f;
+    --glass: rgba(255,255,255,0.14);
+    --glass-edge: rgba(255,255,255,0.55);
+    --text: #fff8e8;
+    --seg: 46px;
+    --vw: 58px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%;
+    background: radial-gradient(circle at 50% 20%, var(--bg1), var(--bg2) 75%);
+    color: var(--text);
+    font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: manipulation;
+    -webkit-user-select: none; user-select: none;
+    overflow: hidden;
+  }
+  body {
+    display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 20px 0;
+  }
+  h1 { margin: 0; font-size: 26px; letter-spacing: 0.5px; }
+  .level { font-size: 22px; opacity: 0.9; }
+  .icon-btn {
+    background: var(--glass); border: 2px solid rgba(255,255,255,0.25);
+    color: var(--text); border-radius: 14px; font-size: 22px;
+    width: 48px; height: 48px; cursor: pointer;
+  }
+  main {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    padding: 10px;
+  }
+  #board {
+    display: flex; flex-wrap: wrap; justify-content: center; align-content: center;
+    gap: 26px 20px; max-width: 100%;
+  }
+  .row-break { flex-basis: 100%; height: 0; }
+  .vial {
+    width: var(--vw);
+    height: calc(var(--seg) * 4 + 22px);
+    border: 3px solid var(--glass-edge);
+    border-top: none;
+    border-radius: 0 0 calc(var(--vw) / 2) calc(var(--vw) / 2);
+    background: var(--glass);
+    display: flex; flex-direction: column-reverse;
+    overflow: hidden;
+    position: relative;
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+    cursor: pointer;
+  }
+  .vial::before { /* rim */
+    content: ""; position: absolute; top: 0; left: -3px; right: -3px; height: 6px;
+    background: var(--glass-edge); border-radius: 3px; z-index: 2;
+  }
+  .vial::after { /* shine */
+    content: ""; position: absolute; top: 12px; bottom: 18px; left: 18%;
+    width: 12%; border-radius: 8px; background: rgba(255,255,255,0.28); z-index: 2;
+  }
+  .vial.selected { transform: translateY(-22px); box-shadow: 0 10px 24px rgba(255,240,150,0.35); }
+  .vial.done { border-color: #ffe27a; box-shadow: 0 0 18px rgba(255,226,122,0.6); }
+  .vial.shake { animation: shake 0.3s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); } 75% { transform: translateX(6px); }
+  }
+  .seg {
+    height: var(--seg); flex: none; width: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--seg) * 0.42); color: rgba(255,255,255,0.75);
+    animation: fill 0.22s ease-out;
+  }
+  .seg:first-child { border-radius: 0 0 calc(var(--vw) / 2) calc(var(--vw) / 2); }
+  @keyframes fill { from { transform: scaleY(0.3); transform-origin: bottom; } to { transform: scaleY(1); } }
+  footer {
+    display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
+    padding: 0 16px 22px;
+  }
+  .btn {
+    background: var(--glass); color: var(--text);
+    border: 2px solid rgba(255,255,255,0.3); border-radius: 18px;
+    font: inherit; font-size: 21px; padding: 12px 22px; min-width: 120px;
+    cursor: pointer;
+  }
+  .btn:disabled { opacity: 0.35; }
+  .btn.big { background: #ffcf4a; color: #3b2400; border: none; font-size: 28px; padding: 18px 40px; }
+  #win {
+    position: fixed; inset: 0; display: none;
+    flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+    background: rgba(10,8,30,0.55); z-index: 10;
+  }
+  #win.show { display: flex; }
+  #win h2 { font-size: 46px; margin: 0; text-shadow: 0 3px 0 rgba(0,0,0,0.3); }
+  #win p { font-size: 24px; margin: 0; }
+  .confetti {
+    position: fixed; top: -20px; width: 12px; height: 18px; border-radius: 3px; z-index: 11;
+    animation: drop linear forwards; pointer-events: none;
+  }
+  @keyframes drop { to { transform: translateY(110vh) rotate(720deg); } }
+  #levels {
+    position: fixed; inset: 0; display: none; z-index: 12;
+    background: rgba(10,8,30,0.9);
+    flex-direction: column; align-items: center; padding: 40px 20px; gap: 18px; overflow-y: auto;
+  }
+  #levels.show { display: flex; }
+  #levelGrid { display: grid; grid-template-columns: repeat(auto-fill, 70px); gap: 12px; width: 100%; max-width: 640px; justify-content: center; }
+  #levelGrid button { height: 70px; font-size: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <button class="icon-btn" id="soundBtn" aria-label="Sound on or off">🔊</button>
+  <h1>🧪 Potion Pour</h1>
+  <button class="icon-btn" id="levelsBtn" aria-label="Pick a level">☰</button>
+</header>
+<div class="level" style="text-align:center" id="levelLabel">Level 1</div>
+<main><div id="board"></div></main>
+<footer>
+  <button class="btn" id="undoBtn">↩︎ Undo</button>
+  <button class="btn" id="restartBtn">⟲ Restart</button>
+  <button class="btn" id="extraBtn">＋ Extra vial</button>
+</footer>
+
+<div id="win">
+  <h2>You did it! 🎉</h2>
+  <p id="winMsg"></p>
+  <button class="btn big" id="nextBtn">Next level ➜</button>
+</div>
+
+<div id="levels">
+  <h2 style="margin:0">Pick a level</h2>
+  <div id="levelGrid"></div>
+  <button class="btn" id="closeLevels">Close</button>
+</div>
+
+<script>
+(() => {
+  // ---------- Settings ----------
+  const CAP = 4;
+  // Bright, easy-to-tell-apart colors, each with a little symbol to help tell them apart.
+  const COLORS = [
+    ["#ff4d4d", "♥"], ["#3d8bff", "●"], ["#ffd23f", "★"], ["#3ccf6e", "♣"],
+    ["#b05cff", "◆"], ["#ff9a2e", "▲"], ["#ff6fcf", "✿"], ["#2fd9d9", "■"],
+    ["#8b5a2b", "♠"], ["#e8e8e8", "☾"]
+  ];
+
+  // ---------- Saved progress (stays on this device only) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("potion:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("potion:" + k, JSON.stringify(v)); } catch {} }
+  };
+
+  // ---------- Level design ----------
+  function levelSpec(n) {
+    // Gentle ramp for a young player.
+    let colors;
+    if (n <= 3) colors = 3;
+    else if (n <= 8) colors = 4;
+    else if (n <= 15) colors = 5;
+    else if (n <= 25) colors = 6;
+    else if (n <= 40) colors = 7;
+    else if (n <= 60) colors = 8;
+    else colors = 9;
+    return { colors, empty: 2 };
+  }
+
+  function rng(seed) { // mulberry32
+    return () => {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function isSolved(state) {
+    return state.every(v => v.length === 0 || (v.length === CAP && v.every(c => c === v[0])));
+  }
+
+  function topRun(v) {
+    if (!v.length) return 0;
+    const c = v[v.length - 1]; let k = 0;
+    for (let i = v.length - 1; i >= 0 && v[i] === c; i--) k++;
+    return k;
+  }
+
+  function canPour(state, a, b) {
+    if (a === b) return false;
+    const A = state[a], B = state[b];
+    if (!A.length || B.length >= CAP) return false;
+    if (B.length && B[B.length - 1] !== A[A.length - 1]) return false;
+    return true;
+  }
+
+  function pour(state, a, b) {
+    const A = state[a], B = state[b];
+    const n = Math.min(topRun(A), CAP - B.length);
+    for (let i = 0; i < n; i++) B.push(A.pop());
+    return n;
+  }
+
+  // Checks that a level can actually be solved, so she never gets a stuck puzzle.
+  function solvable(start) {
+    const seen = new Set();
+    const key = s => s.map(v => v.join(",")).sort().join("|");
+    const stack = [start.map(v => v.slice())];
+    let nodes = 0;
+    while (stack.length) {
+      const s = stack.pop();
+      if (isSolved(s)) return true;
+      const k = key(s);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (++nodes > 150000) return false;
+      for (let a = 0; a < s.length; a++) {
+        for (let b = 0; b < s.length; b++) {
+          if (!canPour(s, a, b)) continue;
+          // skip pointless moves: pouring a full single-color vial into an empty one
+          if (!s[b].length && topRun(s[a]) === s[a].length) continue;
+          const t = s.map(v => v.slice());
+          pour(t, a, b);
+          stack.push(t);
+        }
+      }
+    }
+    return false;
+  }
+
+  function makeLevel(n) {
+    const { colors, empty } = levelSpec(n);
+    const r = rng(n * 7919 + 13);
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const pool = [];
+      for (let c = 0; c < colors; c++) for (let i = 0; i < CAP; i++) pool.push(c);
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      const state = [];
+      for (let v = 0; v < colors; v++) state.push(pool.slice(v * CAP, v * CAP + CAP));
+      if (state.some(v => v.every(c => c === v[0]))) continue; // no vial starts already done
+      for (let e = 0; e < empty; e++) state.push([]);
+      if (solvable(state)) return state;
+    }
+    // fallback (should never happen): add a third empty vial
+    const s = []; for (let c = 0; c < colors; c++) s.push([c, (c + 1) % colors, c, (c + 1) % colors]);
+    s.push([], [], []); return s;
+  }
+
+  // ---------- Sound ----------
+  let audio = null;
+  let soundOn = store.get("sound", true);
+  function beep(freq, dur = 0.12, type = "sine", vol = 0.15) {
+    if (!soundOn) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, audio.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + dur);
+      o.connect(g); g.connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + dur);
+    } catch {}
+  }
+  const sfx = {
+    pick: () => beep(520, 0.08),
+    pour: () => { beep(330, 0.12, "triangle"); setTimeout(() => beep(440, 0.12, "triangle"), 70); },
+    nope: () => beep(160, 0.15, "square", 0.08),
+    done: () => { beep(660, 0.1); setTimeout(() => beep(880, 0.15), 90); },
+    win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.22), i * 120))
+  };
+
+  // ---------- Game state ----------
+  let level = store.get("level", 1);
+  let maxLevel = store.get("maxLevel", 1);
+  let state, history, selected, extraUsed;
+
+  const $ = id => document.getElementById(id);
+  const board = $("board");
+
+  function startLevel(n) {
+    level = n; store.set("level", level);
+    state = makeLevel(level);
+    history = []; selected = -1; extraUsed = false;
+    $("levelLabel").textContent = "Level " + level;
+    render();
+  }
+
+  function layout() {
+    const count = state.length;
+    const W = window.innerWidth - 40, H = window.innerHeight - 230;
+    // try 1 or 2 rows, pick the largest vial size that fits
+    let best = null;
+    for (const rows of [1, 2, 3]) {
+      const perRow = Math.ceil(count / rows);
+      let vw = Math.min(90, (W - (perRow - 1) * 20) / perRow);
+      const seg = Math.min(vw * 0.85, (H - rows * 52) / rows / CAP);
+      vw = Math.min(vw, seg * 1.3);
+      if (!best || seg > best.seg) best = { perRow, vw: Math.max(34, vw), seg: Math.max(24, seg) };
+    }
+    document.documentElement.style.setProperty("--vw", best.vw + "px");
+    document.documentElement.style.setProperty("--seg", best.seg + "px");
+    return best.perRow;
+  }
+
+  function render(changed = -1) {
+    const perRow = layout();
+    board.innerHTML = "";
+    state.forEach((v, i) => {
+      if (i > 0 && i % perRow === 0) { const br = document.createElement("div"); br.className = "row-break"; board.appendChild(br); }
+      const el = document.createElement("div");
+      el.className = "vial" + (i === selected ? " selected" : "") +
+        (v.length === CAP && v.every(c => c === v[0]) ? " done" : "");
+      el.dataset.i = i;
+      v.forEach((c, j) => {
+        const s = document.createElement("div");
+        s.className = "seg";
+        s.style.background = COLORS[c][0];
+        s.textContent = COLORS[c][1];
+        if (i !== changed || j < v.length - 1) s.style.animation = "none";
+        el.appendChild(s);
+      });
+      el.addEventListener("pointerdown", () => tap(i));
+      board.appendChild(el);
+    });
+    $("undoBtn").disabled = history.length === 0;
+    $("extraBtn").disabled = extraUsed;
+  }
+
+  function tap(i) {
+    if (selected === -1) {
+      if (!state[i].length) return;
+      selected = i; sfx.pick(); render(); return;
+    }
+    if (selected === i) { selected = -1; render(); return; }
+    if (canPour(state, selected, i)) {
+      history.push(state.map(v => v.slice()));
+      pour(state, selected, i);
+      const target = state[i];
+      const finished = target.length === CAP && target.every(c => c === target[0]);
+      selected = -1;
+      render(i);
+      finished ? sfx.done() : sfx.pour();
+      if (isSolved(state)) setTimeout(win, 450);
+    } else {
+      // didn't fit: if tapped vial has liquid, switch selection to it; otherwise wiggle
+      if (state[i].length && state[i].length < CAP && state[i][state[i].length - 1] !== state[selected][state[selected].length - 1]) {
+        selected = i; sfx.pick(); render(); return;
+      }
+      sfx.nope();
+      const el = board.querySelector(`.vial[data-i="${i}"]`);
+      if (el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+    }
+  }
+
+  const cheers = ["Amazing!", "Super sorter!", "Potion master!", "Wow, great job!", "So smart!", "Brilliant!"];
+  function win() {
+    sfx.win();
+    maxLevel = Math.max(maxLevel, level + 1); store.set("maxLevel", maxLevel);
+    $("winMsg").textContent = cheers[level % cheers.length];
+    $("win").classList.add("show");
+    for (let i = 0; i < 60; i++) {
+      const c = document.createElement("div");
+      c.className = "confetti";
+      c.style.left = Math.random() * 100 + "vw";
+      c.style.background = COLORS[i % 8][0];
+      c.style.animationDuration = 1.6 + Math.random() * 1.6 + "s";
+      c.style.animationDelay = Math.random() * 0.5 + "s";
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 4000);
+    }
+  }
+
+  // ---------- Buttons ----------
+  $("undoBtn").onclick = () => { if (history.length) { state = history.pop(); selected = -1; render(); } };
+  $("restartBtn").onclick = () => startLevel(level);
+  $("extraBtn").onclick = () => { if (!extraUsed) { extraUsed = true; history.push(state.map(v => v.slice())); state.push([]); selected = -1; render(); } };
+  $("nextBtn").onclick = () => { $("win").classList.remove("show"); startLevel(level + 1); };
+  $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+  $("soundBtn").onclick = () => { soundOn = !soundOn; store.set("sound", soundOn); $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
+  $("levelsBtn").onclick = () => {
+    const g = $("levelGrid"); g.innerHTML = "";
+    for (let n = 1; n <= maxLevel; n++) {
+      const b = document.createElement("button");
+      b.className = "btn"; b.style.minWidth = "0"; b.textContent = n;
+      if (n === level) b.style.background = "#ffcf4a33";
+      b.onclick = () => { $("levels").classList.remove("show"); startLevel(n); };
+      g.appendChild(b);
+    }
+    $("levels").classList.add("show");
+  };
+  $("closeLevels").onclick = () => $("levels").classList.remove("show");
+  window.addEventListener("resize", () => render());
+
+  startLevel(level);
+
+  // Offline support
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
