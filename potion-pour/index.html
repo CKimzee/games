@@ -27,6 +27,7 @@
     --glow: none;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: #14203f; }
   html, body {
     margin: 0; height: 100%;
     color: var(--text);
@@ -37,7 +38,9 @@
   }
   body {
     /* fit the part of the screen that's actually visible (not hidden under Safari's bars) */
-    height: 100vh; height: 100dvh;
+    /* pin to all four screen edges, so the background always reaches the bottom
+       (the Home Screen version on iPad reports a too-short height) */
+    position: fixed; inset: 0; height: auto;
     display: flex; flex-direction: column;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     background: radial-gradient(circle at 50% 20%, #2a1b4d, #14203f 75%);
@@ -279,11 +282,11 @@
   ];
   // Themes unlock after beating a level.
   const THEMES = [
-    { id: "lab",    name: "Magic Lab",      icon: "🧪", after: 0,  title: "🧪 Potion Pour", swatch: "linear-gradient(160deg,#3a2a6d,#14203f)" },
-    { id: "candy",  name: "Candy Jars",     icon: "🍬", after: 4,  title: "🍬 Potion Pour", swatch: "linear-gradient(160deg,#ff9ec7,#a463e0)" },
-    { id: "ocean",  name: "Ocean Bottles",  icon: "🐚", after: 10, title: "🐚 Potion Pour", swatch: "linear-gradient(180deg,#0f6aa8,#062c55)" },
-    { id: "space",  name: "Space Station",  icon: "🚀", after: 20, title: "🚀 Potion Pour", swatch: "radial-gradient(circle at 70% 80%,#3b1d6e,#050816 60%)" },
-    { id: "garden", name: "Flower Garden",  icon: "🌻", after: 35, title: "🌻 Potion Pour", swatch: "linear-gradient(180deg,#8fd3f4,#b8e6c1 50%,#5fb468 51%,#2f7d4a)" }
+    { id: "lab", base: "#14203f",    name: "Magic Lab",      icon: "🧪", after: 0,  title: "🧪 Potion Pour", swatch: "linear-gradient(160deg,#3a2a6d,#14203f)" },
+    { id: "candy", base: "#a463e0",  name: "Candy Jars",     icon: "🍬", after: 4,  title: "🍬 Potion Pour", swatch: "linear-gradient(160deg,#ff9ec7,#a463e0)" },
+    { id: "ocean", base: "#041a33",  name: "Ocean Bottles",  icon: "🐚", after: 10, title: "🐚 Potion Pour", swatch: "linear-gradient(180deg,#0f6aa8,#062c55)" },
+    { id: "space", base: "#050816",  name: "Space Station",  icon: "🚀", after: 20, title: "🚀 Potion Pour", swatch: "radial-gradient(circle at 70% 80%,#3b1d6e,#050816 60%)" },
+    { id: "garden", base: "#2f7d4a", name: "Flower Garden",  icon: "🌻", after: 35, title: "🌻 Potion Pour", swatch: "linear-gradient(180deg,#8fd3f4,#b8e6c1 50%,#5fb468 51%,#2f7d4a)" }
   ];
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -468,6 +471,8 @@
     const t = THEMES.find(x => x.id === id && themeUnlocked(x)) || THEMES[0];
     theme = t.id; store.set("theme", theme);
     document.body.dataset.theme = t.id;
+    document.documentElement.style.background = t.base; // solid backstop behind everything
+    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = t.base;
     document.querySelector("h1").textContent = t.title;
     const decor = $("decor"); decor.innerHTML = "";
     if (t.id === "ocean") {
