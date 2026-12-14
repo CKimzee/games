@@ -36,6 +36,8 @@
     overflow: hidden;
   }
   body {
+    /* fit the part of the screen that's actually visible (not hidden under Safari's bars) */
+    height: 100vh; height: 100dvh;
     display: flex; flex-direction: column;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     background: radial-gradient(circle at 50% 20%, #2a1b4d, #14203f 75%);
@@ -100,7 +102,7 @@
     width: 48px; height: 48px; cursor: pointer;
   }
   main {
-    flex: 1; display: flex; align-items: center; justify-content: center;
+    flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
     padding: 10px;
   }
   #board {
@@ -209,6 +211,18 @@
   .theme-card.current { border-color: #ffcf4a; box-shadow: 0 0 0 3px #ffcf4a; }
   .theme-card.locked { filter: grayscale(0.85) brightness(0.6); }
   .theme-card .lock { font-size: 15px; }
+  /* small phones */
+  @media (max-width: 520px), (max-height: 520px) {
+    header { padding: 8px 10px 0; }
+    h1 { font-size: 19px; }
+    .icon-btn { width: 40px; height: 40px; font-size: 19px; border-radius: 12px; }
+    .hbtns { gap: 6px; }
+    .status { font-size: 17px; }
+    .status .goal { font-size: 14px; }
+    footer { gap: 8px; padding: 0 8px 10px; flex-wrap: nowrap; }
+    .btn { font-size: 16px; padding: 10px 12px; min-width: 0; border-radius: 14px; }
+    #board { gap: 22px 10px; }
+  }
 </style>
 </head>
 <body>
@@ -500,14 +514,19 @@
   function layout() {
     const count = state.length;
     const mul = parseFloat(getComputedStyle(document.body).getPropertyValue("--vwmul")) || 1;
-    const W = window.innerWidth - 40, H = window.innerHeight - 250;
+    // Measure the space actually left between the top bar and the buttons.
+    const main = document.querySelector("main");
+    const W = main.clientWidth - 20, H = main.clientHeight - 20;
+    const gapX = window.innerWidth <= 520 ? 10 : 20, gapY = window.innerWidth <= 520 || window.innerHeight <= 520 ? 22 : 30;
+    const rimH = parseFloat(getComputedStyle(document.body).getPropertyValue("--rimH")) || 6;
     let best = null;
     for (const rows of [1, 2, 3]) {
       const perRow = Math.ceil(count / rows);
-      let vw = Math.min(90, (W - (perRow - 1) * 20) / perRow / mul);
-      const seg = Math.min(vw * 0.85, (H - rows * 60) / rows / CAP);
+      let vw = Math.min(90, (W - (perRow - 1) * gapX) / perRow / mul);
+      // room for each vial's rim and bottom, the gaps between rows, and the "lift" of a picked vial
+      const seg = Math.min(vw * 0.85, (H - rows * (rimH + 22) - (rows - 1) * gapY - 36) / rows / CAP);
       vw = Math.min(vw, seg * 1.3);
-      if (!best || seg > best.seg) best = { perRow, vw: Math.max(30, vw), seg: Math.max(22, seg) };
+      if (!best || seg > best.seg) best = { perRow, vw: Math.max(24, vw), seg: Math.max(14, seg) };
     }
     document.documentElement.style.setProperty("--vw", best.vw + "px");
     document.documentElement.style.setProperty("--seg", best.seg + "px");
@@ -523,8 +542,8 @@
   }
 
   function render() {
-    const perRow = layout();
     board.innerHTML = "";
+    const perRow = layout();
     state.forEach((v, i) => {
       if (i > 0 && i % perRow === 0) { const br = document.createElement("div"); br.className = "row-break"; board.appendChild(br); }
       const el = document.createElement("div");
@@ -723,7 +742,9 @@
   };
   $("closeThemes").onclick = () => $("themes").classList.remove("show");
 
-  window.addEventListener("resize", () => { if (!busy) render(); });
+  const onResize = () => { if (!busy) render(); };
+  window.addEventListener("resize", onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
 
   applyTheme(theme);
   startLevel(level);
