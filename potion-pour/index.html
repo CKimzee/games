@@ -14,18 +14,21 @@
 <title>Potion Pour</title>
 <style>
   :root {
-    --bg1: #2a1b4d;
-    --bg2: #14203f;
-    --glass: rgba(255,255,255,0.14);
-    --glass-edge: rgba(255,255,255,0.55);
     --text: #fff8e8;
     --seg: 46px;
     --vw: 58px;
+    /* theme values (Magic Lab by default) */
+    --glass: rgba(255,255,255,0.14);
+    --edge: rgba(255,255,255,0.55);
+    --rim: rgba(255,255,255,0.55);
+    --rimH: 6px;
+    --vradius: 999px;
+    --vwmul: 1;
+    --glow: none;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body {
     margin: 0; height: 100%;
-    background: radial-gradient(circle at 50% 20%, var(--bg1), var(--bg2) 75%);
     color: var(--text);
     font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
     touch-action: manipulation;
@@ -35,15 +38,64 @@
   body {
     display: flex; flex-direction: column;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: radial-gradient(circle at 50% 20%, #2a1b4d, #14203f 75%);
+    transition: background 0.4s;
   }
+
+  /* ---------- Themes ---------- */
+  body[data-theme="candy"] {
+    --glass: rgba(255,255,255,0.32); --edge: #ffffff; --rim: #ff4f9a; --rimH: 14px;
+    --vradius: 22px; --vwmul: 1.18;
+    background:
+      radial-gradient(circle, rgba(255,255,255,0.35) 6px, transparent 7px) 0 0 / 60px 60px,
+      linear-gradient(160deg, #ff9ec7, #a463e0);
+  }
+  body[data-theme="ocean"] {
+    --glass: rgba(170,235,255,0.16); --edge: rgba(190,245,255,0.75); --rim: #a8794a; --rimH: 16px;
+    --vradius: 999px;
+    background: linear-gradient(180deg, #0f6aa8, #062c55 70%, #041a33);
+  }
+  body[data-theme="space"] {
+    --glass: rgba(126,249,255,0.08); --edge: #7ef9ff; --rim: #7ef9ff; --rimH: 6px;
+    --glow: 0 0 14px rgba(126,249,255,0.55);
+    background:
+      radial-gradient(1.5px 1.5px at 20% 30%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 70% 10%, #fff, transparent),
+      radial-gradient(2px 2px at 85% 60%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 40% 80%, #fff, transparent),
+      radial-gradient(1px 1px at 55% 45%, #fff, transparent),
+      radial-gradient(1px 1px at 10% 70%, #fff, transparent),
+      radial-gradient(2px 2px at 30% 55%, #ffe9a8, transparent),
+      radial-gradient(1px 1px at 92% 25%, #fff, transparent),
+      radial-gradient(circle at 75% 85%, #3b1d6e, transparent 40%),
+      #050816;
+  }
+  body[data-theme="garden"] {
+    --glass: rgba(255,255,255,0.22); --edge: rgba(255,255,255,0.8); --rim: #c8643c; --rimH: 14px;
+    --vradius: 18px 18px 50% 50%;
+    background: linear-gradient(180deg, #8fd3f4 0%, #b8e6c1 45%, #5fb468 46%, #2f7d4a 100%);
+  }
+  #decor { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+  .bubble {
+    position: absolute; bottom: -30px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.08);
+    animation: rise linear infinite;
+  }
+  @keyframes rise { to { transform: translateY(-110vh) translateX(20px); } }
+  .flower { position: absolute; bottom: 2px; font-size: 24px; opacity: 0.9; }
+
+  header, .status, main, footer { position: relative; z-index: 1; }
   header {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 14px 20px 0;
+    padding: 14px 20px 0; gap: 10px;
   }
-  h1 { margin: 0; font-size: 26px; letter-spacing: 0.5px; }
-  .level { font-size: 22px; opacity: 0.9; }
+  .hbtns { display: flex; gap: 10px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: 0.5px; text-shadow: 0 2px 0 rgba(0,0,0,0.25); }
+  .status { text-align: center; font-size: 21px; text-shadow: 0 1px 0 rgba(0,0,0,0.3); }
+  .status > div { display: inline-block; background: rgba(0,0,0,0.28); border-radius: 12px; padding: 2px 14px; margin-top: 4px; }
+  .status .goal { font-size: 17px; }
   .icon-btn {
-    background: var(--glass); border: 2px solid rgba(255,255,255,0.25);
+    background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.3);
     color: var(--text); border-radius: 14px; font-size: 22px;
     width: 48px; height: 48px; cursor: pointer;
   }
@@ -53,33 +105,38 @@
   }
   #board {
     display: flex; flex-wrap: wrap; justify-content: center; align-content: center;
-    gap: 26px 20px; max-width: 100%;
+    gap: 30px 20px; max-width: 100%;
   }
   .row-break { flex-basis: 100%; height: 0; }
   .vial {
-    width: var(--vw);
-    height: calc(var(--seg) * 4 + 22px);
-    border: 3px solid var(--glass-edge);
+    width: calc(var(--vw) * var(--vwmul));
+    height: calc(var(--seg) * 4 + var(--rimH) + 16px);
+    border: 3px solid var(--edge);
     border-top: none;
-    border-radius: 0 0 calc(var(--vw) / 2) calc(var(--vw) / 2);
+    border-bottom-left-radius: var(--vradius);
+    border-bottom-right-radius: var(--vradius);
     background: var(--glass);
+    box-shadow: var(--glow);
     display: flex; flex-direction: column-reverse;
     overflow: hidden;
     position: relative;
+    transform-origin: 50% 0;
     transition: transform 0.18s ease, box-shadow 0.18s ease;
     cursor: pointer;
   }
-  .vial::before { /* rim */
-    content: ""; position: absolute; top: 0; left: -3px; right: -3px; height: 6px;
-    background: var(--glass-edge); border-radius: 3px; z-index: 2;
+  body[data-theme="garden"] .vial { border-radius: 6px 6px 40% 40%; }
+  .vial::before { /* rim / lid / cork */
+    content: ""; position: absolute; top: 0; left: -3px; right: -3px; height: var(--rimH);
+    background: var(--rim); border-radius: 3px; z-index: 2;
   }
   .vial::after { /* shine */
-    content: ""; position: absolute; top: 12px; bottom: 18px; left: 18%;
+    content: ""; position: absolute; top: calc(var(--rimH) + 8px); bottom: 18px; left: 18%;
     width: 12%; border-radius: 8px; background: rgba(255,255,255,0.28); z-index: 2;
   }
-  .vial.selected { transform: translateY(-22px); box-shadow: 0 10px 24px rgba(255,240,150,0.35); }
-  .vial.done { border-color: #ffe27a; box-shadow: 0 0 18px rgba(255,226,122,0.6); }
+  .vial.selected { transform: translateY(-22px); box-shadow: 0 10px 24px rgba(255,240,150,0.45); }
+  .vial.done { border-color: #ffe27a; box-shadow: 0 0 18px rgba(255,226,122,0.7); }
   .vial.shake { animation: shake 0.3s; }
+  .vial.pouring { z-index: 5; }
   @keyframes shake {
     0%,100% { transform: translateX(0); }
     25% { transform: translateX(-6px); } 75% { transform: translateX(6px); }
@@ -88,52 +145,83 @@
     height: var(--seg); flex: none; width: 100%;
     display: flex; align-items: center; justify-content: center;
     font-size: calc(var(--seg) * 0.42); color: rgba(255,255,255,0.75);
-    animation: fill 0.22s ease-out;
   }
-  .seg:first-child { border-radius: 0 0 calc(var(--vw) / 2) calc(var(--vw) / 2); }
-  @keyframes fill { from { transform: scaleY(0.3); transform-origin: bottom; } to { transform: scaleY(1); } }
+  .seg.fill { animation: fill 0.3s ease-out backwards; }
+  .seg.drain { animation: drain 0.3s ease-in forwards; }
+  @keyframes fill { from { height: 0; } }
+  @keyframes drain { to { height: 0; } }
+  .stream {
+    position: fixed; z-index: 4; height: 0; border-radius: 6px;
+    transition: height 0.18s linear, top 0.18s linear;
+    pointer-events: none;
+  }
   footer {
     display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
     padding: 0 16px 22px;
   }
   .btn {
-    background: var(--glass); color: var(--text);
-    border: 2px solid rgba(255,255,255,0.3); border-radius: 18px;
+    background: rgba(255,255,255,0.16); color: var(--text);
+    border: 2px solid rgba(255,255,255,0.32); border-radius: 18px;
     font: inherit; font-size: 21px; padding: 12px 22px; min-width: 120px;
     cursor: pointer;
   }
   .btn:disabled { opacity: 0.35; }
   .btn.big { background: #ffcf4a; color: #3b2400; border: none; font-size: 28px; padding: 18px 40px; }
-  #win {
-    position: fixed; inset: 0; display: none;
-    flex-direction: column; align-items: center; justify-content: center; gap: 22px;
-    background: rgba(10,8,30,0.55); z-index: 10;
+
+  .overlay {
+    position: fixed; inset: 0; display: none; z-index: 12;
+    background: rgba(10,8,30,0.88);
+    flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+    padding: 40px 20px; overflow-y: auto;
   }
-  #win.show { display: flex; }
+  .overlay.show { display: flex; }
+  #win { background: rgba(10,8,30,0.82); z-index: 10; }
   #win h2 { font-size: 46px; margin: 0; text-shadow: 0 3px 0 rgba(0,0,0,0.3); }
-  #win p { font-size: 24px; margin: 0; }
+  #win p { font-size: 24px; margin: 0; text-align: center; }
+  #winStars { font-size: 64px; letter-spacing: 8px; height: 80px; }
+  #winStars span { display: inline-block; animation: pop 0.4s ease-out backwards; }
+  #winStars span.off { filter: grayscale(1) brightness(0.6); opacity: 0.5; }
+  @keyframes pop { from { transform: scale(0); } 70% { transform: scale(1.3); } }
+  .unlock {
+    background: #ffcf4a; color: #3b2400; border-radius: 16px; padding: 10px 18px;
+    font-size: 22px; display: none;
+  }
   .confetti {
     position: fixed; top: -20px; width: 12px; height: 18px; border-radius: 3px; z-index: 11;
     animation: drop linear forwards; pointer-events: none;
   }
   @keyframes drop { to { transform: translateY(110vh) rotate(720deg); } }
-  #levels {
-    position: fixed; inset: 0; display: none; z-index: 12;
-    background: rgba(10,8,30,0.9);
-    flex-direction: column; align-items: center; padding: 40px 20px; gap: 18px; overflow-y: auto;
+  #levels { justify-content: flex-start; }
+  #levelGrid { display: grid; grid-template-columns: repeat(auto-fill, 76px); gap: 12px; width: 100%; max-width: 660px; justify-content: center; }
+  #levelGrid button { height: 82px; min-width: 0; padding: 4px; font-size: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  #levelGrid .mini { font-size: 17px; letter-spacing: 1px; color: #ffcf4a; }
+  #themeGrid { display: grid; grid-template-columns: repeat(auto-fill, 170px); gap: 14px; width: 100%; max-width: 720px; justify-content: center; }
+  .theme-card {
+    height: 150px; border-radius: 20px; border: 3px solid rgba(255,255,255,0.3);
+    color: #fff; font: inherit; font-size: 20px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    text-shadow: 0 2px 0 rgba(0,0,0,0.35);
   }
-  #levels.show { display: flex; }
-  #levelGrid { display: grid; grid-template-columns: repeat(auto-fill, 70px); gap: 12px; width: 100%; max-width: 640px; justify-content: center; }
-  #levelGrid button { height: 70px; font-size: 24px; }
+  .theme-card .ic { font-size: 44px; }
+  .theme-card.current { border-color: #ffcf4a; box-shadow: 0 0 0 3px #ffcf4a; }
+  .theme-card.locked { filter: grayscale(0.85) brightness(0.6); }
+  .theme-card .lock { font-size: 15px; }
 </style>
 </head>
 <body>
+<div id="decor"></div>
 <header>
   <button class="icon-btn" id="soundBtn" aria-label="Sound on or off">🔊</button>
   <h1>🧪 Potion Pour</h1>
-  <button class="icon-btn" id="levelsBtn" aria-label="Pick a level">☰</button>
+  <div class="hbtns">
+    <button class="icon-btn" id="themesBtn" aria-label="Themes">🎨</button>
+    <button class="icon-btn" id="levelsBtn" aria-label="Pick a level">☰</button>
+  </div>
 </header>
-<div class="level" style="text-align:center" id="levelLabel">Level 1</div>
+<div class="status">
+  <div id="levelLabel">Level 1</div><br>
+  <div class="goal" id="goalLabel">&nbsp;</div>
+</div>
 <main><div id="board"></div></main>
 <footer>
   <button class="btn" id="undoBtn">↩︎ Undo</button>
@@ -141,16 +229,25 @@
   <button class="btn" id="extraBtn">＋ Extra vial</button>
 </footer>
 
-<div id="win">
+<div class="overlay" id="win">
   <h2>You did it! 🎉</h2>
+  <div id="winStars"></div>
   <p id="winMsg"></p>
+  <div class="unlock" id="unlockMsg"></div>
   <button class="btn big" id="nextBtn">Next level ➜</button>
+  <button class="btn" id="replayBtn">Play again</button>
 </div>
 
-<div id="levels">
+<div class="overlay" id="levels">
   <h2 style="margin:0">Pick a level</h2>
   <div id="levelGrid"></div>
   <button class="btn" id="closeLevels">Close</button>
+</div>
+
+<div class="overlay" id="themes">
+  <h2 style="margin:0">Pick a theme</h2>
+  <div id="themeGrid"></div>
+  <button class="btn" id="closeThemes">Close</button>
 </div>
 
 <script>
@@ -163,6 +260,15 @@
     ["#b05cff", "◆"], ["#ff9a2e", "▲"], ["#ff6fcf", "✿"], ["#2fd9d9", "■"],
     ["#8b5a2b", "♠"], ["#e8e8e8", "☾"]
   ];
+  // Themes unlock after beating a level.
+  const THEMES = [
+    { id: "lab",    name: "Magic Lab",      icon: "🧪", after: 0,  title: "🧪 Potion Pour", swatch: "linear-gradient(160deg,#3a2a6d,#14203f)" },
+    { id: "candy",  name: "Candy Jars",     icon: "🍬", after: 4,  title: "🍬 Potion Pour", swatch: "linear-gradient(160deg,#ff9ec7,#a463e0)" },
+    { id: "ocean",  name: "Ocean Bottles",  icon: "🐚", after: 10, title: "🐚 Potion Pour", swatch: "linear-gradient(180deg,#0f6aa8,#062c55)" },
+    { id: "space",  name: "Space Station",  icon: "🚀", after: 20, title: "🚀 Potion Pour", swatch: "radial-gradient(circle at 70% 80%,#3b1d6e,#050816 60%)" },
+    { id: "garden", name: "Flower Garden",  icon: "🌻", after: 35, title: "🌻 Potion Pour", swatch: "linear-gradient(180deg,#8fd3f4,#b8e6c1 50%,#5fb468 51%,#2f7d4a)" }
+  ];
+  const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- Saved progress (stays on this device only) ----------
   const store = {
@@ -172,7 +278,6 @@
 
   // ---------- Level design ----------
   function levelSpec(n) {
-    // Gentle ramp for a young player.
     let colors;
     if (n <= 3) colors = 3;
     else if (n <= 8) colors = 4;
@@ -196,6 +301,7 @@
   function isSolved(state) {
     return state.every(v => v.length === 0 || (v.length === CAP && v.every(c => c === v[0])));
   }
+  function isDone(v) { return v.length === CAP && v.every(c => c === v[0]); }
 
   function topRun(v) {
     if (!v.length) return 0;
@@ -219,31 +325,62 @@
     return n;
   }
 
+  const keyOf = s => s.map(v => v.join(",")).sort().join("|");
+  function useful(s, a, b) {
+    if (!canPour(s, a, b)) return false;
+    // pointless: moving a whole single-color vial into an empty one
+    if (!s[b].length && topRun(s[a]) === s[a].length) return false;
+    return true;
+  }
+
   // Checks that a level can actually be solved, so she never gets a stuck puzzle.
   function solvable(start) {
     const seen = new Set();
-    const key = s => s.map(v => v.join(",")).sort().join("|");
     const stack = [start.map(v => v.slice())];
     let nodes = 0;
     while (stack.length) {
       const s = stack.pop();
       if (isSolved(s)) return true;
-      const k = key(s);
+      const k = keyOf(s);
       if (seen.has(k)) continue;
       seen.add(k);
       if (++nodes > 150000) return false;
-      for (let a = 0; a < s.length; a++) {
-        for (let b = 0; b < s.length; b++) {
-          if (!canPour(s, a, b)) continue;
-          // skip pointless moves: pouring a full single-color vial into an empty one
-          if (!s[b].length && topRun(s[a]) === s[a].length) continue;
-          const t = s.map(v => v.slice());
-          pour(t, a, b);
-          stack.push(t);
-        }
+      for (let a = 0; a < s.length; a++) for (let b = 0; b < s.length; b++) {
+        if (!useful(s, a, b)) continue;
+        const t = s.map(v => v.slice()); pour(t, a, b); stack.push(t);
       }
     }
     return false;
+  }
+
+  // Finds a short solution to set the "3 stars" goal.
+  function runsLeft(s) {
+    let runs = 0; const colors = new Set();
+    for (const v of s) for (let i = 0; i < v.length; i++) { colors.add(v[i]); if (i === 0 || v[i] !== v[i - 1]) runs++; }
+    return runs - colors.size;
+  }
+  function computePar(start) {
+    // Weighted best-first search with a small binary heap.
+    const heap = [];
+    const push = n => { heap.push(n); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p].f <= heap[i].f) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < heap.length && heap[l].f < heap[m].f) m = l; if (r < heap.length && heap[r].f < heap[m].f) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+    const best = new Map();
+    push({ s: start, g: 0, f: runsLeft(start) });
+    let nodes = 0, found = null;
+    while (heap.length && nodes < 60000) {
+      const { s, g } = pop(); nodes++;
+      if (found !== null && g >= found) continue;
+      if (isSolved(s)) { found = found === null ? g : Math.min(found, g); continue; }
+      for (let a = 0; a < s.length; a++) for (let b = 0; b < s.length; b++) {
+        if (!useful(s, a, b)) continue;
+        const t = s.map(v => v.slice()); pour(t, a, b);
+        const k = keyOf(t);
+        if (best.has(k) && best.get(k) <= g + 1) continue;
+        best.set(k, g + 1);
+        push({ s: t, g: g + 1, f: g + 1 + 1.6 * runsLeft(t) });
+      }
+    }
+    return found;
   }
 
   function makeLevel(n) {
@@ -255,13 +392,18 @@
       for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
       const state = [];
       for (let v = 0; v < colors; v++) state.push(pool.slice(v * CAP, v * CAP + CAP));
-      if (state.some(v => v.every(c => c === v[0]))) continue; // no vial starts already done
+      if (state.some(isDone)) continue; // no vial starts already done
       for (let e = 0; e < empty; e++) state.push([]);
       if (solvable(state)) return state;
     }
-    // fallback (should never happen): add a third empty vial
     const s = []; for (let c = 0; c < colors; c++) s.push([c, (c + 1) % colors, c, (c + 1) % colors]);
     s.push([], [], []); return s;
+  }
+
+  function starsFor(moves, par, usedExtra) {
+    let s = moves <= par ? 3 : moves <= par + Math.max(3, Math.ceil(par * 0.35)) ? 2 : 1;
+    if (usedExtra) s = Math.min(s, 2);
+    return s;
   }
 
   // ---------- Sound ----------
@@ -281,62 +423,108 @@
   }
   const sfx = {
     pick: () => beep(520, 0.08),
-    pour: () => { beep(330, 0.12, "triangle"); setTimeout(() => beep(440, 0.12, "triangle"), 70); },
+    pour: () => { [300, 340, 380, 420].forEach((f, i) => setTimeout(() => beep(f, 0.09, "triangle", 0.1), i * 60)); },
     nope: () => beep(160, 0.15, "square", 0.08),
     done: () => { beep(660, 0.1); setTimeout(() => beep(880, 0.15), 90); },
+    star: i => beep(700 + i * 180, 0.18),
     win: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.22), i * 120))
   };
 
   // ---------- Game state ----------
   let level = store.get("level", 1);
   let maxLevel = store.get("maxLevel", 1);
-  let state, history, selected, extraUsed;
+  let bestStars = store.get("stars", {});
+  let theme = store.get("theme", "lab");
+  let state, history, selected, extraUsed, moves, par, busy = false;
+  const parCache = {};
 
   const $ = id => document.getElementById(id);
   const board = $("board");
+  const vialEl = i => board.querySelector(`.vial[data-i="${i}"]`);
+
+  function themeUnlocked(t) { return maxLevel > t.after; }
+
+  function applyTheme(id) {
+    const t = THEMES.find(x => x.id === id && themeUnlocked(x)) || THEMES[0];
+    theme = t.id; store.set("theme", theme);
+    document.body.dataset.theme = t.id;
+    document.querySelector("h1").textContent = t.title;
+    const decor = $("decor"); decor.innerHTML = "";
+    if (t.id === "ocean") {
+      for (let i = 0; i < 14; i++) {
+        const b = document.createElement("div"); b.className = "bubble";
+        const size = 8 + Math.random() * 22;
+        b.style.width = b.style.height = size + "px";
+        b.style.left = Math.random() * 100 + "vw";
+        b.style.animationDuration = 7 + Math.random() * 8 + "s";
+        b.style.animationDelay = -Math.random() * 12 + "s";
+        decor.appendChild(b);
+      }
+    } else if (t.id === "garden") {
+      const fl = ["🌷", "🌼", "🌻", "🌸", "🌺"];
+      const spots = [1, 5, 9, 13, 17, 21, 75, 79, 83, 87, 91, 95];
+      for (let i = 0; i < spots.length; i++) {
+        const f = document.createElement("div"); f.className = "flower";
+        f.textContent = fl[i % fl.length]; f.style.left = spots[i] + "vw";
+        decor.appendChild(f);
+      }
+    }
+    if (state) render();
+  }
+
+  function updateGoal() {
+    const goal = par ? ` · ⭐⭐⭐ in ${par} moves` : "";
+    $("goalLabel").textContent = `Moves: ${moves}${goal}`;
+  }
 
   function startLevel(n) {
     level = n; store.set("level", level);
     state = makeLevel(level);
-    history = []; selected = -1; extraUsed = false;
+    history = []; selected = -1; extraUsed = false; moves = 0; busy = false;
+    par = parCache[level] || null;
     $("levelLabel").textContent = "Level " + level;
-    render();
+    render(); updateGoal();
+    if (!par) setTimeout(() => {
+      const p = computePar(state.map(v => v.slice())) || levelSpec(level).colors * 3;
+      parCache[n] = p;
+      if (level === n) { par = p; updateGoal(); }
+    }, 30);
   }
 
   function layout() {
     const count = state.length;
-    const W = window.innerWidth - 40, H = window.innerHeight - 230;
-    // try 1 or 2 rows, pick the largest vial size that fits
+    const mul = parseFloat(getComputedStyle(document.body).getPropertyValue("--vwmul")) || 1;
+    const W = window.innerWidth - 40, H = window.innerHeight - 250;
     let best = null;
     for (const rows of [1, 2, 3]) {
       const perRow = Math.ceil(count / rows);
-      let vw = Math.min(90, (W - (perRow - 1) * 20) / perRow);
-      const seg = Math.min(vw * 0.85, (H - rows * 52) / rows / CAP);
+      let vw = Math.min(90, (W - (perRow - 1) * 20) / perRow / mul);
+      const seg = Math.min(vw * 0.85, (H - rows * 60) / rows / CAP);
       vw = Math.min(vw, seg * 1.3);
-      if (!best || seg > best.seg) best = { perRow, vw: Math.max(34, vw), seg: Math.max(24, seg) };
+      if (!best || seg > best.seg) best = { perRow, vw: Math.max(30, vw), seg: Math.max(22, seg) };
     }
     document.documentElement.style.setProperty("--vw", best.vw + "px");
     document.documentElement.style.setProperty("--seg", best.seg + "px");
     return best.perRow;
   }
 
-  function render(changed = -1) {
+  function makeSeg(c) {
+    const s = document.createElement("div");
+    s.className = "seg";
+    s.style.background = COLORS[c][0];
+    s.textContent = COLORS[c][1];
+    return s;
+  }
+
+  function render() {
     const perRow = layout();
     board.innerHTML = "";
     state.forEach((v, i) => {
       if (i > 0 && i % perRow === 0) { const br = document.createElement("div"); br.className = "row-break"; board.appendChild(br); }
       const el = document.createElement("div");
-      el.className = "vial" + (i === selected ? " selected" : "") +
-        (v.length === CAP && v.every(c => c === v[0]) ? " done" : "");
+      el.className = "vial" + (i === selected ? " selected" : "") + (isDone(v) ? " done" : "");
       el.dataset.i = i;
-      v.forEach((c, j) => {
-        const s = document.createElement("div");
-        s.className = "seg";
-        s.style.background = COLORS[c][0];
-        s.textContent = COLORS[c][1];
-        if (i !== changed || j < v.length - 1) s.style.animation = "none";
-        el.appendChild(s);
-      });
+      v.forEach(c => el.appendChild(makeSeg(c)));
       el.addEventListener("pointerdown", () => tap(i));
       board.appendChild(el);
     });
@@ -344,28 +532,86 @@
     $("extraBtn").disabled = extraUsed;
   }
 
+  // ---------- Pour animation ----------
+  function animatePour(a, b, after) {
+    const src = vialEl(a), dst = vialEl(b);
+    const color = COLORS[state[a][state[a].length - 1]][0];
+    const n = Math.min(topRun(state[a]), CAP - state[b].length);
+    const segPx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--seg"));
+
+    if (reduceMotion || !src || !dst) { pour(state, a, b); after(); return; }
+
+    // Measure the source vial at its resting spot.
+    src.style.transition = "none"; src.classList.remove("selected");
+    const sr = src.getBoundingClientRect(), dr = dst.getBoundingClientRect();
+    src.style.transform = "translateY(-22px)"; void src.offsetWidth;
+    src.style.transition = "transform 0.32s ease-in-out";
+    src.classList.add("pouring");
+
+    const side = (dr.left + dr.width / 2) > (sr.left + sr.width / 2) ? 1 : -1;
+    const mouthX = dr.left + dr.width / 2 - side * 4;
+    const mouthY = dr.top - 38;
+    const dx = mouthX - (sr.left + sr.width / 2), dy = mouthY - sr.top;
+    src.style.transform = `translate(${dx}px, ${dy}px) rotate(${side * 100}deg)`;
+
+    setTimeout(() => {
+      // Liquid stream
+      const w = Math.max(8, sr.width * 0.24);
+      const stream = document.createElement("div");
+      stream.className = "stream";
+      stream.style.background = color;
+      stream.style.width = w + "px";
+      stream.style.left = (mouthX - w / 2) + "px";
+      stream.style.top = mouthY + "px";
+      document.body.appendChild(stream);
+      const surface = dr.bottom - 3 - state[b].length * segPx;
+      void stream.offsetWidth;
+      stream.style.height = Math.max(0, surface - mouthY) + "px";
+      sfx.pour();
+
+      // Move the liquid in the data and in the picture.
+      pour(state, a, b);
+      const srcSegs = src.querySelectorAll(".seg");
+      for (let i = 0; i < n; i++) srcSegs[srcSegs.length - 1 - i].classList.add("drain");
+      for (let i = 0; i < n; i++) {
+        const s = makeSeg(state[b][state[b].length - n + i]);
+        s.classList.add("fill"); s.style.animationDelay = (0.12 + i * 0.12) + "s";
+        dst.appendChild(s);
+      }
+
+      const pourTime = 260 + n * 120;
+      setTimeout(() => {
+        stream.style.top = surface + "px"; stream.style.height = "0px";
+        src.style.transform = "";
+        setTimeout(() => { stream.remove(); after(); }, 330);
+      }, pourTime);
+    }, 330);
+  }
+
   function tap(i) {
+    if (busy) return;
     if (selected === -1) {
       if (!state[i].length) return;
       selected = i; sfx.pick(); render(); return;
     }
     if (selected === i) { selected = -1; render(); return; }
     if (canPour(state, selected, i)) {
-      history.push(state.map(v => v.slice()));
-      pour(state, selected, i);
-      const target = state[i];
-      const finished = target.length === CAP && target.every(c => c === target[0]);
-      selected = -1;
-      render(i);
-      finished ? sfx.done() : sfx.pour();
-      if (isSolved(state)) setTimeout(win, 450);
+      history.push({ s: state.map(v => v.slice()), move: true });
+      const from = selected;
+      selected = -1; busy = true;
+      moves++; updateGoal();
+      animatePour(from, i, () => {
+        busy = false;
+        render();
+        if (isDone(state[i])) sfx.done();
+        if (isSolved(state)) setTimeout(win, 350);
+      });
     } else {
-      // didn't fit: if tapped vial has liquid, switch selection to it; otherwise wiggle
       if (state[i].length && state[i].length < CAP && state[i][state[i].length - 1] !== state[selected][state[selected].length - 1]) {
         selected = i; sfx.pick(); render(); return;
       }
       sfx.nope();
-      const el = board.querySelector(`.vial[data-i="${i}"]`);
+      const el = vialEl(i);
       if (el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
     }
   }
@@ -373,8 +619,31 @@
   const cheers = ["Amazing!", "Super sorter!", "Potion master!", "Wow, great job!", "So smart!", "Brilliant!"];
   function win() {
     sfx.win();
+    const p = par || computePar(makeLevel(level)) || 99;
+    const stars = starsFor(moves, p, extraUsed);
+    const before = new Set(THEMES.filter(themeUnlocked).map(t => t.id));
     maxLevel = Math.max(maxLevel, level + 1); store.set("maxLevel", maxLevel);
-    $("winMsg").textContent = cheers[level % cheers.length];
+    if ((bestStars[level] || 0) < stars) { bestStars[level] = stars; store.set("stars", bestStars); }
+
+    const box = $("winStars"); box.innerHTML = "";
+    for (let i = 0; i < 3; i++) {
+      const s = document.createElement("span");
+      s.textContent = "⭐";
+      if (i >= stars) s.className = "off";
+      s.style.animationDelay = (0.3 + i * 0.35) + "s";
+      box.appendChild(s);
+      if (i < stars) setTimeout(() => sfx.star(i), 300 + i * 350);
+    }
+    let msg = cheers[level % cheers.length] + ` You used ${moves} moves.`;
+    if (stars < 3 && extraUsed) msg += " Try without the extra vial for 3 stars!";
+    else if (stars < 3) msg += ` Can you do it in ${p}?`;
+    $("winMsg").textContent = msg;
+
+    const newTheme = THEMES.find(t => themeUnlocked(t) && !before.has(t.id));
+    const u = $("unlockMsg");
+    if (newTheme) { u.textContent = `🎁 New theme unlocked: ${newTheme.icon} ${newTheme.name}! Tap 🎨 to try it.`; u.style.display = "block"; }
+    else u.style.display = "none";
+
     $("win").classList.add("show");
     for (let i = 0; i < 60; i++) {
       const c = document.createElement("div");
@@ -389,26 +658,59 @@
   }
 
   // ---------- Buttons ----------
-  $("undoBtn").onclick = () => { if (history.length) { state = history.pop(); selected = -1; render(); } };
-  $("restartBtn").onclick = () => startLevel(level);
-  $("extraBtn").onclick = () => { if (!extraUsed) { extraUsed = true; history.push(state.map(v => v.slice())); state.push([]); selected = -1; render(); } };
+  $("undoBtn").onclick = () => {
+    if (busy || !history.length) return;
+    const h = history.pop(); state = h.s; if (h.move) moves--;
+    selected = -1; render(); updateGoal();
+  };
+  $("restartBtn").onclick = () => { if (!busy) startLevel(level); };
+  $("extraBtn").onclick = () => {
+    if (busy || extraUsed) return;
+    extraUsed = true; history.push({ s: state.map(v => v.slice()), move: false });
+    state.push([]); selected = -1; render();
+  };
   $("nextBtn").onclick = () => { $("win").classList.remove("show"); startLevel(level + 1); };
+  $("replayBtn").onclick = () => { $("win").classList.remove("show"); startLevel(level); };
   $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
   $("soundBtn").onclick = () => { soundOn = !soundOn; store.set("sound", soundOn); $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
+
   $("levelsBtn").onclick = () => {
     const g = $("levelGrid"); g.innerHTML = "";
     for (let n = 1; n <= maxLevel; n++) {
       const b = document.createElement("button");
-      b.className = "btn"; b.style.minWidth = "0"; b.textContent = n;
-      if (n === level) b.style.background = "#ffcf4a33";
+      b.className = "btn";
+      const st = bestStars[n] || 0;
+      b.innerHTML = `<span>${n}</span><span class="mini">${"★".repeat(st)}${"☆".repeat(n < maxLevel ? 3 - st : 0)}</span>`;
+      if (n === level) b.style.background = "rgba(255,207,74,0.3)";
       b.onclick = () => { $("levels").classList.remove("show"); startLevel(n); };
       g.appendChild(b);
     }
     $("levels").classList.add("show");
   };
   $("closeLevels").onclick = () => $("levels").classList.remove("show");
-  window.addEventListener("resize", () => render());
 
+  $("themesBtn").onclick = () => {
+    const g = $("themeGrid"); g.innerHTML = "";
+    THEMES.forEach(t => {
+      const open = themeUnlocked(t);
+      const b = document.createElement("button");
+      b.className = "theme-card" + (t.id === theme ? " current" : "") + (open ? "" : " locked");
+      b.style.background = t.swatch;
+      b.innerHTML = `<span class="ic">${open ? t.icon : "🔒"}</span><span>${t.name}</span>` +
+        (open ? "" : `<span class="lock">Beat level ${t.after} to unlock</span>`);
+      b.onclick = () => {
+        if (!open) { sfx.nope(); return; }
+        applyTheme(t.id); sfx.pick(); $("themes").classList.remove("show");
+      };
+      g.appendChild(b);
+    });
+    $("themes").classList.add("show");
+  };
+  $("closeThemes").onclick = () => $("themes").classList.remove("show");
+
+  window.addEventListener("resize", () => { if (!busy) render(); });
+
+  applyTheme(theme);
   startLevel(level);
 
   // Offline support
