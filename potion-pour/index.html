@@ -401,7 +401,8 @@
   }
 
   function starsFor(moves, par, usedExtra) {
-    let s = moves <= par ? 3 : moves <= par + Math.max(3, Math.ceil(par * 0.35)) ? 2 : 1;
+    // par = fewest possible moves. 3 stars: within 1 of perfect. 2 stars: within 5. 1 star: any finish.
+    let s = moves <= par + 1 ? 3 : moves <= par + 5 ? 2 : 1;
     if (usedExtra) s = Math.min(s, 2);
     return s;
   }
@@ -473,7 +474,7 @@
   }
 
   function updateGoal() {
-    const goal = par ? ` · ⭐⭐⭐ in ${par} moves` : "";
+    const goal = par ? ` · ⭐⭐⭐ in ${par + 1} moves` : "";
     $("goalLabel").textContent = `Moves: ${moves}${goal}`;
   }
 
@@ -636,7 +637,7 @@
     }
     let msg = cheers[level % cheers.length] + ` You used ${moves} moves.`;
     if (stars < 3 && extraUsed) msg += " Try without the extra vial for 3 stars!";
-    else if (stars < 3) msg += ` Can you do it in ${p}?`;
+    else if (stars < 3) msg += ` Can you do it in ${p + 1}?`;
     $("winMsg").textContent = msg;
 
     const newTheme = THEMES.find(t => themeUnlocked(t) && !before.has(t.id));
