@@ -1,2 +1,13 @@
 # games
 iPad Games
+
+Simple family puzzle games that run in Safari and can be added to the Home Screen.
+
+## Games
+- [Potion Pour](https://ckimzee.github.io/games/potion-pour/) — sort the colored potions so each vial holds one color.
+
+## House rules (every game, every change)
+- No personal information anywhere in this repository.
+- No sign-ins, and no boxes asking anyone to type in information.
+- No ads, analytics, trackers or outside scripts.
+- No connections to the internet after a game loads; progress is saved only on the device.
