@@ -28,7 +28,8 @@ const WORLDS = [
       { sprite: "goblin", name: "Goblin Gus", blurb: "Gus loves shiny rocks. Loves them a LOT." },
       { sprite: "golem", name: "Rocky Rumble", blurb: "Rumble, rumble… is that his tummy?" },
       { sprite: "beetle", name: "Gem Beetle", blurb: "Sparkly on top, crunchy underneath." },
-      { sprite: "mole", name: "Digger Mole", blurb: "Can't see you. Can dig to you!" }
+      { sprite: "mole", name: "Digger Mole", blurb: "Can't see you. Can dig to you!" },
+      { sprite: "dino", name: "Chompy Rex", blurb: "RAWR! Tiny arms, BIG appetite." }
     ],
     boss: { sprite: "dragon", name: "Pebble Dragon", pal: { a: "#8a96b0", b: "#5c6680", c: "#9ff0ff" }, blurb: "Made of stone. Sneezes gravel. Achoo!" } },
 

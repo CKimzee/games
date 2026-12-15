@@ -107,7 +107,8 @@
   .hint-stage { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .hint-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .hint-btns .btn { font-size: clamp(18px, 3.2vw, 24px); }
-  .hint-done { font-size: clamp(19px, 3.4vw, 26px); font-weight: 800; color: #7dffa0; text-align: center; min-height: 0; }
+  .hint-done { font-size: clamp(19px, 3.4vw, 26px); font-weight: 800; color: #7dffa0; text-align: center; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+  .hint-done .last { font-size: 1.25em; color: #fff; background: rgba(60,207,110,0.18); border: 2px solid #3ccf6e; border-radius: 12px; padding: 2px 14px; align-self: center; }
   .tappable { cursor: pointer; }
   /* dots */
   .dot { --d: clamp(26px, 6vw, 46px); width: var(--d); height: var(--d); border-radius: 50%; display: flex; align-items: center; justify-content: center;
@@ -728,7 +729,16 @@
       say: t => { $("hintText").textContent = t; },
       tap: () => sfx.tap(),
       buttons: list => { const b = $("hintBtns"); b.innerHTML = ""; list.forEach(x => { const e = document.createElement("button"); e.className = "btn"; e.textContent = x.label; e.onclick = x.onClick; b.appendChild(e); }); },
-      done: t => { $("hintDone").textContent = "🎉 " + t; $("hintText").textContent = ""; sfx.right(); }
+      // each sentence on its own line, so "What's left: 887." and "921 − 34 = 887" don't run together
+      done: t => {
+        const box = $("hintDone"); box.innerHTML = "";
+        t.split(/(?<=[.!?])\s+(?=[A-Z0-9])/).forEach((line, i, all) => {
+          const d = document.createElement("div"); d.textContent = (i === 0 ? "🎉 " : "") + line;
+          if (i === all.length - 1 && all.length > 1) d.className = "last";
+          box.appendChild(d);
+        });
+        $("hintText").textContent = ""; sfx.right();
+      }
     };
     HINTS.render($("hintStage"), q.hint, ui);
     $("hintBox").classList.add("show");
@@ -736,7 +746,7 @@
   }
   $("hintBtn").onclick = openHint;
   $("hintClose").onclick = () => { sfx.tap(); $("hintBox").classList.remove("show"); };
-  $("hintSay").onclick = () => say(speakable($("hintDone").textContent.replace("🎉", "") || $("hintText").textContent));
+  $("hintSay").onclick = () => say(speakable([...$("hintDone").children].map(d => d.textContent.replace("🎉", "").trim()).join(". ") || $("hintText").textContent));
 
   function afterAnswer(change, wait) {
     if (change === "up") {

@@ -673,5 +673,26 @@ const SPRITES = {
       "...kbbk..kbbk...",
       "...kkkk..kkkk..."
     ]
+  },
+  dino: {
+    pal: { a: "#5cc46a", b: "#3a8a46", c: "#d8f0a0", y: "#ffe14d" },
+    rows: [
+      "................",
+      ".........kkkkk..",
+      "........kaaaaak.",
+      "........kaawaak.",
+      "........kaaweaak",
+      "........kaaaaaak",
+      "........kaakkkkk",
+      ".......kaakwkwk.",
+      "..k...kaaakkkk..",
+      ".kbk.kaaaak.....",
+      ".kbkkaccaaakkk..",
+      ".kbaaacccaakak..",
+      "..kbaaccaaak....",
+      "...kbaaaaak.....",
+      "....kaak.kak....",
+      "....kkkk.kkkk..."
+    ]
   }
 };
