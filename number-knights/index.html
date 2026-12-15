@@ -68,11 +68,11 @@
   .stage canvas { width: 100%; height: 100%; display: block; border-radius: 14px; border: 3px solid #5a50a0; background: #000; }
   .hud { position: absolute; left: 10px; right: 10px; top: 8px; display: flex; justify-content: space-between; pointer-events: none; gap: 10px; }
   .hud .hearts { font-size: clamp(16px, 3vw, 24px); letter-spacing: 1px; text-shadow: 0 2px 0 rgba(0,0,0,0.4); }
-  .hud .mon { text-align: right; font-size: clamp(14px, 2.6vw, 20px); text-shadow: 0 2px 0 rgba(0,0,0,0.6); }
+  .hud .mon { text-align: right; font-size: clamp(14px, 2.6vw, 20px); text-shadow: -1px -1px 0 #1b1b2f, 1px -1px 0 #1b1b2f, -1px 1px 0 #1b1b2f, 1px 1px 0 #1b1b2f, 0 2px 0 #1b1b2f; }
   .hpbar { width: clamp(90px, 22vw, 180px); height: 12px; background: rgba(0,0,0,0.5); border: 2px solid #fff; border-radius: 8px; overflow: hidden; margin-left: auto; margin-top: 3px; }
   .hpbar div { height: 100%; background: linear-gradient(#ff7a7a, #e23b3b); transition: width 0.3s; }
   .banner { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(20,16,45,0.92); border: 3px solid var(--gold);
-    border-radius: 16px; padding: 10px 20px; font-size: clamp(18px, 3.4vw, 28px); text-align: center; display: none; z-index: 3; white-space: nowrap; }
+    border-radius: 16px; padding: 10px 20px; font-size: clamp(16px, 3vw, 26px); text-align: center; display: none; z-index: 3; width: max-content; max-width: 92%; }
   .banner.show { display: block; animation: pop 0.35s ease-out; }
   @keyframes pop { from { transform: translate(-50%, -50%) scale(0.4); } }
 
@@ -375,12 +375,18 @@
     { id: "ranger", name: "Ranger" }, { id: "ninja", name: "Ninja" }
   ];
   const WORLDS = [
-    { name: "Meadow", monsters: [["slime", "Wobbly Slime", null], ["mushroom", "Grumpy Mushroom", null], ["bat", "Flappy Bat", null]],
+    { name: "Meadow", tune: "meadow", monsters: [["slime", "Wobbly Slime", null], ["mushroom", "Grumpy Mushroom", null], ["bat", "Flappy Bat", null]],
       boss: ["slimeKing", "King Slime"] },
-    { name: "Crystal Cave", monsters: [["slime", "Bubbly Slime", { a: "#5ad1e0", b: "#2f93a8" }], ["bat", "Cave Bat", { a: "#5c6b8a", b: "#39445e" }], ["goblin", "Goblin Gus", null]],
+    { name: "Sunken Sea", tune: "sea", monsters: [["water", "Splashy", null], ["tentacle", "Tickle Tentacles", null], ["water", "Bubble Blob", { a: "#7de8d8", b: "#2fa89a" }]],
+      boss: ["tentacle", "Captain Tentacles", { a: "#ff7a5c", b: "#c24a33", c: "#ffe0a0" }] },
+    { name: "Crystal Cave", tune: "cave", monsters: [["slime", "Bubbly Slime", { a: "#5ad1e0", b: "#2f93a8" }], ["bat", "Cave Bat", { a: "#5c6b8a", b: "#39445e" }], ["goblin", "Goblin Gus", null]],
       boss: ["dragon", "Pebble Dragon", { a: "#8a96b0", b: "#5c6680", c: "#9ff0ff" }] },
-    { name: "Spooky Castle", monsters: [["ghost", "Boo Ghost", null], ["goblin", "Sneaky Goblin", { a: "#b07cd6", b: "#7a4fa0" }], ["mushroom", "Spooky Shroom", { a: "#8a5cd6", b: "#5a3a9e" }]],
-      boss: ["dragon", "Fire Dragon", null] }
+    { name: "Sweet Hills", tune: "meadow", monsters: [["candy", "Gummy Gobbler", null], ["candy", "Minty Muncher", { a: "#7dffd0", b: "#2fbf8f", c: "#ff7ac0" }], ["slime", "Jelly Slime", { a: "#ff9a2e", b: "#c96a10" }]],
+      boss: ["candy", "Mega Candy Monster", { a: "#ffd23f", b: "#d69e10", c: "#ff7ac0" }] },
+    { name: "Spooky Castle", tune: "castle", monsters: [["ghost", "Boo Ghost", null], ["goblin", "Sneaky Goblin", { a: "#b07cd6", b: "#7a4fa0" }], ["mushroom", "Spooky Shroom", { a: "#8a5cd6", b: "#5a3a9e" }]],
+      boss: ["dragon", "Fire Dragon", null] },
+    { name: "Dark Tower", tune: "castle", monsters: [["tentacle", "Shadow Tentacles", { a: "#4a3f6a", b: "#2f2848", c: "#ff3040" }], ["candy", "Sour Candy", { a: "#8adc3c", b: "#5a9a1c", c: "#ff3040" }], ["water", "Murky Splash", { a: "#4a6a7a", b: "#2a404c" }], ["ghost", "Grumpy Ghost", { a: "#c0b0e0", b: "#7a6aa0" }]],
+      boss: ["badguy", "THE BAD GUY"], final: true }
   ];
   const MAX_HEARTS = 5;
 
@@ -441,6 +447,7 @@
     hit: () => { beep(200, 0.1, "sawtooth", 0.08); beep(120, 0.12, "sawtooth", 0.06, 0.05); },
     wrong: () => { beep(330, 0.12, "triangle", 0.12); beep(247, 0.18, "triangle", 0.12, 0.12); },
     win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => beep(f, 0.14, "square", 0.06, i * 0.11)),
+    thunder: () => { beep(70, 0.6, "sawtooth", 0.12); beep(55, 0.8, "square", 0.08, 0.1); beep(110, 0.3, "sawtooth", 0.06, 0.05); },
     power: () => [440, 554, 659, 880, 1109].forEach((f, i) => beep(f, 0.12, "square", 0.05, i * 0.07))
   };
   function say(text) {
@@ -512,9 +519,9 @@
     const inWorld = n % 10;
     if (inWorld === 9) {
       const [sp, name, pal] = w.boss;
-      return { sp, name, pal, boss: true, hp: 6, world: w, inWorld };
+      return { sp, name, pal, boss: true, final: !!w.final, hp: w.final ? 12 : 6, world: w, inWorld };
     }
-    const [sp, name, pal] = w.monsters[(n + Math.floor(n / 10)) % w.monsters.length];
+    const [sp, name, pal] = w.monsters[inWorld % w.monsters.length]; // each world opens with its headline monster
     return { sp, name, pal, boss: false, hp: 3 + Math.floor(inWorld / 4), world: w, inWorld };
   }
 
@@ -531,9 +538,13 @@
   function newMonster() {
     mon = monsterFor(hero.beaten);
     mon.maxHp = mon.hp;
-    MUSIC.play(mon.boss ? "boss" : ["meadow", "cave", "castle"][WORLDS.indexOf(mon.world)], getAudio());
+    MUSIC.play(mon.final ? "villain" : mon.boss ? "boss" : mon.world.tune, getAudio());
+    if (mon.final) { // the Bad Guy makes an entrance
+      anim.shake = performance.now() + 300;
+      setTimeout(() => { sfx.thunder(); banner("⚡ THE BAD GUY appears! He is VERY powerful! ⚡", 3000); }, 350);
+    }
     anim.monX = 0; anim.monAlpha = 1; anim.monIn = performance.now();
-    $("where").textContent = `${mon.world.name} · ${mon.boss ? "BOSS!" : "Monster " + (mon.inWorld + 1) + " of 10"}`;
+    $("where").textContent = `${mon.world.name} · ${mon.final ? "FINAL BOSS!" : mon.boss ? "BOSS!" : "Monster " + (mon.inWorld + 1) + " of 10"}`;
     updateHud();
     nextQuestion();
   }
@@ -625,6 +636,10 @@
       sfx.right();
       heroAttack(() => {
         mon.hp--; updateHud();
+        if (mon.final && mon.hp > 0) { // one taunt at a time, beside his head
+          anim.pops = anim.pops.filter(p => !p.taunt);
+          anim.pops.push({ t: performance.now() + 250, x: 92, y: 46, text: TAUNTS[(mon.maxHp - mon.hp) % TAUNTS.length], dur: 1400, color: "#ff8f8f", taunt: true });
+        }
         if (mon.hp <= 0) return monsterDefeated(change);
         afterAnswer(change, 700);
       });
@@ -699,15 +714,18 @@
     setTimeout(() => b.classList.remove("show"), ms);
   }
 
+  const TAUNTS = ["Grr!", "Lucky shot!", "Mwahaha!", "Is that all?", "Ouch!", "You can't stop me!", "Nooo!", "Hmph!"];
   function monsterDefeated(change) {
     anim.defeat = performance.now();
+    if (mon.final) anim.shake = performance.now() + 900;
     setTimeout(() => {
       sfx.win();
       hero.beaten++; saveSlots();
       const worldDone = mon.boss;
-      $("winTitle").textContent = worldDone ? "🏆 World cleared!" : "🎉 Victory!";
-      let txt = `You beat ${mon.name}!`;
-      if (worldDone) txt += ` Next stop: ${WORLDS[Math.floor(hero.beaten / 10) % WORLDS.length].name}!`;
+      $("winTitle").textContent = mon.final ? "👑 YOU DEFEATED THE BAD GUY!" : worldDone ? "🏆 World cleared!" : "🎉 Victory!";
+      let txt = mon.final ? "The land is safe again! You are a true Number Knight! Now the adventure starts over, with brand-new math powers." : `You beat ${mon.name}!`;
+      if (mon.final) { hero.badGuyWins = (hero.badGuyWins || 0) + 1; saveSlots(); }
+      if (worldDone && !mon.final) txt += ` Next stop: ${WORLDS[Math.floor(hero.beaten / 10) % WORLDS.length].name}!`;
       if (change === "up") txt += ` ⚡ New power: ${MATH.SKILLS[hero.level].name}!`;
       $("winText").textContent = txt;
       $("winBox").classList.add("show");
@@ -792,6 +810,29 @@
       [[30, 92, "#5ad1e0"], [70, 96, "#b07cd6"], [205, 90, "#5ad1e0"], [225, 98, "#ff8fb0"]].forEach(([x, y, c]) => { g.fillStyle = c; tri(x, y - 12, 8, 14, true); });
       px(0, GROUND - 6, 240, 30, "#4a4466");
       for (let x = 0; x < 240; x += 12) px(x + 4, GROUND, 4, 2, "#5c567a");
+    } else if (name === "Sunken Sea") {
+      ["#2fa8e0", "#2494cc", "#1c80b8", "#166ca4", "#115a90", "#0d4a7c"].forEach((c, i) => px(0, i * 19, 240, 19, c));
+      for (let i = 0; i < 4; i++) { g.fillStyle = "rgba(255,255,255,0.08)"; tri(30 + i * 55 + Math.sin(t / 1500 + i) * 6, 0, 18, 90, true); }
+      px(0, GROUND - 6, 240, 30, "#e8d39a");
+      for (let x = 3; x < 240; x += 9) px(x, GROUND - 2 + (x % 3), 2, 1, "#c9b277");
+      [[18, 5], [60, 4], [150, 6], [212, 5]].forEach(([x, n]) => { for (let k = 0; k < n; k++) px(x + Math.round(Math.sin(t / 500 + k * 0.9 + x) * 2), GROUND - 10 - k * 7, 3, 8, k % 2 ? "#2e9e5a" : "#3cc46e"); });
+      [[100, 0], [128, 1], [190, 2]].forEach(([x, k]) => { const y = 100 - ((t / 30 + k * 40) % 100); px(x + Math.sin(t / 300 + k) * 2, y, 3, 3, "rgba(255,255,255,0.6)"); });
+      px(120, GROUND - 4, 10, 4, "#ff8fb0"); px(122, GROUND - 7, 6, 3, "#ff8fb0");
+    } else if (name === "Sweet Hills") {
+      ["#ffd6e8", "#ffcce2", "#ffc2dc", "#ffb8d6", "#ffaed0", "#ffa4ca"].forEach((c, i) => px(0, i * 19, 240, 19, c));
+      [[30, 16], [170, 24]].forEach(([x, y]) => { px(x, y, 26, 7, "#fff"); px(x + 5, y - 4, 14, 4, "#fff"); px(x + 4, y + 2, 18, 4, "#ffe0f0"); });
+      g.fillStyle = "#ffe6a8"; hill(-10, GROUND - 6, 120, 26); g.fillStyle = "#c9f2d6"; hill(110, GROUND - 6, 150, 20);
+      [[42, 0], [200, 1]].forEach(([x, k]) => { px(x, 62, 3, 44, "#fff"); for (let y = 62; y < 106; y += 6) px(x, y, 3, 3, "#ff4d6d"); px(x - 6, 52, 15, 15, k ? "#7ad6ff" : "#ff7ac0"); px(x - 3, 55, 9, 9, "#fff"); px(x - 1, 57, 5, 5, k ? "#7ad6ff" : "#ff7ac0"); });
+      px(0, GROUND - 6, 240, 30, "#7a4a2a");
+      for (let x = 2; x < 240; x += 7) px(x, GROUND - 3 + (x % 5), 3, 1, ["#ff7ac0", "#7dffd0", "#ffe14d", "#7ad6ff"][(x / 7 | 0) % 4]);
+    } else if (name === "Dark Tower") {
+      ["#2a0f24", "#341228", "#40162c", "#4c1a30", "#581e34", "#642238"].forEach((c, i) => px(0, i * 19, 240, 19, c));
+      const flash = (t % 5200) < 120 || ((t % 5200) > 240 && (t % 5200) < 300);
+      if (flash) { px(0, 0, 240, 135, "rgba(255,240,255,0.35)"); px(60, 0, 3, 20, "#fff"); px(56, 20, 3, 14, "#fff"); px(60, 34, 3, 16, "#fff"); }
+      px(96, 24, 44, 84, "#1a0a16"); for (let i = 0; i < 5; i++) px(94 + i * 10, 18, 6, 6, "#1a0a16");
+      px(110, 40, 6, 8, "#ff3040"); px(122, 40, 6, 8, "#ff3040"); px(114, 70, 10, 14, "#ff9a2e");
+      px(0, GROUND - 6, 240, 30, "#2a2230");
+      for (let x = 10; x < 240; x += 37) { px(x, GROUND, 8, 1, "#ff6a2e"); px(x + 7, GROUND + 1, 6, 1, "#ff6a2e"); px(x + 12, GROUND + 2, 5, 1, "#ffb02e"); }
     } else {
       ["#141a3a", "#1b2148", "#232a58", "#2c3468"].forEach((c, i) => px(0, i * 30, 240, 30, c));
       for (let i = 0; i < 20; i++) { const tw = ((t / 400 + i) % 3) < 1.5 ? "#fff" : "#9aa6d8"; px((i * 53) % 240, (i * 29) % 60, 1, 1, tw); }
@@ -813,6 +854,8 @@
     requestAnimationFrame(frame);
     if (!$("battle").classList.contains("show") || !mon) return;
     g.imageSmoothingEnabled = false;
+    const shaking = anim.shake && t < anim.shake;
+    g.save(); if (shaking) g.translate(Math.round(Math.sin(t / 20) * 3), Math.round(Math.cos(t / 27) * 2));
     drawBackground(mon.world, t);
     const bob = Math.floor(t / 400) % 2;
 
@@ -824,7 +867,7 @@
     g.drawImage(sprite(hero.cls, null, heroWhite), Math.round(hx), Math.round(hy), hsz, hsz);
 
     // monster
-    const ms = mon.boss ? 5 : 3, msz = 16 * ms;
+    const ms = mon.final ? 6 : mon.boss ? 5 : 3, msz = 16 * ms;
     let mx = 238 - msz - 14 + anim.monX, my = GROUND - msz + 6 + (mon.sp === "bat" || mon.sp === "ghost" ? -18 + Math.sin(t / 300) * 4 : (1 - bob));
     const inP = Math.min(1, (t - anim.monIn) / 500); mx += (1 - inP) * 120;
     let alpha = 1;
@@ -853,12 +896,14 @@
 
     // pops
     g.font = "bold 12px monospace"; g.textAlign = "center";
-    anim.pops = anim.pops.filter(p => t - p.t < 700);
+    anim.pops = anim.pops.filter(p => t - p.t < (p.dur || 700));
     anim.pops.forEach(p => {
-      const k = (t - p.t) / 700;
+      if (t < p.t) return;
+      const k = (t - p.t) / (p.dur || 700);
       g.fillStyle = "#1b1b2f"; g.fillText(p.text, p.x + 1, p.y - k * 20 + 1);
-      g.fillStyle = "#ffe14d"; g.fillText(p.text, p.x, p.y - k * 20);
+      g.fillStyle = p.color || "#ffe14d"; g.fillText(p.text, p.x, p.y - k * 20);
     });
+    g.restore();
   }
   requestAnimationFrame(frame);
 

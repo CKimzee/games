@@ -232,5 +232,89 @@ const SPRITES = {
       "....kkk...kkk.kk",
       "................"
     ]
+  },
+  water: {
+    pal: { a: "#5ec8ff", b: "#2b7fd1", w: "#ffffff" },
+    rows: [
+      "................",
+      ".......kk.......",
+      "......kaak......",
+      ".....kaaaak.....",
+      "....kaaaaaak....",
+      "...kaaaaaaaak...",
+      "..kaawwaaawwak..",
+      "..kaaweaaaweak..",
+      ".kaaaaaaaaaaaak.",
+      ".kaaaakkkkaaaak.",
+      ".kbaaaaaaaaaabk.",
+      "kbbaaaaaaaaaabbk",
+      "kbwbbaabbaabbwbk",
+      ".kkbbkkbbkkbbkk.",
+      "...kk..kk..kk...",
+      "................"
+    ]
+  },
+  candy: {
+    pal: { a: "#ff7ac0", b: "#d6408f", c: "#7dffd0", y: "#ffe14d" },
+    rows: [
+      "................",
+      "......kkkk......",
+      "....kkaaaakk....",
+      "...kayaacaayk...",
+      "..kaaacaaayaak..",
+      "..kawwaaaawwak..",
+      "..kaweaaaaweak..",
+      ".kkaaaakkaaaakk.",
+      "kakaaakwwkaaakak",
+      "k.kaaaakkaaaak.k",
+      "..kbaaaaaaaabk..",
+      "..kbbbbbbbbbbk..",
+      "...kcccccccck...",
+      "...kkkkkkkkkk...",
+      "....kk....kk....",
+      "................"
+    ]
+  },
+  tentacle: {
+    pal: { a: "#b06ae0", b: "#7a3fb0", c: "#ffb3e0" },
+    rows: [
+      "................",
+      ".....kkkkkk.....",
+      "....kaaaaaak....",
+      "...kaaaaaaaak...",
+      "...kawwaawwak...",
+      "...kaweaaweak...",
+      "...kaaaaaaaak...",
+      "....kaakkaak....",
+      "...kaaaaaaaak...",
+      "..kaaaaaaaaaak..",
+      ".kakkakaakakkak.",
+      ".kak.kakkak.kak.",
+      ".kck.kck.kck.kck",
+      "kak.kak..kak.kak",
+      "kk..kk....kk..kk",
+      "................"
+    ]
+  },
+  badguy: {
+    pal: { a: "#3a3550", b: "#25223a", c: "#b01e3c", r: "#ff3040", y: "#ffd23f" },
+    rows: [
+      "..k..........k..",
+      ".kyk........kyk.",
+      ".kyyk.kkkk.kyyk.",
+      "..kyykaaaakyyk..",
+      "...kaaaaaaaak...",
+      "...kakkkkkkak...",
+      "...kakrkkrkak...",
+      "...kaakkkkaak...",
+      "..kcaaaaaaaack..",
+      ".kccaayyyyaacck.",
+      ".kcaaaayyaaaack.",
+      "kcckaaaaaaaakcck",
+      "kcc.kaaaaaak.cck",
+      "kc..kbbkkbbk..ck",
+      "k...kbk..kbk...k",
+      "....kkk..kkk...."
+    ]
   }
 };
