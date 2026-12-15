@@ -1,6 +1,6 @@
 // Keeps Number Knights working offline. Bump VERSION whenever you upload new files.
-const VERSION = "number-knights-v5";
-const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "sprites.js", "math.js", "music.js"];
+const VERSION = "number-knights-v6";
+const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "sprites.js", "math.js", "music.js", "hints.js"];
 
 self.addEventListener("install", e => {
   // cache: "reload" makes sure we save fresh copies from GitHub, not the iPad's short-term copies

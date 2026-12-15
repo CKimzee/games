@@ -96,6 +96,110 @@
   .answers button.right { background: #3ccf6e; border-color: #2a9e52; }
   .answers button.wrong { background: #b9474f; border-color: #8a2f35; }
 
+  /* ---------- Hints ---------- */
+  .hint-btn { background: rgba(255,207,74,0.25); border-color: #e0a92a; }
+  #hintBox { background: rgba(12,10,30,0.92); padding: 10px; justify-content: center; z-index: 9; }
+  .hint-card { background: #241f4a; border: 4px solid var(--gold); border-radius: 22px; width: min(820px, 100%); max-height: 100%; overflow-y: auto;
+    display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 16px 16px; }
+  .hint-head { display: flex; align-items: center; gap: 10px; font-size: clamp(20px, 3.6vw, 28px); color: var(--gold); font-weight: 800; }
+  .hint-q { font-size: clamp(26px, 5vw, 40px); font-weight: 800; }
+  .hint-text { font-size: clamp(17px, 3vw, 23px); text-align: center; min-height: 1.4em; max-width: 680px; }
+  .hint-stage { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .hint-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .hint-btns .btn { font-size: clamp(18px, 3.2vw, 24px); }
+  .hint-done { font-size: clamp(19px, 3.4vw, 26px); font-weight: 800; color: #7dffa0; text-align: center; min-height: 0; }
+  .tappable { cursor: pointer; }
+  /* dots */
+  .dot { --d: clamp(26px, 6vw, 46px); width: var(--d); height: var(--d); border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: calc(var(--d) * 0.45); color: #fff; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.25); flex: none; transition: transform 0.15s; }
+  .dot.small { --d: clamp(14px, 3vw, 24px); font-size: 10px; }
+  .dot.a { background: #e23b3b; } .dot.b { background: #3d8bff; } .dot.c { background: #3ccf6e; }
+  .dot.glow { box-shadow: 0 0 0 3px rgba(255,207,74,0.9), inset 0 -3px 0 rgba(0,0,0,0.25); animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { transform: scale(1.08); } }
+  .dot.crossed { opacity: 0.35; position: relative; } .dot.crossed::after { content: "✕"; position: absolute; color: #fff; font-size: calc(var(--d) * 0.8); }
+  /* ten-frames */
+  .frames { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .frame { display: grid; grid-template-columns: repeat(5, auto); gap: 4px; background: #f4ecd8; padding: 6px; border-radius: 10px; border: 3px solid #8a6d3b; }
+  .cell { --c: clamp(34px, 7.4vw, 56px); width: var(--c); height: var(--c); background: #fffaf0; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .cell.off { visibility: hidden; }
+  .cell.tappable:empty { box-shadow: inset 0 0 0 3px #3ccf6e; animation: pulse 1.2s infinite; }
+  /* number line */
+  .nline { position: relative; width: 100%; max-width: 760px; height: 130px; margin: 10px 0; }
+  .nl-axis { position: absolute; left: 0; right: 0; top: 80px; height: 4px; background: #fff; border-radius: 2px; }
+  .nl-tick { position: absolute; top: 72px; width: 3px; height: 20px; background: #fff; transform: translateX(-50%); }
+  .nl-tick span { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); font-size: clamp(12px, 2.4vw, 18px); font-weight: 700; white-space: nowrap; }
+  .nl-tick.start { background: var(--gold); height: 28px; top: 68px; } .nl-tick.mid { background: #ff8fb0; height: 28px; top: 68px; }
+  .nl-hop { position: absolute; top: 34px; height: 46px; border: 4px solid #3ccf6e; border-bottom: none; border-radius: 50% 50% 0 0 / 100% 100% 0 0; box-sizing: border-box; }
+  .nl-hop.back { border-color: #ff8f5a; }
+  .nl-hop span { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font-weight: 800; font-size: 16px; color: #7dffa0; white-space: nowrap; }
+  .nl-hop.back span { color: #ffb38f; }
+  .nl-marker { position: absolute; top: 44px; transform: translateX(-50%); font-size: 30px; transition: left 0.35s ease-out; }
+  .nl-pin { position: absolute; top: 34px; transform: translateX(-50%); background: var(--gold); color: #3b2400; font-weight: 800; border-radius: 8px; padding: 1px 8px; font-size: 16px; }
+  /* base-ten blocks */
+  .blk-title { font-size: clamp(20px, 3.4vw, 26px); font-weight: 800; }
+  .mat { display: flex; gap: 8px; justify-content: center; width: 100%; }
+  .col { background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 6px; min-width: 90px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .col-head { font-size: 15px; font-weight: 800; }
+  .col .worth { font-size: 18px; font-weight: 800; color: #7dffa0; }
+  .col-body { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; align-content: flex-start; max-width: 260px; }
+  .col.o .col-body { max-width: 140px; }
+  .blk { flex: none; border: 2px solid rgba(0,0,0,0.35); position: relative; }
+  .blk.o { width: 18px; height: 18px; border-radius: 3px; }
+  .blk.t { width: 18px; height: 100px; border-radius: 3px; background-image: repeating-linear-gradient(to bottom, transparent 0 8px, rgba(0,0,0,0.25) 8px 10px); }
+  .blk.h { width: 64px; height: 64px; border-radius: 4px; background-image: repeating-linear-gradient(to bottom, transparent 0 4.4px, rgba(0,0,0,0.22) 4.4px 6.4px), repeating-linear-gradient(to right, transparent 0 4.4px, rgba(0,0,0,0.22) 4.4px 6.4px); }
+  .blk.a { background-color: #3d8bff; } .blk.b { background-color: #3ccf6e; } .blk.new { background-color: #ffcf4a; }
+  .blk.sel { outline: 3px solid #fff; transform: translateY(-3px); }
+  .blk.tappable { box-shadow: 0 0 0 2px rgba(255,207,74,0.8); }
+  .blk.crossed { opacity: 0.3; } .blk.crossed::after { content: "✕"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 900; }
+  .cmp { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; width: 100%; }
+  .cmp-side { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .col.tappable { box-shadow: 0 0 0 3px rgba(255,207,74,0.7); }
+  /* rows, pairs, arrays, groups, sharing */
+  .rows { display: flex; flex-direction: column; gap: 12px; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .rows:not(.lined) .row:nth-child(2) { padding-left: 22px; gap: 18px; }
+  .row-n { width: 36px; font-size: 22px; font-weight: 800; text-align: right; }
+  .pile { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 520px; min-height: 30px; }
+  .pairs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .pair { display: flex; flex-direction: column; gap: 4px; background: rgba(255,255,255,0.1); border-radius: 12px; padding: 4px; }
+  .lonely { --d: clamp(26px, 6vw, 46px); width: var(--d); height: var(--d); border-radius: 50%; border: 3px dashed #ff8f5a; color: #ff8f5a; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+  .arr { display: flex; flex-direction: column; gap: 6px; }
+  .arr-row { display: flex; gap: 6px; align-items: center; padding: 3px 6px; border-radius: 12px; }
+  .arr-row .dot { --d: clamp(18px, 4.4vw, 34px); }
+  .arr-row .dot.small { --d: clamp(14px, 3vw, 24px); }
+  .arr-row.tappable { background: rgba(255,207,74,0.2); box-shadow: 0 0 0 2px var(--gold); }
+  .arr-sum { min-width: 40px; font-size: 20px; font-weight: 800; color: #7dffa0; }
+  .groups { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .group { display: flex; gap: 3px; align-items: flex-end; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 6px; position: relative; padding-bottom: 26px; }
+  .group .blk.t { height: 60px; width: 12px; background-image: repeating-linear-gradient(to bottom, transparent 0 4px, rgba(0,0,0,0.25) 4px 6px); }
+  .group.tappable { box-shadow: 0 0 0 3px var(--gold); }
+  .group-n { position: absolute; bottom: 3px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 16px; }
+  .group.on .group-n { color: #7dffa0; }
+  .plates { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .plate { width: 92px; min-height: 70px; border-radius: 50%; background: #f4ecd8; border: 3px solid #8a6d3b; display: flex; flex-wrap: wrap; gap: 3px; align-content: center; justify-content: center; padding: 10px; position: relative; }
+  .plate-n { position: absolute; bottom: -22px; left: 0; right: 0; text-align: center; font-weight: 800; }
+  /* question pictures */
+  .pic .frm { display: grid; grid-template-columns: repeat(5, 1.3em); gap: 2px; background: rgba(244,236,216,0.15); border: 2px solid rgba(244,236,216,0.5); border-radius: 8px; padding: 3px; }
+  .pic .frm span { text-align: center; }
+  .pic .pgrid { display: grid; gap: 6px; }
+  .pic .pgrid { gap: clamp(3px, 0.8vw, 6px); }
+  .pic .pgrid i { width: clamp(10px, 2.6vw, 22px); height: clamp(10px, 2.6vw, 22px); border-radius: 50%; background: #ff7a7a; display: block; }
+  /* smaller hint pictures on phones */
+  @media (max-width: 520px), (max-height: 600px) {
+    .hint-card { padding: 8px 10px 12px; gap: 6px; }
+    .blk.o { width: 13px; height: 13px; }
+    .blk.t { width: 13px; height: 72px; background-image: repeating-linear-gradient(to bottom, transparent 0 5.6px, rgba(0,0,0,0.25) 5.6px 7.2px); }
+    .blk.h { width: 46px; height: 46px; background-image: repeating-linear-gradient(to bottom, transparent 0 3.2px, rgba(0,0,0,0.22) 3.2px 4.6px), repeating-linear-gradient(to right, transparent 0 3.2px, rgba(0,0,0,0.22) 3.2px 4.6px); }
+    .col { min-width: 64px; padding: 4px; }
+    .col-head { font-size: 13px; }
+    .col-body { max-width: 150px; gap: 3px; }
+    .col.o .col-body { max-width: 90px; }
+    .group { padding: 4px 4px 22px; gap: 2px; }
+    .group .blk.t { height: 40px; width: 8px; }
+    .groups { gap: 6px; }
+  }
+  .qtext.long { font-size: clamp(24px, 4.8vw, 40px); text-align: center; }
+
   /* "Not quite!" card */
   .fix { display: none; flex-direction: column; align-items: center; gap: 10px; background: rgba(20,16,45,0.9);
     border: 4px solid var(--gold); border-radius: 20px; padding: 12px 22px 16px; animation: fixIn 0.3s ease-out; max-width: 100%; }
@@ -158,6 +262,12 @@
   .prow canvas { width: 48px; height: 48px; }
   .prow .info { flex: 1; min-width: 150px; font-size: 17px; }
   .prow .info b { font-size: 19px; }
+  .code { font-size: 13px; background: rgba(255,207,74,0.2); color: var(--gold); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+  .progress { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; }
+  .prog-row { display: flex; align-items: center; gap: 8px; font-size: 15px; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 4px 8px; }
+  .prog-row.now { outline: 2px solid var(--gold); }
+  .prog-row .bar { flex: 1; min-width: 60px; height: 8px; background: rgba(255,255,255,0.15); border-radius: 4px; overflow: hidden; }
+  .prog-row .bar span { display: block; height: 100%; background: #3ccf6e; }
 </style>
 </head>
 <body>
@@ -198,6 +308,7 @@
       <div class="question">
         <div class="qtext" id="qtext"></div>
         <button class="icon-btn" id="sayBtn" aria-label="Read the question out loud">🔈</button>
+        <button class="icon-btn hint-btn" id="hintBtn" aria-label="Show a hint">💡</button>
       </div>
       <div class="pic" id="pic"></div>
       <div class="entry" id="entry" style="display:none"></div>
@@ -215,6 +326,17 @@
     <h2 id="winTitle">Victory!</h2>
     <p id="winText"></p>
     <button class="btn gold" id="nextBtn">Next monster ➜</button>
+  </div>
+  <div class="overlay" id="hintBox">
+    <div class="hint-card">
+      <div class="hint-head"><span>💡 Let's figure it out!</span><button class="icon-btn" id="hintSay" aria-label="Read the hint out loud">🔈</button></div>
+      <div class="hint-q" id="hintQ"></div>
+      <div class="hint-text" id="hintText"></div>
+      <div class="hint-stage" id="hintStage"></div>
+      <div class="hint-btns" id="hintBtns"></div>
+      <div class="hint-done" id="hintDone"></div>
+      <button class="btn gold" id="hintClose">Back to the question ➜</button>
+    </div>
   </div>
   <div class="overlay" id="restBox">
     <h2>💤 Nap time!</h2>
@@ -242,6 +364,7 @@
 <script src="sprites.js"></script>
 <script src="math.js"></script>
 <script src="music.js"></script>
+<script src="hints.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -266,6 +389,7 @@
   };
   let slots = store.get("slots", [null, null, null, null]);
   const saveSlots = () => store.set("slots", slots);
+  slots = slots.map(h => h ? MATH.migrate(h) : h); saveSlots(); // older heroes move to the Georgia-standards list
   // Volumes 0-100. Older on/off settings carry over (off = 0).
   let musicVol = store.get("musicVol", store.get("music", true) === false ? 0 : 60);
   let sfxVol = store.get("sfxVol", store.get("sound", true) === false ? 0 : 80);
@@ -363,14 +487,14 @@
   }
 
   function pickStart(slot, cls) {
-    $("createTitle").textContent = "Where should we start?";
+    $("createTitle").textContent = "What grade are you in?";
     const cards = $("createCards"); cards.innerHTML = "";
     MATH.STARTS.forEach(s => {
       const c = document.createElement("button"); c.className = "card";
       c.innerHTML = `<div class="big">${s.icon}</div><div>${s.label}</div><div class="sub">${s.sub}</div>`;
       c.onclick = () => {
         sfx.tap();
-        slots[slot] = { cls, level: s.level, recent: [], beaten: 0 };
+        slots[slot] = { cls, level: s.level, recent: [], beaten: 0, ladder: 2, stats: {} };
         saveSlots(); startBattle(slot);
       };
       cards.appendChild(c);
@@ -423,9 +547,12 @@
     entry = ""; locked = false;
     $("fix").classList.remove("show"); $("answers").style.display = "";
     $("qtext").textContent = q.text;
+    $("qtext").classList.toggle("long", q.text.length > 12);
+    $("hintBtn").disabled = false;
     $("feedback").textContent = ""; $("feedback").className = "feedback";
     renderPic(q.pic);
     renderAnswers();
+    resizeStage(); // questions with pictures get a little more room
   }
 
   function renderPic(p) {
@@ -435,6 +562,19 @@
       for (let i = 0; i < n; i++) { const s = document.createElement("span"); s.textContent = p.icon; if (cls && i >= n - cls) s.className = "gone"; g.appendChild(s); } return g; };
     const op = t => { const s = document.createElement("span"); s.className = "op"; s.textContent = t; return s; };
     if (p.kind === "count") box.appendChild(grp(p.n));
+    if (p.kind === "frames") { // counting past 10: icons sit in ten-frames
+      for (let f = 0; f < Math.ceil(p.n / 10); f++) {
+        const fr = document.createElement("div"); fr.className = "frm";
+        for (let i = f * 10; i < f * 10 + 10; i++) { const s = document.createElement("span"); s.textContent = i < p.n ? p.icon : ""; fr.appendChild(s); }
+        box.appendChild(fr);
+      }
+    }
+    if (p.kind === "two") { box.appendChild(grp(p.a)); box.appendChild(op("·")); const g2 = grp(p.b); g2.style.filter = "hue-rotate(160deg)"; box.appendChild(g2); }
+    if (p.kind === "array") {
+      const g = document.createElement("div"); g.className = "pgrid"; g.style.gridTemplateColumns = `repeat(${p.c}, auto)`;
+      for (let i = 0; i < p.r * p.c; i++) g.appendChild(document.createElement("i"));
+      box.appendChild(g);
+    }
     if (p.kind === "add") { box.appendChild(grp(p.a)); box.appendChild(op("+")); box.appendChild(grp(p.b)); }
     if (p.kind === "sub") box.appendChild(grp(p.a, p.b));
   }
@@ -445,13 +585,15 @@
     $("entry").textContent = "";
     if (q.mode === "choice") {
       box.className = "answers choice";
-      MATH.choices(q.answer).forEach(n => {
+      const opts = MATH.choices(q);
+      box.style.gridTemplateColumns = `repeat(${opts.length}, 1fr)`;
+      opts.forEach(n => {
         const b = document.createElement("button"); b.className = "btn"; b.textContent = n;
         b.onclick = () => answer(n, b);
         box.appendChild(b);
       });
     } else {
-      box.className = "answers pad";
+      box.className = "answers pad"; box.style.gridTemplateColumns = "";
       ["1","2","3","4","5","6","7","8","9","⌫","0","✓"].forEach(k => {
         const b = document.createElement("button"); b.className = "btn" + (k === "✓" ? " go" : ""); b.textContent = k;
         b.onclick = () => {
@@ -470,8 +612,9 @@
   function answer(n, btn) {
     if (locked) return;
     locked = true;
-    const correct = n === q.answer;
-    const change = q.review ? null : MATH.record(hero, correct);
+    $("hintBtn").disabled = true;
+    const correct = String(n) === String(q.answer);
+    const change = MATH.record(hero, correct, q.skill);
     saveSlots();
     if (correct) {
       if (btn) btn.classList.add("right");
@@ -485,7 +628,7 @@
       });
     } else {
       if (btn) btn.classList.add("wrong");
-      if (q.mode === "choice") [...$("answers").children].forEach(b => { if (+b.textContent === q.answer) b.classList.add("right"); });
+      if (q.mode === "choice") [...$("answers").children].forEach(b => { if (b.textContent === String(q.answer)) b.classList.add("right"); });
       sfx.wrong();
       monsterAttack(() => {
         hearts--; updateHud();
@@ -503,23 +646,41 @@
     $("answers").style.display = "none"; $("entry").style.display = "none";
     $("feedback").textContent = ""; $("feedback").className = "feedback";
     const eq = $("fixEq"); eq.innerHTML = "";
-    const ans = document.createElement("span"); ans.className = "ans"; ans.textContent = q.answer;
-    if (q.text.startsWith("How many")) {
-      eq.append(q.answer === 1 ? "There is " : "There are ", ans, "!");
-      [...$("pic").querySelectorAll("span")].forEach((sp, i) => { sp.dataset.n = i + 1; sp.classList.add("num"); });
-    } else {
-      const [before, after] = q.text.split("?");
-      eq.append(before, ans, after);
-    }
+    const sentence = MATH.solved(q), key = String(q.answer);
+    const at = sentence.toLowerCase().lastIndexOf(key.toLowerCase());
+    const ans = document.createElement("span"); ans.className = "ans";
+    if (at >= 0) { ans.textContent = sentence.substr(at, key.length); eq.append(sentence.slice(0, at), ans, sentence.slice(at + key.length)); }
+    else { ans.textContent = sentence; eq.append(ans); }
+    eq.style.whiteSpace = sentence.length > 18 ? "normal" : "nowrap";
+    if (q.text.startsWith("How many")) [...$("pic").querySelectorAll("span")].filter(sp => sp.textContent).forEach((sp, i) => { sp.dataset.n = i + 1; sp.classList.add("num"); });
     $("fix").classList.add("show");
     const go = $("fixGo");
     go.onclick = () => { sfx.tap(); $("fix").classList.remove("show"); $("answers").style.display = ""; onDone(); };
     setTimeout(() => go.focus({ preventScroll: true }), 50);
   }
-  $("fixSay").onclick = () => {
-    if (q.text.startsWith("How many")) return say(`There ${q.answer === 1 ? "is" : "are"} ${q.answer}`);
-    say(q.text.replace("?", q.answer).replace("+", " plus ").replace("−", " take away ").replace("×", " times ").replace("÷", " divided by ").replace("=", " equals "));
-  };
+  const speakable = t => t.replace(/\+/g, " plus ").replace(/−/g, " take away ").replace(/×/g, " times ").replace(/÷/g, " divided by ")
+    .replace(/ > /g, " is greater than ").replace(/ < /g, " is less than ").replace(/ = /g, " equals ");
+  $("fixSay").onclick = () => say(speakable(MATH.solved(q)));
+
+  // ---------- Hints (free, as many as she likes) ----------
+  function openHint() {
+    if (!q || locked) return;
+    sfx.tap();
+    $("hintQ").textContent = q.text;
+    $("hintDone").textContent = "";
+    const ui = {
+      say: t => { $("hintText").textContent = t; },
+      tap: () => sfx.tap(),
+      buttons: list => { const b = $("hintBtns"); b.innerHTML = ""; list.forEach(x => { const e = document.createElement("button"); e.className = "btn"; e.textContent = x.label; e.onclick = x.onClick; b.appendChild(e); }); },
+      done: t => { $("hintDone").textContent = "🎉 " + t; $("hintText").textContent = ""; sfx.right(); }
+    };
+    HINTS.render($("hintStage"), q.hint, ui);
+    $("hintBox").classList.add("show");
+    $("hintBox").scrollTop = 0;
+  }
+  $("hintBtn").onclick = openHint;
+  $("hintClose").onclick = () => { sfx.tap(); $("hintBox").classList.remove("show"); };
+  $("hintSay").onclick = () => say(speakable($("hintDone").textContent.replace("🎉", "") || $("hintText").textContent));
 
   function afterAnswer(change, wait) {
     if (change === "up") {
@@ -704,7 +865,8 @@
     const stage = $("stage"), arena = document.querySelector(".arena");
     const W = arena.clientWidth - 24, H = arena.clientHeight - 24;
     const side = window.matchMedia("(min-aspect-ratio: 4/3) and (min-width: 600px)").matches;
-    let w = side ? Math.min(W * 0.55, H * 16 / 9) : Math.min(W, H * (H < 560 ? 0.32 : 0.42) * 16 / 9);
+    const busy = q && (q.pic || q.text.length > 12) && q.mode === "pad";
+    let w = side ? Math.min(W * 0.55, H * 16 / 9) : Math.min(W, H * (H < 560 || busy ? 0.3 : 0.42) * 16 / 9);
     w = Math.max(160, Math.floor(w));
     stage.style.width = w + "px"; stage.style.height = Math.floor(w * 9 / 16) + "px";
   }
@@ -729,16 +891,31 @@
       const row = document.createElement("div"); row.className = "prow";
       row.appendChild(spriteThumb(h.cls, 48));
       const info = document.createElement("div"); info.className = "info";
-      const draw = () => info.innerHTML = `<b>${HEROES.find(x => x.id === h.cls).name}</b> (slot ${i + 1}) · 🏆 ${h.beaten}<br>Math: ${MATH.SKILLS[h.level].name}`;
+      const draw = () => { const sk = MATH.SKILLS[h.level];
+        info.innerHTML = `<b>${HEROES.find(x => x.id === h.cls).name}</b> (slot ${i + 1}) · 🏆 ${h.beaten}<br>Now: ${MATH.GRADE_NAMES[sk.grade]} · ${sk.name} <span class="code">${sk.code}</span>`; };
       draw(); row.appendChild(info);
       const mk = (t, fn) => { const b = document.createElement("button"); b.className = "btn small"; b.textContent = t; b.onclick = fn; row.appendChild(b); return b; };
       mk("Easier", () => { if (h.level > 0) { h.level--; h.recent = []; saveSlots(); draw(); } });
       mk("Harder", () => { if (h.level < MATH.SKILLS.length - 1) { h.level++; h.recent = []; saveSlots(); draw(); } });
+      const prog = document.createElement("div"); prog.className = "progress";
+      mk("Progress", () => {
+        if (prog.childElementCount) { prog.innerHTML = ""; return; }
+        const st = h.stats || {};
+        const rows = MATH.SKILLS.map((sk, k) => ({ sk, k, s: st[k] })).filter(x => x.s);
+        if (!rows.length) { prog.innerHTML = "<div class='prog-row'>No questions answered yet.</div>"; return; }
+        rows.forEach(({ sk, k, s }) => {
+          const pct = Math.round(100 * s[0] / s[1]);
+          const r = document.createElement("div"); r.className = "prog-row" + (k === h.level ? " now" : "");
+          r.innerHTML = `<span class="code">${sk.code}</span> ${sk.name}<span class="bar"><span style="width:${pct}%"></span></span><b>${s[0]}/${s[1]}</b>`;
+          prog.appendChild(r);
+        });
+      });
       const del = mk("Delete", () => {
         if (del.dataset.armed) { slots[i] = null; saveSlots(); openParent(); return; }
         del.dataset.armed = "1"; del.textContent = "Tap again to delete"; del.style.background = "#b9474f";
         setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = "Delete"; del.style.background = ""; } }, 3000);
       });
+      row.appendChild(prog);
       list.appendChild(row);
     });
     if (!any) list.innerHTML = `<p style="font-size:18px">No heroes yet. Tap a ＋ to make one.</p>`;
@@ -749,6 +926,7 @@
   // Computer keyboard: number keys, Backspace, Enter
   window.addEventListener("keydown", e => {
     if ($("fix").classList.contains("show") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); $("fixGo").click(); return; }
+    if ($("hintBox").classList.contains("show")) return;
     if (!$("battle").classList.contains("show") || !q || locked) return;
     if (q.mode === "choice") {
       const b = [...$("answers").children].find(x => x.textContent === e.key);
@@ -761,6 +939,9 @@
     const b = [...$("answers").children].find(x => x.textContent === k);
     if (b) { e.preventDefault(); b.click(); }
   });
+
+  // read-only peek at the current question (used by automated tests)
+  window.__nk = { get question() { return q; } };
 
   renderSlots();
 
