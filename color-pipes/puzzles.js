@@ -44,29 +44,89 @@ const PUZZLES = (() => {
 
   const adjacent = (a, b, n) => neighbors(a, n).includes(b);
 
-  function make(level) {
-    const { n, colors } = spec(level);
-    const r = rng(level * 104729 + 7);
+  // ---- "Go around" moments ----
+  // A pair is a trap when EVERY shortest route between its dots would cut off some other pair,
+  // so the player has to route that pipe the long way around.
+  function reachable(n, a, z, blocked) {
+    const seen = new Set([a]), q = [a];
+    while (q.length) { const u = q.shift(); if (u === z) return true;
+      for (const v of neighbors(u, n)) if (!seen.has(v) && (!blocked.has(v) || v === z)) { seen.add(v); q.push(v); } }
+    return false;
+  }
+  function shortestRoutes(n, a, z, blocked, cap = 150) {
+    const dist = new Map([[a, 0]]), q = [a];
+    while (q.length) { const u = q.shift(); for (const v of neighbors(u, n)) { if (dist.has(v) || (blocked.has(v) && v !== z)) continue; dist.set(v, dist.get(u) + 1); if (v !== z) q.push(v); } }
+    if (!dist.has(z)) return [];
+    const out = [];
+    (function walk(u, path) {
+      if (out.length >= cap) return;
+      if (u === a) { out.push(path); return; }
+      for (const v of neighbors(u, n)) if (dist.get(v) === dist.get(u) - 1) walk(v, [v, ...path]);
+    })(z, [z]);
+    return out;
+  }
+  function traps(n, dots) {
+    const dotSet = new Set(dots.flat()); let count = 0;
+    dots.forEach(([a, z], c) => {
+      const routes = shortestRoutes(n, a, z, dotSet);
+      if (!routes.length) return;
+      const blocks = routes.every(r => {
+        const used = new Set([...dotSet, ...r]);
+        return dots.some(([b, y], d) => { if (d === c) return false; used.delete(b); used.delete(y); const ok = reachable(n, b, y, used); used.add(b); used.add(y); return !ok; });
+      });
+      if (blocks) count++;
+    });
+    return count;
+  }
+
+  function candidate(n, colors, r) {
     let best = null, bestScore = -1;
-    for (let attempt = 0; attempt < 40; attempt++) {
+    for (let attempt = 0; attempt < 12; attempt++) {
       const path = hamiltonian(n, r);
-      // split n*n squares into `colors` pieces, each at least 3 long
       const lens = Array(colors).fill(3);
       for (let left = n * n - 3 * colors; left > 0; left--) lens[Math.floor(r() * colors)]++;
       const pieces = []; let at = 0;
       for (const L of lens) { pieces.push(path.slice(at, at + L)); at += L; }
-      // prefer puzzles where no pair of dots sits right next to each other
       const score = pieces.filter(p => !adjacent(p[0], p[p.length - 1], n)).length;
       if (score > bestScore) { best = pieces; bestScore = score; }
       if (score === colors) break;
     }
-    // shuffle which color goes to which piece so colors don't always appear in the same order
     const order = best.map((_, i) => i);
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     const solution = order.map(i => best[i]);
-    const dots = solution.map(p => [p[0], p[p.length - 1]]);
-    return { n, dots, solution };
+    return { n, dots: solution.map(p => [p[0], p[p.length - 1]]), solution };
   }
 
-  return { make, spec, neighbors };
+  // How many "go around" moments each level should have.
+  function trapTarget(level) {
+    if (level <= 5) return 0;
+    if (level <= 9) return level % 2 === 0 ? 1 : 0;    // first 5x5 levels: every other level
+    if (level <= 30) return 1;                          // then always one
+    if (level <= 50) return level % 3 === 0 ? 2 : 1;   // 7x7: sometimes two
+    return level % 2 === 0 ? 2 : 1;                     // 8x8: often two
+  }
+
+  const cache = {};
+  function make(level) {
+    if (cache[level]) return cache[level];
+    // Levels built ahead of time (levels.js) load instantly.
+    if (typeof LEVELS !== "undefined" && LEVELS[level - 1]) {
+      const [n, solution, traps] = LEVELS[level - 1];
+      return (cache[level] = { n, solution, traps, dots: solution.map(p => [p[0], p[p.length - 1]]) });
+    }
+    const { n, colors } = spec(level);
+    const r = rng(level * 104729 + 7);
+    const want = trapTarget(level);
+    let best = null, bestGap = Infinity;
+    for (let tries = 0; tries < 600; tries++) {
+      const P = candidate(n, colors, r);
+      const t = want === 0 ? 0 : traps(n, P.dots);
+      const gap = t >= want ? (t - want) * 0.5 : (want - t) * 2;   // prefer reaching the target
+      if (gap < bestGap) { best = P; bestGap = gap; best.traps = t; }
+      if (t === want) break;
+    }
+    return (cache[level] = best);
+  }
+
+  return { make, spec, neighbors, traps, candidate, trapTarget };
 })();
