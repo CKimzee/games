@@ -98,12 +98,12 @@ const PUZZLES = (() => {
   }
 
   // How many "go around" moments each level should have.
+  // Levels 1-200 come from levels.js (see tools/build-levels.js for their plan).
+  // Past 200 they are built on the device, aiming for two traps so it stays quick.
   function trapTarget(level) {
     if (level <= 5) return 0;
-    if (level <= 9) return level % 2 === 0 ? 1 : 0;    // first 5x5 levels: every other level
-    if (level <= 30) return 1;                          // then always one
-    if (level <= 50) return level % 3 === 0 ? 2 : 1;   // 7x7: sometimes two
-    return level % 2 === 0 ? 2 : 1;                     // 8x8: often two
+    if (level <= 9) return 1;
+    return 2;
   }
 
   const cache = {};
