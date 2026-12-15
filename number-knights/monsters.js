@@ -1,0 +1,66 @@
+// The monsters of Number Knights, world by world, with their Monster Book entries.
+// Each monster: { sprite, name, blurb, pal? (recolor), float? (hovers in the air) }
+// Monster ideas and blurbs by the family; tidied up a little.
+const WORLDS = [
+  { name: "Meadow", tune: "meadow", monsters: [
+      { sprite: "slime", name: "Wobbly Slime", blurb: "So jiggly!" },
+      { sprite: "mushroom", name: "Grumpy Mushroom", blurb: "What is he so angry about?" },
+      { sprite: "bat", name: "Flappy Bat", blurb: "Flap. Flap. Flap.", float: true },
+      { sprite: "bee", name: "Bumble Buzz", blurb: "“Bzzt!”", float: true },
+      { sprite: "snail", name: "Sir Slow", blurb: "Legend has it he is super slow." },
+      { sprite: "toad", name: "Hoppy Toad", blurb: "He'll put a spring in your step!" }
+    ],
+    boss: { sprite: "slimeKing", name: "King Slime", blurb: "This slime is HUGE! Also… wears a crown." } },
+
+  { name: "Sunken Sea", tune: "sea", monsters: [
+      { sprite: "water", name: "Splashy", blurb: "Drip, drop, SPLASH! Never trust him near a puddle." },
+      { sprite: "tentacle", name: "Tickle Tentacles", blurb: "Eight arms means eight times the tickles!" },
+      { sprite: "water", name: "Bubble Blob", pal: { a: "#7de8d8", b: "#2fa89a" }, blurb: "Pop! Pop! Pop!" },
+      { sprite: "crab", name: "Pinchy", blurb: "Snip snap! Keep your toes away." },
+      { sprite: "puffer", name: "Puffer Pop", blurb: "Don't make him nervous… he'll PUFF up!", float: true },
+      { sprite: "jelly", name: "Jelly Wiggle", blurb: "Wiggly, jiggly, and a little bit see-through.", float: true }
+    ],
+    boss: { sprite: "tentacle", name: "Captain Tentacles", pal: { a: "#ff7a5c", b: "#c24a33", c: "#ffe0a0" }, blurb: "Arrr! The captain of the deep, with a tentacle for every job." } },
+
+  { name: "Crystal Cave", tune: "cave", monsters: [
+      { sprite: "slime", name: "Bubbly Slime", pal: { a: "#5ad1e0", b: "#2f93a8" }, blurb: "Wobbly Slime's cousin. Even bubblier!" },
+      { sprite: "bat", name: "Cave Bat", pal: { a: "#5c6b8a", b: "#39445e" }, blurb: "Hangs upside down. Thinks YOU'RE upside down.", float: true },
+      { sprite: "goblin", name: "Goblin Gus", blurb: "Gus loves shiny rocks. Loves them a LOT." },
+      { sprite: "golem", name: "Rocky Rumble", blurb: "Rumble, rumble… is that his tummy?" },
+      { sprite: "beetle", name: "Gem Beetle", blurb: "Sparkly on top, crunchy underneath." },
+      { sprite: "mole", name: "Digger Mole", blurb: "Can't see you. Can dig to you!" }
+    ],
+    boss: { sprite: "dragon", name: "Pebble Dragon", pal: { a: "#8a96b0", b: "#5c6680", c: "#9ff0ff" }, blurb: "Made of stone. Sneezes gravel. Achoo!" } },
+
+  { name: "Sweet Hills", tune: "meadow", monsters: [
+      { sprite: "candy", name: "Gummy Gobbler", blurb: "Gobble gobble! He'll eat anything sweet." },
+      { sprite: "candy", name: "Minty Muncher", pal: { a: "#7dffd0", b: "#2fbf8f", c: "#ff7ac0" }, blurb: "Fresh, cool, and a little bit spicy." },
+      { sprite: "unicorn", name: "Sprinkle the Unicorn", blurb: "Rainbow mane, glitter hooves, and a BIG sweet tooth." },
+      { sprite: "cupcake", name: "Cupcake Crasher", blurb: "Watch out for flying frosting!" },
+      { sprite: "lolli", name: "Lolli Twirl", blurb: "Spins so fast she makes herself dizzy." },
+      { sprite: "choco", name: "Choco Chomp", blurb: "Chomp chomp! He melts when he gets mad." }
+    ],
+    boss: { sprite: "candy", name: "Mega Candy Monster", pal: { a: "#ffd23f", b: "#d69e10", c: "#ff7ac0" }, blurb: "The biggest, sweetest, STICKIEST monster of them all!" } },
+
+  { name: "Spooky Castle", tune: "castle", monsters: [
+      { sprite: "ghost", name: "Boo Ghost", blurb: "BOO! …Did it work?", float: true },
+      { sprite: "goblin", name: "Sneaky Goblin", pal: { a: "#b07cd6", b: "#7a4fa0" }, blurb: "Shh! He thinks you can't see him." },
+      { sprite: "mushroom", name: "Spooky Shroom", pal: { a: "#8a5cd6", b: "#5a3a9e" }, blurb: "Glows in the dark. Ooooh, spooky!" },
+      { sprite: "skeleton", name: "Bony Bob", blurb: "Rattle rattle! He's got a funny bone." },
+      { sprite: "pumpkin", name: "Pumpkin Grin", blurb: "Always smiling. A little TOO much." },
+      { sprite: "mummy", name: "Mummy Wrap", blurb: "All wrapped up. Really needs a bath." }
+    ],
+    boss: { sprite: "dragon", name: "Fire Dragon", blurb: "Hot, hot, HOT! Don't ask him to roast marshmallows." } },
+
+  { name: "Dark Tower", tune: "castle", monsters: [
+      { sprite: "tentacle", name: "Shadow Tentacles", pal: { a: "#4a3f6a", b: "#2f2848", c: "#ff3040" }, blurb: "Tickle Tentacles' grumpy twin." },
+      { sprite: "candy", name: "Sour Candy", pal: { a: "#8adc3c", b: "#5a9a1c", c: "#ff3040" }, blurb: "One lick and your face goes all scrunchy." },
+      { sprite: "water", name: "Murky Splash", pal: { a: "#4a6a7a", b: "#2a404c" }, blurb: "Splashy fell in the mud and never got out." },
+      { sprite: "ghost", name: "Grumpy Ghost", pal: { a: "#c0b0e0", b: "#7a6aa0" }, blurb: "Boo Ghost's cranky grandpa.", float: true },
+      { sprite: "bat", name: "Shadow Bat", pal: { a: "#2a2838", b: "#16141f", c: "#ff3040" }, blurb: "Red eyes in the dark… and VERY bad breath.", float: true },
+      { sprite: "gargoyle", name: "Stone Gargoyle", blurb: "Pretends to be a statue. Totally fooling you." },
+      { sprite: "goblin", name: "Gloom Goblin", pal: { a: "#5a6a4a", b: "#3a4a2e", c: "#3a2a3a" }, blurb: "Never smiles. Not even once. Not even a little." },
+      { sprite: "badguy", name: "Little Bad Guy", pal: { a: "#5a4a7a", b: "#3a2f58", c: "#e05a7a" }, blurb: "The Bad Guy's sidekick. Very powerful-ish." }
+    ],
+    boss: { sprite: "badguy", name: "THE BAD GUY", blurb: "He is VERY powerful.", final: true } }
+];

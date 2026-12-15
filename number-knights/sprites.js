@@ -316,5 +316,362 @@ const SPRITES = {
       "k...kbk..kbk...k",
       "....kkk..kkk...."
     ]
+  },
+  bee: {
+    pal: { a: "#ffd23f", d: "#3a2a1a", c: "#cfefff" },
+    rows: [
+      "................",
+      "...k......k.....",
+      "....k.cc.k......",
+      ".....kcck.cc....",
+      "....kkkkkcwwc...",
+      "...kaaaaakcwc...",
+      "..kaawaaawakc...",
+      "..kaekaaaekak...",
+      ".kdddddddddddk..",
+      ".kaaaaaaaaaaaakk",
+      ".kddddddddddddkd",
+      "..kaaaaaaaaaak..",
+      "...kddddddddk...",
+      "....kkkkkkkk....",
+      "................",
+      "................"
+    ]
+  },
+  snail: {
+    pal: { a: "#e0963a", b: "#a0621e", s: "#b8e05a", t: "#7fa83a" },
+    rows: [
+      "................",
+      "............k..k",
+      "............k..k",
+      ".....kkkkk..kk.k",
+      "....kaaaaak.ksk.",
+      "...kabbbbaak.ksk",
+      "...kabaaabak.ksk",
+      "...kababbabakssk",
+      "...kabaaabbakswk",
+      "...kaabbbbak.sek",
+      "....kaaaaakssssk",
+      ".kkkkkkkkkksssk.",
+      "kssssssssssssk..",
+      "kttttttttttttk..",
+      ".kkkkkkkkkkkk...",
+      "................"
+    ]
+  },
+  toad: {
+    pal: { a: "#6cc24a", b: "#3f8a2a", c: "#e8f5b0", r: "#ff7a7a" },
+    rows: [
+      "................",
+      "................",
+      "...kkk....kkk...",
+      "..kwwwk..kwwwk..",
+      "..kwekkkkkwekk..",
+      ".kaaaaaaaaaaaak.",
+      ".kaaaaaaaaaaaak.",
+      "kaakkkkkkkkkkaak",
+      "kaakrrrrrrrrkaak",
+      "kaaakkkkkkkkaaak",
+      ".kaccccccccccak.",
+      ".kacccccccccak..",
+      "kbbkaaaaaaakbbk.",
+      "kbbbk.kkk.kbbbk.",
+      ".kkk.......kkk..",
+      "................"
+    ]
+  },
+  crab: {
+    pal: { a: "#ff5a4a", b: "#c23a2a" },
+    rows: [
+      "................",
+      ".kk..........kk.",
+      "kaak........kaak",
+      "kaa.k......k.aak",
+      "kaaak.k..k.kaaak",
+      ".kaak.kw.kw.kaak",
+      "..kak.ke.ke.kak.",
+      "...kkkkkkkkkkk..",
+      "..kaaaaaaaaaaak.",
+      ".kaaaaakkaaaaaak",
+      ".kbaaaaaaaaaaabk",
+      "..kbbbbbbbbbbbk.",
+      ".k.k.k.....k.k.k",
+      "k.k.k.......k.k.",
+      "................",
+      "................"
+    ]
+  },
+  puffer: {
+    pal: { a: "#ffe066", b: "#e0a020", c: "#fff6c8" },
+    rows: [
+      "................",
+      "....k..k..k.....",
+      ".k..kkkkkkk..k..",
+      "..kkaaaaaaakk...",
+      ".kaaaaaaaaaaak..",
+      "kkaaaaaaaawwakk.",
+      ".kaaaaaaaaweak.k",
+      "kkaaaaaaaaaaakkk",
+      ".kaaaaaaaakkak.k",
+      "kkcccccccccckkk.",
+      ".kcccccccccck..k",
+      "..kkcccccckk....",
+      ".k..kkkkkk..k...",
+      "....k..k..k.....",
+      "................",
+      "................"
+    ]
+  },
+  jelly: {
+    pal: { a: "#ff9ad6", b: "#d65ca8", c: "#ffd6f0" },
+    rows: [
+      "................",
+      ".....kkkkkk.....",
+      "...kkaaaaaakk...",
+      "..kacaaaaaaaak..",
+      ".kaccaaaaaaaaak.",
+      ".kaawwaaaawwaak.",
+      ".kaaweaaaaweaak.",
+      ".kaaaaakkaaaaak.",
+      "kbbbbbbbbbbbbbbk",
+      ".kkkkkkkkkkkkkk.",
+      "..kb.kb..kb.kb..",
+      "...kb.kb..kb.kb.",
+      "..kb.kb..kb.kb..",
+      "...kb.kb..kb.kb.",
+      "....k..k...k..k.",
+      "................"
+    ]
+  },
+  golem: {
+    pal: { a: "#9a8f80", b: "#6a6052", c: "#7dffd0" },
+    rows: [
+      "................",
+      ".....kkkkkk.....",
+      "....kaaaaaak....",
+      "....kacaacak....",
+      "....kaaaaaak....",
+      "..kkkakkkkakkk..",
+      ".kaaakaaaakaaak.",
+      "kaabakaaaakabaak",
+      "kaaakaaaaaakaaak",
+      "kabk.kaaaaak.kbk",
+      "kaak.kaabak.kaak",
+      ".kk..kaaaaak..kk",
+      ".....kaakaak....",
+      "....kaak.kaak...",
+      "....kkkk.kkkk...",
+      "................"
+    ]
+  },
+  beetle: {
+    pal: { a: "#5ad1e0", b: "#2f93a8", c: "#c8f8ff", d: "#2a3a4a" },
+    rows: [
+      "................",
+      "................",
+      "..........k.k...",
+      "...........k.k..",
+      "....kkkkkkkddk..",
+      "...kaacaaakdwek.",
+      "..kacaaaaakddddk",
+      "..kcaaacaakddddk",
+      ".kaaaaacaaakddk.",
+      ".kbaacaaaabk.k..",
+      ".kbbaaaaabbk....",
+      "..kbbbbbbbk.....",
+      ".k.k.k.k.k......",
+      "k.k.k.k.k.......",
+      "................",
+      "................"
+    ]
+  },
+  mole: {
+    pal: { a: "#8a6a5a", b: "#5e463a", s: "#ffb3c0", y: "#ffe14d", h: "#ffb02e" },
+    rows: [
+      "......kyk.......",
+      ".....kyyyk......",
+      "....khhhhhk.....",
+      "...khhhhhhhk....",
+      "...kaaaaaaak....",
+      "..kaakaaakaak...",
+      "..kaaaaaaaaak...",
+      "..kaaaksskaak...",
+      ".kaaaaakkaaaak..",
+      ".ksskaaaaaksskk.",
+      ".ksskaaaaakssk..",
+      "..kkaaaaaaakk...",
+      "...kbaaaaabk....",
+      "...kbbkkkbbk....",
+      "...kkk...kkk....",
+      "................"
+    ]
+  },
+  cupcake: {
+    pal: { a: "#ffd6e8", b: "#ff9ac6", c: "#ff3050", d: "#c98a4a" },
+    rows: [
+      ".......kk.......",
+      "......kcck......",
+      "......kcck......",
+      ".....kkkkkk.....",
+      "...kkaaaaaakk...",
+      "..kaabaaabaaak..",
+      ".kaaaaaaaaaaaak.",
+      ".kabwwaaaawwbak.",
+      "kaaaweaaaaweaaak",
+      "kaaaaaakkaaaaaak",
+      "kkkkkkkkkkkkkkkk",
+      ".kdkdkdkdkdkdkk.",
+      ".kddkddkddkddk..",
+      "..kdkdkdkdkdk...",
+      "...kkkkkkkkkk...",
+      "................"
+    ]
+  },
+  lolli: {
+    pal: { a: "#ff6ab0", b: "#ffffff", c: "#7ad6ff", s: "#f0f0f0" },
+    rows: [
+      ".....kkkkkk.....",
+      "...kkabbccakk...",
+      "..kbbccaabbcck..",
+      ".kccaaaaaaaabbk.",
+      ".kaawwaaaawwack.",
+      "kbbaweaaaaweaaak",
+      "kccaaaaaaaaaabbk",
+      "kaabaaakkaaacck.",
+      ".kccbaaaaaabbak.",
+      ".kaabbccaabbcck.",
+      "..kkccaabbcckk..",
+      "....kkkkkkkk....",
+      ".......ks.......",
+      ".......ks.......",
+      ".......ks.......",
+      ".......kk......."
+    ]
+  },
+  choco: {
+    pal: { a: "#8a4a2a", b: "#6a3418", c: "#a8643a", r: "#ff7a7a" },
+    rows: [
+      "................",
+      "...kkkkkkkkkk...",
+      "...kcaackcaak...",
+      "...kawwakawwk...",
+      "...kawekkaewk...",
+      "...kkkkkkkkkk...",
+      "...kcaackcaak...",
+      "...kkwkwkwkwk...",
+      "...krrrrrrrrk...",
+      "...kkwkwkwkwk...",
+      "...kcaackcaak...",
+      "..kkaaakkaaakk..",
+      ".kbkkkkkkkkkkbk.",
+      "..k..kbk.kbk..k.",
+      ".....kkk.kkk....",
+      "................"
+    ]
+  },
+  skeleton: {
+    pal: { a: "#f2f0e6", b: "#b8b4a4" },
+    rows: [
+      ".....kkkkkk.....",
+      "....kaaaaaak....",
+      "...kaaaaaaaak...",
+      "...kakkaakkak...",
+      "...kakkaakkak...",
+      "...kaaakkaaak...",
+      "....kakakaak....",
+      ".....kkkkkk.....",
+      "...kkkkaakkkk...",
+      "..kaakkbbkkaak..",
+      "..kk.kaaaak.kk..",
+      ".....kbbbbk.....",
+      "......kaak......",
+      ".....kak.kak....",
+      "....kaak.kaak...",
+      "....kkk...kkk..."
+    ]
+  },
+  pumpkin: {
+    pal: { a: "#ff9a2e", b: "#c96a10", g: "#3ccf6e", y: "#ffe14d" },
+    rows: [
+      "................",
+      ".......kgk......",
+      "......kggk......",
+      "...kkkkkkkkkk...",
+      "..kaabaabaabak..",
+      ".kaabaabaabaabk.",
+      "kaakyykaakyykaak",
+      "kaakykbaabkykaak",
+      "kabaaaabaaaabaak",
+      "kabkyyyyyyyykbak",
+      "kabakykyykykabak",
+      ".kaabkkkkkkbaak.",
+      "..kkbaabaabakk..",
+      "....kkkkkkkk....",
+      "................",
+      "................"
+    ]
+  },
+  mummy: {
+    pal: { a: "#eae2cc", b: "#b8ae94", r: "#ff5a5a" },
+    rows: [
+      ".....kkkkkk.....",
+      "....kaabbaak....",
+      "...kbbaaaabbk...",
+      "...kkkkkkkkkk...",
+      "...kakrkkrkak...",
+      "...kkkkkkkkkk...",
+      "...kbbaaabbak...",
+      "..kkaabbaaabkk..",
+      ".kabkbbaaabkbak.",
+      ".kak.kaabbak.kak",
+      "..k..kbbaaak..k.",
+      ".....kaaabbk....",
+      ".....kbbkaak....",
+      ".....kaak.kak...",
+      "....kbbk..kbbk..",
+      "....kkk....kkk.."
+    ]
+  },
+  gargoyle: {
+    pal: { a: "#7a8090", b: "#4e5462", r: "#ff3040" },
+    rows: [
+      ".k............k.",
+      "kbk..kk..kk..kbk",
+      "kbbk.kakkak.kbbk",
+      "kbbbkaaaaaakbbbk",
+      "kbbbkakaakakbbbk",
+      "kbbkkarkkrakkbbk",
+      ".kbkkaaaaaakkbk.",
+      "..kkkawkkwakkk..",
+      "....kaaaaaak....",
+      "...kaaaaaaaak...",
+      "..kakaaaaaakak..",
+      "..kk.kaaaak.kk..",
+      ".....kabbak.....",
+      "....kaak.kaak...",
+      "...kbbbbkbbbbk..",
+      "...kkkkkkkkkkk.."
+    ]
+  },
+  unicorn: {
+    pal: { a: "#ffffff", b: "#d8d8f0", y: "#ffd23f", r: "#ff6a8a", o: "#ffb02e", g: "#5adc7a", c: "#5aa8ff", p: "#b06ae0" },
+    rows: [
+      "...........y....",
+      "..........yk....",
+      "......rro.yk....",
+      ".....rrookkak...",
+      "....rgookaaaak..",
+      "....ggckaaaeak..",
+      "...ggcpkaaaaaak.",
+      "...gccpkaaaakkk.",
+      "..ccppkaaaak....",
+      "..cpp.kaaaak....",
+      ".kkkkkaaaaakkk..",
+      "kaaaaaaaaaaaaak.",
+      "kpkaaaaaaaaaaak.",
+      "kp.kaak..kaak...",
+      "...kbbk..kbbk...",
+      "...kkkk..kkkk..."
+    ]
   }
 };

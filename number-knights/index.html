@@ -240,6 +240,29 @@
     .fixGo { font-size: 20px; padding: 8px 26px; }
   }
 
+  /* ---------- Monster Book ---------- */
+  #bookBox { z-index: 15; background: rgba(12,10,30,0.96); justify-content: flex-start; padding: 16px 12px; }
+  .book { width: min(860px, 100%); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .book-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .book-head h2 { margin: 0; }
+  #bookCount { font-size: 18px; opacity: 0.9; }
+  #bookList { width: 100%; }
+  .bworld { width: 100%; }
+  .bworld h3 { margin: 8px 0 8px; font-size: 20px; color: var(--gold); text-align: left; }
+  .bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+  .bcard { background: var(--panel); border: 3px solid #5a50a0; border-radius: 14px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; box-shadow: 0 4px 0 #15122b; }
+  .bcard canvas { width: 64px; height: 64px; }
+  .bcard.boss { border-color: var(--gold); }
+  .bcard.locked { opacity: 0.75; }
+  .bcard .nm { line-height: 1.15; min-height: 2.3em; display: flex; align-items: center; text-align: center; }
+  .page { display: none; position: fixed; inset: 0; z-index: 16; background: rgba(12,10,30,0.97); flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
+  .page.show { display: flex; }
+  .page canvas { width: min(240px, 50vw, 40vh); height: min(240px, 50vw, 40vh); background: radial-gradient(circle, #3a3270, #241f4a 70%); border-radius: 20px; border: 4px solid var(--gold); }
+  .page-name { font-size: clamp(28px, 6vw, 44px); font-weight: 800; color: var(--gold); }
+  .page-world { font-size: 18px; opacity: 0.85; }
+  .page-blurb { font-size: clamp(20px, 4vw, 28px); max-width: 560px; }
+  .page-count { font-size: 18px; color: #7dffa0; }
+
   #titleSound { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); }
   #soundBox { z-index: 20; }
   .vol { display: grid; grid-template-columns: 1fr; gap: 6px; width: min(460px, 90vw); background: var(--panel); border-radius: 16px; padding: 12px 18px; font-size: 21px; text-align: left; }
@@ -295,7 +318,10 @@
   <div class="topbar">
     <button class="icon-btn" id="homeBtn" aria-label="Back to heroes">🏠</button>
     <div class="where" id="where"></div>
-    <button class="icon-btn soundOpen" aria-label="Sound settings">🔊</button>
+    <div style="display:flex;gap:8px">
+      <button class="icon-btn" id="bookBtn" aria-label="Monster Book">📖</button>
+      <button class="icon-btn soundOpen" aria-label="Sound settings">🔊</button>
+    </div>
   </div>
   <div class="arena">
     <div class="stage" id="stage">
@@ -347,6 +373,23 @@
   </div>
 </section>
 
+<!-- Monster Book -->
+<div class="overlay" id="bookBox">
+  <div class="book">
+    <div class="book-head"><h2>📖 Monster Book</h2><div id="bookCount"></div></div>
+    <div id="bookList"></div>
+    <button class="btn gold" id="bookClose">Close</button>
+  </div>
+  <div class="page" id="bookPage">
+    <canvas class="px" id="pageArt" width="160" height="160"></canvas>
+    <div class="page-name" id="pageName"></div>
+    <div class="page-world" id="pageWorld"></div>
+    <div class="page-blurb" id="pageBlurb"></div>
+    <div class="page-count" id="pageCount"></div>
+    <div style="display:flex;gap:10px"><button class="btn" id="pageSay">🔈 Read it</button><button class="btn gold" id="pageBack">← Back</button></div>
+  </div>
+</div>
+
 <!-- Sound -->
 <div class="overlay" id="soundBox">
   <h2>🔊 Sound</h2>
@@ -364,6 +407,7 @@
 </div>
 
 <script src="sprites.js"></script>
+<script src="monsters.js"></script>
 <script src="math.js"></script>
 <script src="music.js"></script>
 <script src="hints.js"></script>
@@ -374,20 +418,7 @@
     { id: "knight", name: "Knight" }, { id: "wizard", name: "Wizard" },
     { id: "ranger", name: "Ranger" }, { id: "ninja", name: "Ninja" }
   ];
-  const WORLDS = [
-    { name: "Meadow", tune: "meadow", monsters: [["slime", "Wobbly Slime", null], ["mushroom", "Grumpy Mushroom", null], ["bat", "Flappy Bat", null]],
-      boss: ["slimeKing", "King Slime"] },
-    { name: "Sunken Sea", tune: "sea", monsters: [["water", "Splashy", null], ["tentacle", "Tickle Tentacles", null], ["water", "Bubble Blob", { a: "#7de8d8", b: "#2fa89a" }]],
-      boss: ["tentacle", "Captain Tentacles", { a: "#ff7a5c", b: "#c24a33", c: "#ffe0a0" }] },
-    { name: "Crystal Cave", tune: "cave", monsters: [["slime", "Bubbly Slime", { a: "#5ad1e0", b: "#2f93a8" }], ["bat", "Cave Bat", { a: "#5c6b8a", b: "#39445e" }], ["goblin", "Goblin Gus", null]],
-      boss: ["dragon", "Pebble Dragon", { a: "#8a96b0", b: "#5c6680", c: "#9ff0ff" }] },
-    { name: "Sweet Hills", tune: "meadow", monsters: [["candy", "Gummy Gobbler", null], ["candy", "Minty Muncher", { a: "#7dffd0", b: "#2fbf8f", c: "#ff7ac0" }], ["slime", "Jelly Slime", { a: "#ff9a2e", b: "#c96a10" }]],
-      boss: ["candy", "Mega Candy Monster", { a: "#ffd23f", b: "#d69e10", c: "#ff7ac0" }] },
-    { name: "Spooky Castle", tune: "castle", monsters: [["ghost", "Boo Ghost", null], ["goblin", "Sneaky Goblin", { a: "#b07cd6", b: "#7a4fa0" }], ["mushroom", "Spooky Shroom", { a: "#8a5cd6", b: "#5a3a9e" }]],
-      boss: ["dragon", "Fire Dragon", null] },
-    { name: "Dark Tower", tune: "castle", monsters: [["tentacle", "Shadow Tentacles", { a: "#4a3f6a", b: "#2f2848", c: "#ff3040" }], ["candy", "Sour Candy", { a: "#8adc3c", b: "#5a9a1c", c: "#ff3040" }], ["water", "Murky Splash", { a: "#4a6a7a", b: "#2a404c" }], ["ghost", "Grumpy Ghost", { a: "#c0b0e0", b: "#7a6aa0" }]],
-      boss: ["badguy", "THE BAD GUY"], final: true }
-  ];
+  // WORLDS (monsters and Monster Book blurbs) come from monsters.js
   const MAX_HEARTS = 5;
 
   // ---------- Saved data (stays on this device only) ----------
@@ -407,7 +438,7 @@
   // ---------- Sprites ----------
   const spriteCache = {};
   function sprite(name, palOverride, white) {
-    const key = name + JSON.stringify(palOverride || {}) + (white ? "w" : "");
+    const key = name + JSON.stringify(palOverride || {}) + (white ? "w" + white : "");
     if (spriteCache[key]) return spriteCache[key];
     const sp = SPRITES[name];
     const pal = { k: "#1b1b2f", w: "#ffffff", e: "#1b1b2f", ...sp.pal, ...(palOverride || {}) };
@@ -415,7 +446,7 @@
     const g = c.getContext("2d");
     sp.rows.forEach((row, y) => [...row].forEach((ch, x) => {
       if (ch === "." || !pal[ch]) return;
-      g.fillStyle = white ? "#ffffff" : pal[ch]; g.fillRect(x, y, 1, 1);
+      g.fillStyle = white === "shadow" ? "#0b0920" : white ? "#ffffff" : pal[ch]; g.fillRect(x, y, 1, 1);
     }));
     return (spriteCache[key] = c);
   }
@@ -518,15 +549,23 @@
     const w = WORLDS[Math.floor(n / 10) % WORLDS.length];
     const inWorld = n % 10;
     if (inWorld === 9) {
-      const [sp, name, pal] = w.boss;
-      return { sp, name, pal, boss: true, final: !!w.final, hp: w.final ? 12 : 6, world: w, inWorld };
+      const m = w.boss;
+      return { ...m, sp: m.sprite, boss: true, final: !!m.final, hp: m.final ? 12 : 6, world: w, inWorld };
     }
-    const [sp, name, pal] = w.monsters[inWorld % w.monsters.length]; // each world opens with its headline monster
-    return { sp, name, pal, boss: false, hp: 3 + Math.floor(inWorld / 4), world: w, inWorld };
+    const m = w.monsters[inWorld % w.monsters.length]; // each world opens with its headline monster
+    return { ...m, sp: m.sprite, boss: false, hp: 3 + Math.floor(inWorld / 4), world: w, inWorld };
+  }
+
+  // Monster Book: each hero remembers which monsters they've beaten (and how many times).
+  function ensureBook(h) {
+    if (h.book) return h.book;
+    h.book = {};
+    for (let n = 0; n < h.beaten; n++) { const m = monsterFor(n); h.book[m.name] = (h.book[m.name] || 0) + 1; }
+    return h.book;
   }
 
   function startBattle(slot) {
-    cur = slot; hero = slots[slot];
+    cur = slot; hero = slots[slot]; ensureBook(hero); saveSlots();
     getAudio(); // created during the tap, so iPads allow sound
     MUSIC.setVolume(musicGain()); MUSIC.setEnabled(musicVol > 0, audio);
     show("battle");
@@ -720,13 +759,17 @@
     if (mon.final) anim.shake = performance.now() + 900;
     setTimeout(() => {
       sfx.win();
-      hero.beaten++; saveSlots();
+      hero.beaten++;
+      const firstTime = !hero.book[mon.name];
+      hero.book[mon.name] = (hero.book[mon.name] || 0) + 1;
+      saveSlots();
       const worldDone = mon.boss;
       $("winTitle").textContent = mon.final ? "👑 YOU DEFEATED THE BAD GUY!" : worldDone ? "🏆 World cleared!" : "🎉 Victory!";
       let txt = mon.final ? "The land is safe again! You are a true Number Knight! Now the adventure starts over, with brand-new math powers." : `You beat ${mon.name}!`;
       if (mon.final) { hero.badGuyWins = (hero.badGuyWins || 0) + 1; saveSlots(); }
       if (worldDone && !mon.final) txt += ` Next stop: ${WORLDS[Math.floor(hero.beaten / 10) % WORLDS.length].name}!`;
       if (change === "up") txt += ` ⚡ New power: ${MATH.SKILLS[hero.level].name}!`;
+      if (firstTime) txt += " 📖 New monster in your Monster Book!";
       $("winText").textContent = txt;
       $("winBox").classList.add("show");
     }, 900);
@@ -868,7 +911,7 @@
 
     // monster
     const ms = mon.final ? 6 : mon.boss ? 5 : 3, msz = 16 * ms;
-    let mx = 238 - msz - 14 + anim.monX, my = GROUND - msz + 6 + (mon.sp === "bat" || mon.sp === "ghost" ? -18 + Math.sin(t / 300) * 4 : (1 - bob));
+    let mx = 238 - msz - 14 + anim.monX, my = GROUND - msz + 6 + (mon.float ? -18 + Math.sin(t / 300) * 4 : (1 - bob));
     const inP = Math.min(1, (t - anim.monIn) / 500); mx += (1 - inP) * 120;
     let alpha = 1;
     if (anim.defeat && t - anim.defeat < 900) { alpha = Math.max(0, 1 - (t - anim.defeat) / 900); my += (t - anim.defeat) / 30; }
@@ -988,6 +1031,49 @@
     const b = [...$("answers").children].find(x => x.textContent === k);
     if (b) { e.preventDefault(); b.click(); }
   });
+
+  // ---------- Monster Book screens ----------
+  function openBook() {
+    if (!hero) return;
+    sfx.tap();
+    const book = ensureBook(hero), list = $("bookList"); list.innerHTML = "";
+    let found = 0, total = 0;
+    WORLDS.forEach(w => {
+      const sec = document.createElement("div"); sec.className = "bworld";
+      sec.innerHTML = `<h3>${w.name}</h3>`;
+      const grid = document.createElement("div"); grid.className = "bgrid";
+      [...w.monsters, w.boss].forEach((m, i) => {
+        const isBoss = i === w.monsters.length, seen = book[m.name] > 0;
+        total++; if (seen) found++;
+        const c = document.createElement("button"); c.className = "bcard" + (isBoss ? " boss" : "") + (seen ? "" : " locked");
+        const art = document.createElement("canvas"); art.width = art.height = 64; art.className = "px";
+        const g2 = art.getContext("2d"); g2.imageSmoothingEnabled = false; g2.drawImage(sprite(m.sprite, m.pal, seen ? false : "shadow"), 0, 0, 64, 64);
+        c.appendChild(art);
+        const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = seen ? (isBoss ? "👑 " : "") + m.name : (isBoss ? "👑 ???" : "???");
+        c.appendChild(nm);
+        c.onclick = () => openPage(m, w, isBoss, seen ? book[m.name] : 0);
+        grid.appendChild(c);
+      });
+      sec.appendChild(grid); list.appendChild(sec);
+    });
+    $("bookCount").textContent = `Found ${found} of ${total}`;
+    $("bookBox").classList.add("show"); $("bookBox").scrollTop = 0;
+  }
+  function openPage(m, w, isBoss, times) {
+    sfx.tap();
+    const art = $("pageArt"), g2 = art.getContext("2d");
+    g2.clearRect(0, 0, 160, 160); g2.imageSmoothingEnabled = false;
+    g2.drawImage(sprite(m.sprite, m.pal, times ? false : "shadow"), 16, 16, 128, 128);
+    $("pageName").textContent = times ? (isBoss ? "👑 " : "") + m.name : "???";
+    $("pageWorld").textContent = `${w.name}${isBoss ? " · Boss" : ""}`;
+    $("pageBlurb").textContent = times ? m.blurb : "Not found yet. Keep exploring to meet this monster!";
+    $("pageCount").textContent = times ? `Beaten ${times} time${times === 1 ? "" : "s"}` : "";
+    $("pageSay").onclick = () => say(times ? `${m.name}. ${m.blurb}` : "Not found yet. Keep exploring!");
+    $("bookPage").classList.add("show");
+  }
+  $("bookBtn").onclick = openBook;
+  $("bookClose").onclick = () => { sfx.tap(); $("bookBox").classList.remove("show"); };
+  $("pageBack").onclick = () => { sfx.tap(); $("bookPage").classList.remove("show"); };
 
   // read-only peek at the current question (used by automated tests)
   window.__nk = { get question() { return q; } };
