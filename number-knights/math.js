@@ -178,15 +178,30 @@ const MATH = (() => {
     return null;
   }
 
-  // Mostly questions at her level, with an easier review one now and then.
+  // Review mix: about half the questions review earlier skills. The skill just before
+  // gets the most reviews, and each step further back gets 60% as many, so old skills fade out slowly.
+  // Counting skills are their own thing and are never reviewed once she moves past them.
+  const REVIEW_SHARE = 0.5, FADE = 0.6;
+  const NO_REVIEW = new Set(SKILLS.map((s, i) => /^Counting/.test(s.name) ? i : -1).filter(i => i >= 0));
+  function reviewWeights(level) {
+    const out = [];
+    for (let k = level - 1; k >= 0; k--) if (!NO_REVIEW.has(k)) out.push([k, Math.pow(FADE, level - 1 - k)]);
+    return out;
+  }
   function next(hero) {
+    const weights = reviewWeights(hero.level);
     let lv = hero.level;
-    if (hero.level > 0 && Math.random() < 0.2) lv = Math.max(0, hero.level - R(1, 3));
+    if (weights.length && Math.random() < REVIEW_SHARE) {
+      const total = weights.reduce((s, [, w]) => s + w, 0);
+      let r = Math.random() * total;
+      for (const [k, w] of weights) { r -= w; if (r <= 0) { lv = k; break; } }
+      if (r > 0) lv = weights[weights.length - 1][0];
+    }
     return { ...SKILLS[lv].gen(), skill: lv, review: lv !== hero.level };
   }
 
   // The finished sentence for the "Not quite!" card.
   function solved(q) { return q.show || q.text.replace("?", String(q.answer)); }
 
-  return { SKILLS, STARTS, GRADE_NAMES, choices, record, next, migrate, solved };
+  return { SKILLS, STARTS, GRADE_NAMES, choices, record, next, migrate, solved, reviewWeights };
 })();
