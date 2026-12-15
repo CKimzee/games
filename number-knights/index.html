@@ -96,6 +96,21 @@
   .answers button.right { background: #3ccf6e; border-color: #2a9e52; }
   .answers button.wrong { background: #b9474f; border-color: #8a2f35; }
 
+  /* "Not quite!" card */
+  .fix { display: none; flex-direction: column; align-items: center; gap: 10px; background: rgba(20,16,45,0.9);
+    border: 4px solid var(--gold); border-radius: 20px; padding: 12px 22px 16px; animation: fixIn 0.3s ease-out; max-width: 100%; }
+  .fix.show { display: flex; }
+  @keyframes fixIn { from { transform: scale(0.7); opacity: 0; } }
+  .fixLabel { font-size: clamp(18px, 3.4vw, 26px); color: #ffd27a; }
+  .fixRow { display: flex; align-items: center; gap: 12px; }
+  .fixEq { font-size: clamp(36px, 7.5vw, 64px); font-weight: 800; white-space: nowrap; }
+  .fixEq .ans { color: #7dffa0; background: rgba(60,207,110,0.18); border: 3px solid #3ccf6e; border-radius: 14px; padding: 0 0.2em; margin: 0 0.08em; display: inline-block; animation: ansPop 0.6s ease-out 0.2s backwards; }
+  @keyframes ansPop { from { transform: scale(0.2); } 60% { transform: scale(1.25); } }
+  .fixGo { font-size: clamp(22px, 4vw, 30px); padding: 12px 36px; }
+  .pic span.num { position: relative; }
+  .pic span.num::after { content: attr(data-n); position: absolute; left: 50%; bottom: -0.55em; transform: translateX(-50%);
+    font-size: 0.42em; font-weight: 800; color: #1b1b2f; background: #ffcf4a; border-radius: 8px; padding: 0 4px; line-height: 1.3; }
+
   /* side-by-side on wide screens */
   @media (min-aspect-ratio: 4/3) and (min-width: 600px) {
     .arena { flex-direction: row; align-items: center; }
@@ -115,6 +130,10 @@
     .answers.pad button { font-size: 20px; padding: 3px 0; border-radius: 12px; box-shadow: 0 3px 0 #15122b; }
     .answers.choice button { font-size: 28px; padding: 8px 0; }
     .feedback { font-size: 17px; }
+    .fix { gap: 4px; padding: 6px 14px 10px; }
+    .fixEq { font-size: 34px; }
+    .fixLabel { font-size: 17px; }
+    .fixGo { font-size: 20px; padding: 8px 26px; }
   }
 
   /* ---------- Overlays ---------- */
@@ -172,6 +191,11 @@
       <div class="entry" id="entry" style="display:none"></div>
       <div class="answers" id="answers"></div>
       <div class="feedback" id="feedback"></div>
+      <div class="fix" id="fix">
+        <div class="fixLabel">Not quite! The answer is…</div>
+        <div class="fixRow"><div class="fixEq" id="fixEq"></div><button class="icon-btn" id="fixSay" aria-label="Read the answer out loud">🔈</button></div>
+        <button class="btn gold fixGo" id="fixGo">Got it! ➜</button>
+      </div>
     </div>
   </div>
 
@@ -367,6 +391,7 @@
   function nextQuestion() {
     q = MATH.next(hero);
     entry = ""; locked = false;
+    $("fix").classList.remove("show"); $("answers").style.display = "";
     $("qtext").textContent = q.text;
     $("feedback").textContent = ""; $("feedback").className = "feedback";
     renderPic(q.pic);
@@ -431,18 +456,40 @@
     } else {
       if (btn) btn.classList.add("wrong");
       if (q.mode === "choice") [...$("answers").children].forEach(b => { if (+b.textContent === q.answer) b.classList.add("right"); });
-      const shown = q.text.replace("?", String(q.answer)).replace("How many", "There are " + q.answer);
-      $("feedback").textContent = q.text.startsWith("How many") ? `There are ${q.answer}!` : `${shown}`;
-      $("feedback").className = "feedback bad";
-      if (q.mode === "pad") $("entry").textContent = String(q.answer);
       sfx.wrong();
       monsterAttack(() => {
         hearts--; updateHud();
-        if (hearts <= 0) { setTimeout(() => $("restBox").classList.add("show"), 600); return; }
-        afterAnswer(change, 1600);
+        // After a moment, swap the buttons for a card that shows the right answer until she taps "Got it!"
+        setTimeout(() => showFix(() => {
+          if (hearts <= 0) { $("restBox").classList.add("show"); return; }
+          afterAnswer(change, 300);
+        }), 450);
       });
     }
   }
+
+  // The "Not quite!" card: the whole problem with the answer filled in, big and green.
+  function showFix(onDone) {
+    $("answers").style.display = "none"; $("entry").style.display = "none";
+    $("feedback").textContent = ""; $("feedback").className = "feedback";
+    const eq = $("fixEq"); eq.innerHTML = "";
+    const ans = document.createElement("span"); ans.className = "ans"; ans.textContent = q.answer;
+    if (q.text.startsWith("How many")) {
+      eq.append(q.answer === 1 ? "There is " : "There are ", ans, "!");
+      [...$("pic").querySelectorAll("span")].forEach((sp, i) => { sp.dataset.n = i + 1; sp.classList.add("num"); });
+    } else {
+      const [before, after] = q.text.split("?");
+      eq.append(before, ans, after);
+    }
+    $("fix").classList.add("show");
+    const go = $("fixGo");
+    go.onclick = () => { sfx.tap(); $("fix").classList.remove("show"); $("answers").style.display = ""; onDone(); };
+    setTimeout(() => go.focus({ preventScroll: true }), 50);
+  }
+  $("fixSay").onclick = () => {
+    if (q.text.startsWith("How many")) return say(`There ${q.answer === 1 ? "is" : "are"} ${q.answer}`);
+    say(q.text.replace("?", q.answer).replace("+", " plus ").replace("−", " take away ").replace("×", " times ").replace("÷", " divided by ").replace("=", " equals "));
+  };
 
   function afterAnswer(change, wait) {
     if (change === "up") {
@@ -643,6 +690,7 @@
 
   // Computer keyboard: number keys, Backspace, Enter
   window.addEventListener("keydown", e => {
+    if ($("fix").classList.contains("show") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); $("fixGo").click(); return; }
     if (!$("battle").classList.contains("show") || !q || locked) return;
     if (q.mode === "choice") {
       const b = [...$("answers").children].find(x => x.textContent === e.key);
