@@ -389,29 +389,116 @@ const HINTS = (() => {
     ui.say(`${a} groups of ${m}. Each ${m} is ${m / 10} ten${m > 10 ? "s" : ""}. Tap each group to count!`); draw();
   }
 
-  function share(stage, { p, g }, ui) {
-    let left = p; const got = Array(g).fill(0);
-    const draw = () => {
-      stage.innerHTML = "";
-      const pile = el("div", "pile");
-      for (let i = 0; i < left; i++) pile.appendChild(el("div", "dot a"));
-      const plates = el("div", "plates");
-      got.forEach(n => { const pl = el("div", "plate"); for (let i = 0; i < n; i++) pl.appendChild(el("div", "dot b small")); pl.appendChild(el("div", "plate-n", String(n))); plates.appendChild(pl); });
-      stage.append(pile, plates);
-    };
-    const deal = () => {
-      for (let i = 0; i < g; i++) got[i]++; left -= g; ui.tap(); draw();
-      if (left === 0) { ui.buttons([]); ui.done(`Every group got ${p / g}. ${p} ÷ ${g} = ${p / g}`); }
-      else ui.say(`${left} left to share. Deal again!`);
-    };
-    ui.say(`Share ${p} dots into ${g} equal groups. Tap Deal to give one to each group!`);
-    ui.buttons([{ label: "🃏 Deal one to each", onClick: deal }]); draw();
+  // A dot that glides from one spot to another (so she can see it's the same dot moving).
+  function fly(stage, fromEl, toEl, cls, then) {
+    const sr = stage.getBoundingClientRect(), a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+    const d = el("div", "dot flying " + cls);
+    d.style.left = (a.left - sr.left) + "px"; d.style.top = (a.top - sr.top) + "px";
+    d.style.width = a.width + "px"; d.style.height = a.height + "px";
+    stage.appendChild(d);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      d.style.left = (b.left - sr.left) + "px"; d.style.top = (b.top - sr.top) + "px";
+      d.style.width = b.width + "px"; d.style.height = b.height + "px";
+    }));
+    setTimeout(() => { d.remove(); then(); }, 380);
   }
 
-  const TYPES = { frameCount, frameAdd, makeTen, frameSub, frameFill, numberLine, skipCount, roundLine, blocksAdd, blocksSub, placeValue, plusTen, compareBlocks, compareRows, pairUp, array, groupsTens, share };
+  // The pile: one fixed spot per dot, so nothing shifts as dots leave.
+  function buildPile(stage, p, onTap) {
+    const pile = el("div", "pile2");
+    const spots = [];
+    for (let i = 0; i < p; i++) {
+      const spot = el("div", "spot"), d = el("div", "dot b tappable");
+      d.onclick = () => onTap(i); spot.appendChild(d); pile.appendChild(spot); spots.push(spot);
+    }
+    stage.appendChild(pile);
+    return spots;
+  }
+  const nextFull = spots => spots.findIndex(sp => sp.firstChild && !sp.firstChild.dataset.going);
 
+  // Division, meaning 1: share p dots equally among g plates. Tap a dot and it goes to the next plate.
+  function share(stage, { p, g }, ui) {
+    const each = p / g;
+    let next = 0, dealt = 0, done = false;
+    stage.classList.add("fixed-stage");
+    const plates = el("div", "plates2");
+    const plateSlots = [], badges = [];
+    const spots = buildPile(stage, p, i => deal(i));
+    for (let k = 0; k < g; k++) {
+      const pl = el("div", "plate2"), badge = el("div", "badge", "0"), inner = el("div", "plate-in");
+      inner.style.gridTemplateColumns = `repeat(${Math.min(3, each)}, auto)`;
+      const slots = [];
+      for (let j = 0; j < each; j++) { const sl = el("div", "pslot"); inner.appendChild(sl); slots.push(sl); }
+      pl.append(badge, inner); plates.appendChild(pl); plateSlots.push(slots); badges.push(badge);
+    }
+    stage.appendChild(plates);
+    const glowNext = () => [...plates.children].forEach((pl, k) => pl.classList.toggle("next", !done && k === next));
+    glowNext();
+    function deal(i) {
+      if (done || i === undefined || i < 0) return;
+      const dot = spots[i].firstChild;
+      if (!dot || dot.dataset.going) return;
+      dot.dataset.going = "1";
+      const k = next, slot = plateSlots[k].find(sl => !sl.dataset.taken);
+      slot.dataset.taken = "1";
+      next = (next + 1) % g; dealt++; glowNext();
+      ui.tap();
+      fly(stage, dot, slot, "b", () => {
+        dot.remove(); slot.appendChild(el("div", "dot b"));
+        badges[k].textContent = plateSlots[k].filter(sl => sl.firstChild).length;
+        if (!done && dealt === p && plateSlots.every(sl => sl.every(x => x.firstChild))) finish();
+      });
+      if (dealt < p) ui.say(`${p - dealt} left to share. Tap a dot for plate ${next + 1}!`);
+    }
+    function finish() {
+      done = true; glowNext(); ui.buttons([]);
+      ui.done(`Every plate got ${each}. ${g} groups of ${each} is ${p}. ${p} ÷ ${g} = ${each}`);
+    }
+    ui.say(`Share ${p} dots so all ${g} plates get the same. Tap a dot to deal it to the glowing plate!`);
+    ui.buttons([{ label: "Deal a round ➜", onClick: () => {
+      const n = Math.min(g - next, p - dealt);
+      for (let r = 0; r < n; r++) setTimeout(() => deal(nextFull(spots)), r * 140);
+    } }]);
+  }
+
+  // Division, meaning 2: how many groups of `size` can we make from p? Tap and a whole group moves out.
+  function makeGroups(stage, { p, size }, ui) {
+    const total = p / size;
+    let made = 0, moving = false;
+    stage.classList.add("fixed-stage");
+    const spots = buildPile(stage, p, () => group());
+    const area = el("div", "groups2");
+    stage.appendChild(area);
+    function group() {
+      if (moving || made === total) return;
+      moving = true; made++; ui.tap();
+      const box = el("div", "grp2"), inner = el("div", "plate-in"), badge = el("div", "badge", String(made));
+      inner.style.gridTemplateColumns = `repeat(${Math.min(3, size)}, auto)`;
+      const slots = []; for (let j = 0; j < size; j++) { const sl = el("div", "pslot"); inner.appendChild(sl); slots.push(sl); }
+      box.append(badge, inner); area.appendChild(box);
+      let landed = 0;
+      for (let j = 0; j < size; j++) {
+        const i = nextFull(spots), dot = spots[i].firstChild; dot.dataset.going = "1";
+        setTimeout(() => fly(stage, dot, slots[j], "b", () => {
+          dot.remove(); slots[j].appendChild(el("div", "dot b"));
+          if (++landed === size) {
+            moving = false;
+            if (made === total) { ui.buttons([]); ui.done(`We made ${total} groups of ${size}. ${p} ÷ ${size} = ${total}`); }
+            else ui.say(`${made} group${made === 1 ? "" : "s"} of ${size} so far, ${p - made * size} dots left. Make another group!`);
+          }
+        }), j * 90);
+      }
+    }
+    ui.say(`How many groups of ${size} can we make from ${p}? Tap the dots to scoop up a group of ${size}!`);
+    ui.buttons([{ label: `Make a group of ${size} ➜`, onClick: group }]);
+  }
+
+  const TYPES = { makeGroups, frameCount, frameAdd, makeTen, frameSub, frameFill, numberLine, skipCount, roundLine, blocksAdd, blocksSub, placeValue, plusTen, compareBlocks, compareRows, pairUp, array, groupsTens, share };
+
+  const TITLES = { share: "Sharing", makeGroups: "Making groups" };
   function render(stage, hint, ui) {
-    stage.innerHTML = ""; ui.buttons([]);
+    stage.innerHTML = ""; stage.className = "hint-stage"; ui.buttons([]);
+    if (ui.title) ui.title(TITLES[hint && hint.type] || "");
     const fn = TYPES[hint && hint.type];
     if (!fn) { ui.say("Take your time and try your best!"); return; }
     fn(stage, hint, ui);
