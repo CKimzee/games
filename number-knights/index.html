@@ -59,7 +59,7 @@
   .card .sub { font-size: 15px; opacity: 0.8; }
 
   /* ---------- Battle ---------- */
-  #battle { padding: 0; }
+  #battle { padding: 0; overflow: hidden; }
   .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px 4px; }
   .topbar .where { font-size: 18px; text-align: center; flex: 1; }
   .icon-btn { background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.25); border-radius: 12px; width: 46px; height: 46px; font-size: 20px; }
@@ -90,17 +90,31 @@
   .answers.pad { grid-template-columns: repeat(3, 1fr); max-width: 380px; gap: 8px; }
   .answers.pad button { font-size: clamp(24px, 4.4vw, 32px); font-weight: 800; padding: 8px 0; }
   .answers.pad .go { background: #3ccf6e; border-color: #2a9e52; }
-  .entry { font-size: clamp(34px, 7vw, 56px); font-weight: 800; min-width: 3.2ch; text-align: center; border-bottom: 4px solid var(--gold); line-height: 1.1; }
+  .entry { font-size: clamp(34px, 7vw, 56px); font-weight: 800; min-width: 3.2ch; text-align: center; border-bottom: 4px solid var(--gold); line-height: 1.1; height: 1.35em; flex: none; overflow: hidden; } /* fixed height: typing never shifts the keypad */
   .feedback { min-height: 1.3em; font-size: clamp(20px, 3.6vw, 28px); text-align: center; }
   .feedback.good { color: #7dffa0; } .feedback.bad { color: #ffd27a; }
   .answers button.right { background: #3ccf6e; border-color: #2a9e52; }
   .answers button.wrong { background: #b9474f; border-color: #8a2f35; }
 
   /* side-by-side on wide screens */
-  @media (min-aspect-ratio: 4/3) and (min-width: 700px) {
+  @media (min-aspect-ratio: 4/3) and (min-width: 600px) {
     .arena { flex-direction: row; align-items: center; }
     .stage { align-self: center; }
     .qa { flex: 1; }
+  }
+
+  /* short screens (phones held sideways): compact question and keypad */
+  @media (max-height: 600px) {
+    .topbar { padding: 4px 10px 2px; }
+    .icon-btn { width: 38px; height: 38px; font-size: 17px; }
+    .arena { gap: 6px; padding: 2px 10px 6px; }
+    .qa { gap: 4px; }
+    .qtext, .entry { font-size: 30px; }
+    .pic { font-size: 22px; }
+    .answers.pad { gap: 5px; max-width: 300px; }
+    .answers.pad button { font-size: 20px; padding: 3px 0; border-radius: 12px; box-shadow: 0 3px 0 #15122b; }
+    .answers.choice button { font-size: 28px; padding: 8px 0; }
+    .feedback { font-size: 17px; }
   }
 
   /* ---------- Overlays ---------- */
@@ -584,9 +598,9 @@
   function resizeStage() {
     const stage = $("stage"), arena = document.querySelector(".arena");
     const W = arena.clientWidth - 24, H = arena.clientHeight - 24;
-    const side = window.matchMedia("(min-aspect-ratio: 4/3) and (min-width: 700px)").matches;
-    let w = side ? Math.min(W * 0.55, H * 16 / 9) : Math.min(W, H * 0.42 * 16 / 9);
-    w = Math.max(200, Math.floor(w));
+    const side = window.matchMedia("(min-aspect-ratio: 4/3) and (min-width: 600px)").matches;
+    let w = side ? Math.min(W * 0.55, H * 16 / 9) : Math.min(W, H * (H < 560 ? 0.32 : 0.42) * 16 / 9);
+    w = Math.max(160, Math.floor(w));
     stage.style.width = w + "px"; stage.style.height = Math.floor(w * 9 / 16) + "px";
   }
   window.addEventListener("resize", resizeStage);
