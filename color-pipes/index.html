@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Color Pipes">
+<meta name="theme-color" content="#14263a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Color Pipes</title>
+<style>
+  :root { --text: #f4fbff; --gold: #ffcf4a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: #0f1c2c; }
+  html, body {
+    margin: 0; height: 100%; color: var(--text);
+    font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; overflow: hidden;
+  }
+  body {
+    position: fixed; inset: 0; height: auto; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: radial-gradient(circle at 50% 10%, #234466, #0f1c2c 75%);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 0; gap: 10px; }
+  h1 { margin: 0; font-size: 26px; text-shadow: 0 2px 0 rgba(0,0,0,0.3); }
+  .icon-btn { background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.28); border-radius: 14px; width: 48px; height: 48px; font-size: 22px; }
+  .status { text-align: center; }
+  .status > div { display: inline-block; background: rgba(0,0,0,0.25); border-radius: 12px; padding: 2px 14px; margin-top: 4px; font-size: 20px; }
+  .status .msg { font-size: 17px; min-height: 1.4em; margin-top: 4px; background: none; display: block; }
+  main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; }
+  #board { touch-action: none; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+  footer { display: flex; justify-content: center; gap: 12px; padding: 0 12px 18px; flex-wrap: nowrap; }
+  .btn { background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.3); border-radius: 18px; font-size: 21px; padding: 12px 22px; min-width: 120px; }
+  .btn:disabled { opacity: 0.35; }
+  .btn.big { background: var(--gold); color: #3b2400; border: none; font-size: 28px; padding: 16px 40px; }
+  .overlay { position: fixed; inset: 0; display: none; z-index: 10; background: rgba(8,16,28,0.88);
+    flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 30px 20px; text-align: center; overflow-y: auto; }
+  .overlay.show { display: flex; }
+  .overlay h2 { margin: 0; font-size: 44px; }
+  .overlay p { margin: 0; font-size: 22px; }
+  #levels { justify-content: flex-start; }
+  #levelGrid { display: grid; grid-template-columns: repeat(auto-fill, 72px); gap: 12px; width: 100%; max-width: 660px; justify-content: center; }
+  #levelGrid button { height: 72px; min-width: 0; padding: 0; font-size: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #levelGrid .size { font-size: 12px; opacity: 0.75; }
+  .confetti { position: fixed; top: -20px; width: 12px; height: 18px; border-radius: 3px; z-index: 11; animation: drop linear forwards; pointer-events: none; }
+  @keyframes drop { to { transform: translateY(110vh) rotate(720deg); } }
+  @media (max-width: 520px), (max-height: 560px) {
+    header { padding: 6px 10px 0; } h1 { font-size: 20px; }
+    .icon-btn { width: 40px; height: 40px; font-size: 18px; }
+    .status > div { font-size: 16px; } .status .msg { font-size: 14px; }
+    footer { padding: 0 8px 8px; gap: 8px; }
+    .btn { font-size: 16px; padding: 9px 14px; min-width: 0; }
+  }
+  /* phones held sideways: status on the left, buttons stacked on the right, board gets the full height */
+  @media (max-height: 500px) and (orientation: landscape) {
+    header { position: absolute; top: env(safe-area-inset-top); left: env(safe-area-inset-left); right: env(safe-area-inset-right); padding: 8px 10px; pointer-events: none; }
+    header > * { pointer-events: auto; }
+    header h1 { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: 56px; font-size: 17px; width: 150px; text-align: left; }
+    .status { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: 90px; width: 150px; text-align: left; }
+    .status > div { font-size: 15px; }
+    main { padding: 6px 170px; }
+    footer { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: 64px; flex-direction: column; padding: 0; width: 140px; }
+    .btn { font-size: 16px; padding: 10px 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button class="icon-btn" id="soundBtn" aria-label="Sound on or off">🔊</button>
+  <h1>🎨 Color Pipes</h1>
+  <button class="icon-btn" id="levelsBtn" aria-label="Pick a level">☰</button>
+</header>
+<div class="status">
+  <div id="levelLabel">Level 1</div>
+  <div class="msg" id="msg">Drag from a dot to its matching dot!</div>
+</div>
+<main><canvas id="board"></canvas></main>
+<footer>
+  <button class="btn" id="undoBtn">↩︎ Undo</button>
+  <button class="btn" id="restartBtn">⟲ Clear</button>
+  <button class="btn" id="hintBtn">💡 Hint</button>
+</footer>
+
+<div class="overlay" id="win">
+  <h2>Pipes connected! 🎉</h2>
+  <p id="winMsg"></p>
+  <button class="btn big" id="nextBtn">Next level ➜</button>
+</div>
+<div class="overlay" id="levels">
+  <h2 style="font-size:30px">Pick a level</h2>
+  <div id="levelGrid"></div>
+  <button class="btn" id="closeLevels">Close</button>
+</div>
+
+<script src="puzzles.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  // Bright colors, each with a symbol on its dots to help tell them apart.
+  const COLORS = [
+    ["#ff4d4d", "♥"], ["#3d8bff", "●"], ["#ffd23f", "★"], ["#3ccf6e", "♣"], ["#b05cff", "◆"],
+    ["#ff9a2e", "▲"], ["#ff6fcf", "✿"], ["#2fd9d9", "■"], ["#e8e8e8", "☾"]
+  ];
+
+  // ---------- Saved progress (this device only) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("pipes:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("pipes:" + k, JSON.stringify(v)); } catch {} }
+  };
+  let level = store.get("level", 1), maxLevel = store.get("maxLevel", 1), done = store.get("done", {});
+  let soundOn = store.get("sound", true);
+
+  // ---------- Sound ----------
+  let audio = null;
+  function beep(freq, dur = 0.1, type = "sine", vol = 0.12, delay = 0) {
+    if (!soundOn) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+    } catch {}
+  }
+  const sfx = {
+    step: n => beep(300 + Math.min(n, 20) * 18, 0.04, "triangle", 0.05),
+    connect: () => { beep(660, 0.1); beep(990, 0.14, "sine", 0.12, 0.08); },
+    cut: () => beep(180, 0.08, "square", 0.04),
+    win: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.2, "sine", 0.14, i * 0.12)),
+    nope: () => beep(150, 0.12, "square", 0.05)
+  };
+
+  // ---------- Game state ----------
+  let puz, n, paths, owner, dotAt, history, drawing = null, hintsUsed = 0;
+
+  function startLevel(L) {
+    level = L; store.set("level", level);
+    puz = PUZZLES.make(level); n = puz.n;
+    dotAt = new Map();
+    puz.dots.forEach(([a, b], c) => { dotAt.set(a, c); dotAt.set(b, c); });
+    paths = puz.dots.map(() => []);
+    history = []; hintsUsed = 0; drawing = null;
+    $("levelLabel").textContent = `Level ${level} · ${n}×${n}`;
+    setMsg("Drag from a dot to its matching dot!");
+    rebuildOwner(); layout(); draw();
+  }
+
+  function rebuildOwner() {
+    owner = new Array(n * n).fill(-1);
+    paths.forEach((p, c) => p.forEach(cell => owner[cell] = c));
+  }
+  const isComplete = c => { const p = paths[c]; if (p.length < 2) return false; const [a, b] = puz.dots[c]; return (p[0] === a && p[p.length - 1] === b) || (p[0] === b && p[p.length - 1] === a); };
+  const snapshot = () => paths.map(p => p.slice());
+  function setMsg(t) { $("msg").textContent = t; }
+
+  // ---------- Drawing pipes with a finger ----------
+  const cv = $("board"), g = cv.getContext("2d");
+  let cell = 60, dpr = 1;
+
+  function cellFromEvent(e) {
+    const r = cv.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / (r.width / n)), y = Math.floor((e.clientY - r.top) / (r.height / n));
+    if (x < 0 || y < 0 || x >= n || y >= n) return -1;
+    return y * n + x;
+  }
+
+  cv.addEventListener("pointerdown", e => {
+    const c0 = cellFromEvent(e); if (c0 < 0) return;
+    cv.setPointerCapture(e.pointerId);
+    const before = snapshot();
+    let color = -1;
+    if (dotAt.has(c0)) {
+      color = dotAt.get(c0);
+      paths[color] = [c0]; // start fresh from this dot
+    } else if (owner[c0] >= 0) {
+      color = owner[c0];
+      const p = paths[color]; paths[color] = p.slice(0, p.indexOf(c0) + 1); // pick up the pipe from here
+    } else return;
+    drawing = { color, last: c0, before, changed: false };
+    rebuildOwner(); draw();
+  });
+
+  cv.addEventListener("pointermove", e => {
+    if (!drawing) return;
+    const target = cellFromEvent(e);
+    if (target < 0 || target === drawing.last) return;
+    // walk one square at a time toward the finger (so fast swipes still work)
+    let guard = 0;
+    while (drawing && drawing.last !== target && guard++ < 30) {
+      const lx = drawing.last % n, ly = (drawing.last / n) | 0, tx = target % n, ty = (target / n) | 0;
+      const step = Math.abs(tx - lx) >= Math.abs(ty - ly) ? drawing.last + Math.sign(tx - lx) : drawing.last + Math.sign(ty - ly) * n;
+      if (!extendTo(step)) break;
+    }
+    draw();
+  });
+
+  function extendTo(c) {
+    const col = drawing.color, p = paths[col];
+    const idx = p.indexOf(c);
+    if (idx >= 0) { paths[col] = p.slice(0, idx + 1); drawing.last = c; drawing.changed = true; rebuildOwner(); return true; } // backing up
+    if (isComplete(col)) return false;                       // already reached its partner
+    if (dotAt.has(c) && dotAt.get(c) !== col) return false;  // can't go through another color's dot
+    if (owner[c] >= 0 && owner[c] !== col) {                  // cut through another pipe
+      const other = owner[c], op = paths[other];
+      paths[other] = op.slice(0, op.indexOf(c));
+      if (paths[other].length === 1 && !dotAt.has(paths[other][0])) paths[other] = [];
+      sfx.cut();
+    }
+    p.push(c); drawing.last = c; drawing.changed = true;
+    rebuildOwner();
+    if (isComplete(col)) { sfx.connect(); } else sfx.step(p.length);
+    return true;
+  }
+
+  function endDraw() {
+    if (!drawing) return;
+    const d = drawing; drawing = null;
+    if (d.changed || JSON.stringify(d.before) !== JSON.stringify(paths)) history.push(d.before);
+    if (paths[d.color].length === 1) paths[d.color] = []; // a tap on a dot by itself
+    rebuildOwner(); draw(); checkWin();
+  }
+  cv.addEventListener("pointerup", endDraw);
+  cv.addEventListener("pointercancel", endDraw);
+
+  function checkWin() {
+    const allConnected = paths.every((_, c) => isComplete(c));
+    const filled = owner.every(o => o >= 0);
+    $("undoBtn").disabled = history.length === 0;
+    if (allConnected && filled) return win();
+    if (allConnected) setMsg("Almost! Fill every square to finish 🟦");
+    else {
+      const left = paths.filter((_, c) => !isComplete(c)).length;
+      setMsg(left === 1 ? "Just 1 pipe left to connect!" : `${left} pipes left to connect`);
+    }
+  }
+
+  // ---------- Rendering ----------
+  function layout() {
+    const main = document.querySelector("main");
+    const cs = getComputedStyle(main);
+    const innerW = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const innerH = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const size = Math.max(160, Math.floor(Math.min(innerW, innerH, 720)));
+    dpr = window.devicePixelRatio || 1;
+    cv.style.width = cv.style.height = size + "px";
+    cv.width = cv.height = Math.round(size * dpr);
+    cell = cv.width / n;
+  }
+
+  function center(c) { return [(c % n + 0.5) * cell, (((c / n) | 0) + 0.5) * cell]; }
+
+  function draw() {
+    const W = cv.width;
+    g.clearRect(0, 0, W, W);
+    g.fillStyle = "#0b1522"; g.fillRect(0, 0, W, W);
+    // squares, tinted when a pipe passes through
+    for (let c = 0; c < n * n; c++) {
+      const x = (c % n) * cell, y = ((c / n) | 0) * cell;
+      g.fillStyle = owner[c] >= 0 ? COLORS[owner[c]][0] + "40" : "#16263a";
+      g.fillRect(x + 1.5 * dpr, y + 1.5 * dpr, cell - 3 * dpr, cell - 3 * dpr);
+    }
+    // pipes
+    g.lineCap = "round"; g.lineJoin = "round";
+    paths.forEach((p, c) => {
+      if (p.length < 2) return;
+      g.strokeStyle = COLORS[c][0]; g.lineWidth = cell * 0.34;
+      g.beginPath(); p.forEach((cc, i) => { const [x, y] = center(cc); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+    });
+    // dots
+    puz.dots.forEach(([a, b], c) => [a, b].forEach(d => {
+      const [x, y] = center(d);
+      if (isComplete(c)) { g.fillStyle = "#ffffff"; g.beginPath(); g.arc(x, y, cell * 0.41, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = COLORS[c][0]; g.beginPath(); g.arc(x, y, cell * 0.36, 0, Math.PI * 2); g.fill();
+      g.fillStyle = "rgba(255,255,255,0.85)"; g.font = `bold ${Math.round(cell * 0.34)}px system-ui, sans-serif`;
+      g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(COLORS[c][1], x, y + cell * 0.02);
+    }));
+    // finger marker while drawing
+    if (drawing) {
+      const [x, y] = center(drawing.last);
+      g.strokeStyle = COLORS[drawing.color][0]; g.lineWidth = 3 * dpr; g.globalAlpha = 0.7;
+      g.beginPath(); g.arc(x, y, cell * 0.46, 0, Math.PI * 2); g.stroke(); g.globalAlpha = 1;
+    }
+  }
+
+  // ---------- Buttons ----------
+  $("undoBtn").onclick = () => { if (history.length) { paths = history.pop(); rebuildOwner(); draw(); checkWin(); } };
+  $("restartBtn").onclick = () => { if (paths.some(p => p.length)) { history.push(snapshot()); paths = puz.dots.map(() => []); rebuildOwner(); draw(); checkWin(); setMsg("Drag from a dot to its matching dot!"); } };
+  $("hintBtn").onclick = () => {
+    // draw one pipe the right way (one that isn't right yet)
+    const c = puz.solution.findIndex((sol, i) => JSON.stringify(paths[i]) !== JSON.stringify(sol) && JSON.stringify(paths[i]) !== JSON.stringify(sol.slice().reverse()));
+    if (c < 0) return;
+    history.push(snapshot());
+    const sol = puz.solution[c];
+    paths.forEach((p, i) => { if (i === c) return; const cut = p.findIndex(x => sol.includes(x)); if (cut >= 0) paths[i] = cut <= 0 ? [] : p.slice(0, cut); });
+    paths[c] = sol.slice();
+    hintsUsed++; sfx.connect(); rebuildOwner(); draw(); checkWin();
+  };
+  $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+  $("soundBtn").onclick = () => { soundOn = !soundOn; store.set("sound", soundOn); $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
+
+  const cheers = ["Amazing!", "Pipe pro!", "Super smart!", "Wow, great job!", "Brilliant!", "Fantastic!"];
+  function win() {
+    sfx.win();
+    maxLevel = Math.max(maxLevel, level + 1); store.set("maxLevel", maxLevel);
+    done[level] = Math.max(done[level] || 0, hintsUsed ? 1 : 2); store.set("done", done);
+    $("winMsg").textContent = cheers[level % cheers.length] + (hintsUsed ? "" : " No hints needed! ⭐");
+    setMsg("All connected!");
+    setTimeout(() => $("win").classList.add("show"), 300);
+    const cols = COLORS.map(c => c[0]);
+    for (let i = 0; i < 60; i++) {
+      const el = document.createElement("div"); el.className = "confetti";
+      el.style.left = Math.random() * 100 + "vw"; el.style.background = cols[i % cols.length];
+      el.style.animationDuration = 1.6 + Math.random() * 1.6 + "s"; el.style.animationDelay = Math.random() * 0.5 + "s";
+      document.body.appendChild(el); setTimeout(() => el.remove(), 4000);
+    }
+  }
+  $("nextBtn").onclick = () => { $("win").classList.remove("show"); startLevel(level + 1); };
+
+  $("levelsBtn").onclick = () => {
+    const box = $("levelGrid"); box.innerHTML = "";
+    for (let L = 1; L <= maxLevel; L++) {
+      const b = document.createElement("button"); b.className = "btn";
+      const s = PUZZLES.spec(L);
+      b.innerHTML = `<span>${L}${done[L] === 2 ? "⭐" : done[L] ? "✓" : ""}</span><span class="size">${s.n}×${s.n}</span>`;
+      if (L === level) b.style.background = "rgba(255,207,74,0.3)";
+      b.onclick = () => { $("levels").classList.remove("show"); startLevel(L); };
+      box.appendChild(b);
+    }
+    $("levels").classList.add("show");
+  };
+  $("closeLevels").onclick = () => $("levels").classList.remove("show");
+
+  const onResize = () => { if (!drawing) { layout(); draw(); } };
+  window.addEventListener("resize", onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+
+  startLevel(level);
+  $("undoBtn").disabled = true;
+
+  // Offline support
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
