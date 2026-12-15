@@ -5,6 +5,7 @@ Simple family puzzle games that run in Safari and can be added to the Home Scree
 
 ## Games
 - [Potion Pour](https://ckimzee.github.io/games/potion-pour/) — sort the colored potions so each vial holds one color.
+- [Number Knights](https://ckimzee.github.io/games/number-knights/) — beat pixel-art monsters by answering math questions; gets harder as you improve.
 
 ## House rules (every game, every change)
 - No personal information anywhere in this repository.
