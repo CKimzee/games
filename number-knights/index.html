@@ -136,6 +136,17 @@
     .fixGo { font-size: 20px; padding: 8px 26px; }
   }
 
+  #titleSound { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); }
+  #soundBox { z-index: 20; }
+  .vol { display: grid; grid-template-columns: 1fr; gap: 6px; width: min(460px, 90vw); background: var(--panel); border-radius: 16px; padding: 12px 18px; font-size: 21px; text-align: left; }
+  .vol b { font-size: 16px; opacity: 0.8; text-align: right; margin-top: -4px; }
+  #soundBox { background: rgba(12,10,30,0.97); }
+  .vol input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; background: transparent; }
+  .vol input[type=range]::-webkit-slider-runnable-track { height: 12px; border-radius: 8px; background: #15122b; border: 2px solid #5a50a0; }
+  .vol input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 34px; height: 34px; margin-top: -13px; border-radius: 50%; background: var(--gold); border: 3px solid #e0a92a; box-shadow: 0 3px 0 #8a5a00; }
+  .vol input[type=range]::-moz-range-track { height: 12px; border-radius: 8px; background: #15122b; border: 2px solid #5a50a0; }
+  .vol input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: var(--gold); border: 3px solid #e0a92a; }
+
   /* ---------- Overlays ---------- */
   .overlay { position: absolute; inset: 0; background: rgba(12,10,30,0.86); display: none; z-index: 10;
     flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; overflow-y: auto; }
@@ -153,6 +164,7 @@
 
 <!-- Hero select -->
 <section class="screen show" id="title">
+  <button class="icon-btn soundOpen" id="titleSound" aria-label="Sound settings">🔊</button>
   <h1>⚔️ Number Knights</h1>
   <p class="tag">Beat the monsters with math!</p>
   <div id="slots"></div>
@@ -171,10 +183,7 @@
   <div class="topbar">
     <button class="icon-btn" id="homeBtn" aria-label="Back to heroes">🏠</button>
     <div class="where" id="where"></div>
-    <div style="display:flex;gap:8px">
-      <button class="icon-btn" id="musicBtn" aria-label="Music on or off">🎵</button>
-      <button class="icon-btn" id="soundBtn" aria-label="Sound effects on or off">🔊</button>
-    </div>
+    <button class="icon-btn soundOpen" aria-label="Sound settings">🔊</button>
   </div>
   <div class="arena">
     <div class="stage" id="stage">
@@ -214,6 +223,14 @@
   </div>
 </section>
 
+<!-- Sound -->
+<div class="overlay" id="soundBox">
+  <h2>🔊 Sound</h2>
+  <label class="vol"><span>🎵 Music</span><input type="range" id="musicVol" min="0" max="100" step="5"><b id="musicVolTxt"></b></label>
+  <label class="vol"><span>💥 Sound effects</span><input type="range" id="sfxVol" min="0" max="100" step="5"><b id="sfxVolTxt"></b></label>
+  <button class="btn gold" id="soundClose">Done</button>
+</div>
+
 <!-- Grown-ups -->
 <div class="overlay" id="parentBox">
   <h2>Grown-ups</h2>
@@ -249,8 +266,11 @@
   };
   let slots = store.get("slots", [null, null, null, null]);
   const saveSlots = () => store.set("slots", slots);
-  let soundOn = store.get("sound", true);
-  let musicOn = store.get("music", true);
+  // Volumes 0-100. Older on/off settings carry over (off = 0).
+  let musicVol = store.get("musicVol", store.get("music", true) === false ? 0 : 60);
+  let sfxVol = store.get("sfxVol", store.get("sound", true) === false ? 0 : 80);
+  const musicGain = () => Math.pow(musicVol / 100, 2);   // 60 → about a third of the old loudness
+  const sfxGain = () => Math.pow(sfxVol / 80, 2);        // 80 = the original sound-effect loudness
 
   // ---------- Sprites ----------
   const spriteCache = {};
@@ -278,7 +298,8 @@
   let audio = null;
   function getAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch {} return audio; }
   function beep(freq, dur = 0.12, type = "square", vol = 0.06, delay = 0) {
-    if (!soundOn) return;
+    if (sfxVol <= 0) return;
+    vol *= sfxGain();
     try {
       getAudio();
       const t = audio.currentTime + delay;
@@ -374,7 +395,7 @@
   function startBattle(slot) {
     cur = slot; hero = slots[slot];
     getAudio(); // created during the tap, so iPads allow sound
-    MUSIC.setEnabled(musicOn, audio);
+    MUSIC.setVolume(musicGain()); MUSIC.setEnabled(musicVol > 0, audio);
     show("battle");
     hearts = MAX_HEARTS;
     newMonster();
@@ -532,13 +553,38 @@
 
   $("nextBtn").onclick = () => { sfx.tap(); $("winBox").classList.remove("show"); newMonster(); };
   $("retryBtn").onclick = () => { sfx.tap(); $("restBox").classList.remove("show"); hearts = MAX_HEARTS; mon.hp = mon.maxHp; updateHud(); nextQuestion(); };
-  $("homeBtn").onclick = () => { sfx.tap(); MUSIC.stop(); $("winBox").classList.remove("show"); $("restBox").classList.remove("show"); show("title"); renderSlots(); };
+  $("homeBtn").onclick = () => { sfx.tap(); MUSIC.play("title", getAudio()); $("winBox").classList.remove("show"); $("restBox").classList.remove("show"); show("title"); renderSlots(); };
   $("sayBtn").onclick = () => { if (q) say(q.say); };
-  const musicIcon = () => { $("musicBtn").textContent = "🎵"; $("musicBtn").style.opacity = musicOn ? "1" : "0.35"; };
-  musicIcon();
-  $("musicBtn").onclick = () => { musicOn = !musicOn; store.set("music", musicOn); musicIcon(); MUSIC.setEnabled(musicOn, getAudio()); };
-  $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
-  $("soundBtn").onclick = () => { soundOn = !soundOn; store.set("sound", soundOn); $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
+  // ---------- Sound panel ----------
+  const volText = v => v === 0 ? "Off" : v + "%";
+  function showVolumes() {
+    $("musicVol").value = musicVol; $("musicVolTxt").textContent = volText(musicVol);
+    $("sfxVol").value = sfxVol; $("sfxVolTxt").textContent = volText(sfxVol);
+    document.querySelectorAll(".soundOpen").forEach(b => b.textContent = musicVol === 0 && sfxVol === 0 ? "🔇" : "🔊");
+  }
+  showVolumes();
+  document.querySelectorAll(".soundOpen").forEach(b => b.onclick = () => { getAudio(); startTitleMusic(); showVolumes(); $("soundBox").classList.add("show"); });
+  $("musicVol").oninput = e => {
+    musicVol = +e.target.value; store.set("musicVol", musicVol); showVolumes();
+    MUSIC.setVolume(musicGain()); MUSIC.setEnabled(musicVol > 0, getAudio());
+  };
+  let lastBlip = 0;
+  $("sfxVol").oninput = e => {
+    sfxVol = +e.target.value; store.set("sfxVol", sfxVol); showVolumes();
+    if (performance.now() - lastBlip > 150) { lastBlip = performance.now(); sfx.right(); } // preview
+  };
+  $("soundClose").onclick = () => { $("soundBox").classList.remove("show"); };
+
+  // Title music starts with the first tap (iPads only allow sound after a tap).
+  function startTitleMusic(e) {
+    const slot = e && e.target && e.target.closest && e.target.closest(".slot");
+    if (slot && !slot.querySelector(".plus")) return; // tapping a hero goes straight to battle music
+    if (!$("title").classList.contains("show") && !$("create").classList.contains("show")) return;
+    if (MUSIC.playing) return;
+    MUSIC.setVolume(musicGain()); MUSIC.setEnabled(musicVol > 0, getAudio());
+    MUSIC.play("title", getAudio());
+  }
+  document.addEventListener("pointerdown", startTitleMusic, true);
 
   // ---------- Scene drawing (240 x 135 pixels, scaled up) ----------
   const cv = $("scene"), g = cv.getContext("2d");

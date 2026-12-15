@@ -1,5 +1,5 @@
 // Keeps Number Knights working offline. Bump VERSION whenever you upload new files.
-const VERSION = "number-knights-v4";
+const VERSION = "number-knights-v5";
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "sprites.js", "math.js", "music.js"];
 
 self.addEventListener("install", e => {

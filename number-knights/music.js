@@ -17,6 +17,23 @@ const MUSIC = (() => {
   });
 
   const TUNES = {
+    // Title screen: heroic and adventurous, G major
+    title: { bpm: 120, tracks: [
+      { wave: "square", vol: 0.028, notes: [
+        ["D5", 1], ["G5", 1.5], ["A5", .5], ["B5", 1],
+        ["A5", .5], ["G5", .5], ["E5", 1], ["D5", 2],
+        ["C5", 1], ["E5", 1.5], ["F#5", .5], ["G5", 1],
+        ["A5", 1], ["F#5", 1], ["D5", 2],
+        ["D5", 1], ["G5", 1.5], ["A5", .5], ["B5", 1],
+        ["C6", .5], ["B5", .5], ["A5", 1], ["G5", 1], ["E5", 1],
+        ["C6", 1], ["B5", .5], ["A5", .5], ["G5", 1], ["F#5", 1],
+        ["G5", 3], [null, 1] ] },
+      { wave: "square", vol: 0.012, notes: [
+        ["B4", 2], ["D5", 2], ["B4", 2], ["G4", 2], ["G4", 2], ["C5", 2], ["F#4", 2], ["A4", 2],
+        ["B4", 2], ["D5", 2], ["E5", 2], ["C5", 2], ["E5", 2], ["D5", 2], ["B4", 3], [null, 1] ] },
+      { wave: "triangle", vol: 0.08, notes: bass([["G2", "D3"], ["E2", "B2"], ["C3", "G3"], ["D3", "A3"], ["G2", "D3"], ["C3", "G3"], ["D3", "A3"], ["G2", "D3"]], "drive") }
+    ], hat: [0.5, 0.006] },
+
     // Meadow: sunny, bouncy, C major
     meadow: { bpm: 116, tracks: [
       { wave: "square", vol: 0.028, notes: [
@@ -71,12 +88,13 @@ const MUSIC = (() => {
     ], hat: [0.5, 0.008] }
   };
 
-  let ctx = null, master = null, current = null, timer = null, enabled = true;
+  let ctx = null, master = null, bus = null, current = null, timer = null, enabled = true, volume = 0.36;
 
   function ensure(audioCtx) {
     if (ctx) return true;
     try {
       ctx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      bus = ctx.createGain(); bus.gain.value = volume; bus.connect(ctx.destination); // the music volume knob
       return true;
     } catch { return false; }
   }
@@ -94,7 +112,7 @@ const MUSIC = (() => {
     if (!ensure(audioCtx)) return;
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
     const tune = TUNES[name];
-    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = 0; master.connect(bus);
     master.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2); // gentle fade-in
     const beat = 60 / tune.bpm;
     const loopBeats = Math.max(...tune.tracks.map(t => t.notes.reduce((s, n) => s + n[1], 0)));
@@ -157,5 +175,11 @@ const MUSIC = (() => {
     try { document.hidden ? ctx.suspend() : ctx.resume(); } catch {}
   });
 
-  return { play, stop, setEnabled, TUNES, get context() { return ctx; } };
+  // 0 to 1, from the slider
+  function setVolume(v) {
+    volume = v;
+    if (bus && ctx) { bus.gain.cancelScheduledValues(ctx.currentTime); bus.gain.setTargetAtTime(v, ctx.currentTime, 0.05); }
+  }
+
+  return { play, stop, setEnabled, setVolume, TUNES, get context() { return ctx; }, get playing() { return current && !current.waiting ? current.name : null; } };
 })();
