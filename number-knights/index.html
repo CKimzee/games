@@ -266,6 +266,8 @@
   .progress { flex-basis: 100%; display: flex; flex-direction: column; gap: 4px; }
   .prog-row { display: flex; align-items: center; gap: 8px; font-size: 15px; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 4px 8px; }
   .prog-row.now { outline: 2px solid var(--gold); }
+  .prog-row .rev { font-size: 12px; opacity: 0.8; white-space: nowrap; }
+  .prog-row .rev.rusty { color: #ffb38f; opacity: 1; font-weight: 800; }
   .prog-row .bar { flex: 1; min-width: 60px; height: 8px; background: rgba(255,255,255,0.15); border-radius: 4px; overflow: hidden; }
   .prog-row .bar span { display: block; height: 100%; background: #3ccf6e; }
 </style>
@@ -356,7 +358,7 @@
 <!-- Grown-ups -->
 <div class="overlay" id="parentBox">
   <h2>Grown-ups</h2>
-  <p style="font-size:17px">Each hero's math level moves up and down on its own as they play. You can nudge it here.</p>
+  <p style="font-size:17px">Each hero's math level moves up and down on its own as they play. You can nudge it here.<br>About half the questions review earlier skills; skills marked 🔧 rusty come back more often.</p>
   <div id="parentList"></div>
   <button class="btn" id="parentClose">Done</button>
 </div>
@@ -906,7 +908,9 @@
         rows.forEach(({ sk, k, s }) => {
           const pct = Math.round(100 * s[0] / s[1]);
           const r = document.createElement("div"); r.className = "prog-row" + (k === h.level ? " now" : "");
-          r.innerHTML = `<span class="code">${sk.code}</span> ${sk.name}<span class="bar"><span style="width:${pct}%"></span></span><b>${s[0]}/${s[1]}</b>`;
+          const rv = (h.rev || {})[k], rusty = MATH.isRusty(h, k);
+          const revTxt = rv && rv.length ? `<span class="rev${rusty ? " rusty" : ""}">${rusty ? "🔧 rusty · " : ""}review ${rv.reduce((a, x) => a + x, 0)}/${rv.length}</span>` : "";
+          r.innerHTML = `<span class="code">${sk.code}</span> ${sk.name}${revTxt}<span class="bar"><span style="width:${pct}%"></span></span><b>${s[0]}/${s[1]}</b>`;
           prog.appendChild(r);
         });
       });

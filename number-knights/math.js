@@ -169,7 +169,12 @@ const MATH = (() => {
     hero.stats = hero.stats || {};
     const st = hero.stats[skill] || (hero.stats[skill] = [0, 0]);
     st[1]++; if (correct) st[0]++;
-    if (skill !== hero.level) return null; // review questions don't move the level
+    if (skill !== hero.level) { // review questions don't move the level, but they feed smart review
+      hero.rev = hero.rev || {};
+      const r = hero.rev[skill] || (hero.rev[skill] = []);
+      r.push(correct ? 1 : 0); if (r.length > 5) r.shift();
+      return null;
+    }
     hero.recent.push(correct ? 1 : 0);
     if (hero.recent.length > 8) hero.recent.shift();
     const last8 = hero.recent.slice(-8), last5 = hero.recent.slice(-5);
@@ -183,13 +188,30 @@ const MATH = (() => {
   // Counting skills are their own thing and are never reviewed once she moves past them.
   const REVIEW_SHARE = 0.5, FADE = 0.6;
   const NO_REVIEW = new Set(SKILLS.map((s, i) => /^Counting/.test(s.name) ? i : -1).filter(i => i >= 0));
-  function reviewWeights(level) {
+  // Smart review: each skill remembers its last 5 review answers.
+  //   all right      -> half its normal share (fades faster)
+  //   some misses    -> more often, up to 3x for a skill she keeps missing
+  //   rusty (under 60% right) -> also never drops below a noticeable share, however far back it is
+  function reviewScore(hero, k) {
+    const r = (hero.rev || {})[k];
+    if (!r || r.length < 2) return null;
+    return r.reduce((s, x) => s + x, 0) / r.length;
+  }
+  const isRusty = (hero, k) => { const a = reviewScore(hero, k); return a !== null && a < 0.6; };
+  function reviewWeights(level, hero) {
     const out = [];
-    for (let k = level - 1; k >= 0; k--) if (!NO_REVIEW.has(k)) out.push([k, Math.pow(FADE, level - 1 - k)]);
+    for (let k = level - 1; k >= 0; k--) {
+      if (NO_REVIEW.has(k)) continue;
+      let w = Math.pow(FADE, level - 1 - k);
+      const a = hero ? reviewScore(hero, k) : null;
+      if (a !== null) w *= 0.5 + 2.5 * (1 - a);
+      if (hero && isRusty(hero, k)) w = Math.max(w, 0.3);
+      out.push([k, w]);
+    }
     return out;
   }
   function next(hero) {
-    const weights = reviewWeights(hero.level);
+    const weights = reviewWeights(hero.level, hero);
     let lv = hero.level;
     if (weights.length && Math.random() < REVIEW_SHARE) {
       const total = weights.reduce((s, [, w]) => s + w, 0);
@@ -203,5 +225,5 @@ const MATH = (() => {
   // The finished sentence for the "Not quite!" card.
   function solved(q) { return q.show || q.text.replace("?", String(q.answer)); }
 
-  return { SKILLS, STARTS, GRADE_NAMES, choices, record, next, migrate, solved, reviewWeights };
+  return { SKILLS, STARTS, GRADE_NAMES, choices, record, next, migrate, solved, reviewWeights, reviewScore, isRusty };
 })();
