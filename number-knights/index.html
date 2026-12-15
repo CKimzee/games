@@ -171,7 +171,10 @@
   <div class="topbar">
     <button class="icon-btn" id="homeBtn" aria-label="Back to heroes">🏠</button>
     <div class="where" id="where"></div>
-    <button class="icon-btn" id="soundBtn" aria-label="Sound on or off">🔊</button>
+    <div style="display:flex;gap:8px">
+      <button class="icon-btn" id="musicBtn" aria-label="Music on or off">🎵</button>
+      <button class="icon-btn" id="soundBtn" aria-label="Sound effects on or off">🔊</button>
+    </div>
   </div>
   <div class="arena">
     <div class="stage" id="stage">
@@ -221,6 +224,7 @@
 
 <script src="sprites.js"></script>
 <script src="math.js"></script>
+<script src="music.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -246,6 +250,7 @@
   let slots = store.get("slots", [null, null, null, null]);
   const saveSlots = () => store.set("slots", slots);
   let soundOn = store.get("sound", true);
+  let musicOn = store.get("music", true);
 
   // ---------- Sprites ----------
   const spriteCache = {};
@@ -271,10 +276,11 @@
 
   // ---------- Sound ----------
   let audio = null;
+  function getAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch {} return audio; }
   function beep(freq, dur = 0.12, type = "square", vol = 0.06, delay = 0) {
     if (!soundOn) return;
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      getAudio();
       const t = audio.currentTime + delay;
       const o = audio.createOscillator(), g = audio.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, t);
@@ -367,6 +373,8 @@
 
   function startBattle(slot) {
     cur = slot; hero = slots[slot];
+    getAudio(); // created during the tap, so iPads allow sound
+    MUSIC.setEnabled(musicOn, audio);
     show("battle");
     hearts = MAX_HEARTS;
     newMonster();
@@ -376,6 +384,7 @@
   function newMonster() {
     mon = monsterFor(hero.beaten);
     mon.maxHp = mon.hp;
+    MUSIC.play(mon.boss ? "boss" : ["meadow", "cave", "castle"][WORLDS.indexOf(mon.world)], getAudio());
     anim.monX = 0; anim.monAlpha = 1; anim.monIn = performance.now();
     $("where").textContent = `${mon.world.name} · ${mon.boss ? "BOSS!" : "Monster " + (mon.inWorld + 1) + " of 10"}`;
     updateHud();
@@ -523,8 +532,11 @@
 
   $("nextBtn").onclick = () => { sfx.tap(); $("winBox").classList.remove("show"); newMonster(); };
   $("retryBtn").onclick = () => { sfx.tap(); $("restBox").classList.remove("show"); hearts = MAX_HEARTS; mon.hp = mon.maxHp; updateHud(); nextQuestion(); };
-  $("homeBtn").onclick = () => { sfx.tap(); $("winBox").classList.remove("show"); $("restBox").classList.remove("show"); show("title"); renderSlots(); };
+  $("homeBtn").onclick = () => { sfx.tap(); MUSIC.stop(); $("winBox").classList.remove("show"); $("restBox").classList.remove("show"); show("title"); renderSlots(); };
   $("sayBtn").onclick = () => { if (q) say(q.say); };
+  const musicIcon = () => { $("musicBtn").textContent = "🎵"; $("musicBtn").style.opacity = musicOn ? "1" : "0.35"; };
+  musicIcon();
+  $("musicBtn").onclick = () => { musicOn = !musicOn; store.set("music", musicOn); musicIcon(); MUSIC.setEnabled(musicOn, getAudio()); };
   $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
   $("soundBtn").onclick = () => { soundOn = !soundOn; store.set("sound", soundOn); $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
 
