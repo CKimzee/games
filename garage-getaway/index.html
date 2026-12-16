@@ -476,11 +476,13 @@
         const sp = document.querySelector(`#spots .spot[data-v="${j}"]`); if (sp) { sp.innerHTML = ""; sp.classList.remove("full"); }
       });
     }
-    let t = Math.max(350, fxUntil - performance.now());
-    res.departed.forEach(j => { t += board(j, people[L.v[j][0]] || [], spotAt[j], t); });
-    if (res.departed.length || performance.now() < fxUntil) {
-      fxUntil = performance.now() + t;
-      clearTimeout(stopTimer); stopTimer = setTimeout(() => { if (performance.now() >= fxUntil - 20) renderStop(); }, t + 30);
+    // each ride's show starts right away (rides leaving together follow close behind each other)
+    let showEnd = 0;
+    res.departed.forEach((j, n) => { showEnd = Math.max(showEnd, board(j, people[L.v[j][0]] || [], spotAt[j], 350 + n * 650)); });
+    if (res.departed.length) {
+      fxUntil = Math.max(fxUntil, performance.now() + showEnd);
+      const wait = fxUntil - performance.now();
+      clearTimeout(stopTimer); stopTimer = setTimeout(() => { if (performance.now() >= fxUntil - 20) renderStop(); }, wait + 30);
     }
     $("undoBtn").disabled = true;
     setTimeout(() => {
@@ -492,7 +494,7 @@
   // ---------- passengers boarding (a little show at the bus stop; doesn't block play) ----------
   let fxUntil = 0, stopTimer = null;
   function board(j, rects, fromSpot, delay) {
-    if (reduceMotion || !rects.length) { setTimeout(sfx.board, delay); return 300; }
+    if (reduceMotion || !rects.length) { setTimeout(sfx.board, delay); return delay + 300; }
     const fx = $("fx"), v = L.v[j], col = COLORS[v[0]][0];
     const lane = $("lane").getBoundingClientRect();
     const h = lane.height - 8, w = h * (v[1] >= 3 ? 2.6 : 1.9);
@@ -531,7 +533,7 @@
         { duration: 900, easing: "ease-in", fill: "forwards" });
     }, full + 60);
     setTimeout(() => car.remove(), full + 1050);
-    return arrive + (rects.length - 1) * gap + hop + 500; // when the next ride can start its show
+    return full + 1050; // when this show is over
   }
 
   // ---------- winning ----------
