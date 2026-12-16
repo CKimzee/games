@@ -625,6 +625,27 @@
   };
   $("closeLevels").onclick = () => $("levels").classList.remove("show");
 
+  // Buttons act the moment a finger lifts. (iPad Safari sometimes drops a tap's "click" when something on the page
+  // appears or disappears right then, like confetti or the boarding show, which made Next need a second tap.)
+  let press = null, skipClickUntil = 0;
+  document.addEventListener("pointerdown", e => {
+    const b = e.target.closest && e.target.closest("button");
+    press = b && !b.disabled ? { b, id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+  }, true);
+  document.addEventListener("pointerup", e => {
+    if (!press || e.pointerId !== press.id) return;
+    const { b, x, y } = press; press = null;
+    const r = b.getBoundingClientRect(), moved = Math.hypot(e.clientX - x, e.clientY - y);
+    if (moved > 12 || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    if (b.disabled || !b.onclick) return;
+    skipClickUntil = performance.now() + 700; // the click that may follow is the same tap
+    b.onclick(e);
+  }, true);
+  document.addEventListener("pointercancel", () => { press = null; }, true);
+  document.addEventListener("click", e => {
+    if (performance.now() < skipClickUntil && e.target.closest && e.target.closest("button")) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
   const onResize = () => { if (!drag && L) { layout(); render(); } };
   window.addEventListener("resize", onResize);
   if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
