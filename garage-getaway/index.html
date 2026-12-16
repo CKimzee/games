@@ -231,20 +231,25 @@
     star: i => beep(700 + i * 180, 0.18, "sine", 0.12),
     secret: () => [1047, 1319, 1568, 2093, 1568, 2093].forEach((f, i) => beep(f, 0.16, "sine", 0.1, i * 0.08)),
     win: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.22, "sine", 0.12, i * 0.12)),
-    vroom: () => { // an engine revving up as it pulls away
-      if (!soundOn) return;
-      try {
-        audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-        const t = audio.currentTime, o = audio.createOscillator(), o2 = audio.createOscillator(), f = audio.createBiquadFilter(), g = audio.createGain();
-        o.type = "sawtooth"; o2.type = "square"; f.type = "lowpass"; f.frequency.value = 700;
-        o.frequency.setValueAtTime(70, t); o.frequency.exponentialRampToValueAtTime(190, t + 0.45); o.frequency.exponentialRampToValueAtTime(150, t + 0.7);
-        o2.frequency.setValueAtTime(35, t); o2.frequency.exponentialRampToValueAtTime(95, t + 0.45); o2.frequency.exponentialRampToValueAtTime(75, t + 0.7);
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.11, t + 0.08); g.gain.setValueAtTime(0.11, t + 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
-        o.connect(f); o2.connect(f); f.connect(g); g.connect(audio.destination);
-        o.start(t); o2.start(t); o.stop(t + 0.8); o2.stop(t + 0.8);
-      } catch {}
-    }
+    vroom: () => { if (!soundOn) return; try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); vroomSound(audio, audio.destination, audio.currentTime); } catch {} }
   };
+
+  // A cartoon "vrrroom": an engine note that revs up, with a quick "rrr" pulse, then fades as the car drives away.
+  function vroomSound(ac, out, t) {
+    const bp = ac.createBiquadFilter(), g = ac.createGain(), pulse = ac.createGain(), lfo = ac.createOscillator(), depth = ac.createGain();
+    bp.type = "bandpass"; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(700, t); bp.frequency.exponentialRampToValueAtTime(1500, t + 0.35); bp.frequency.exponentialRampToValueAtTime(1000, t + 0.75);
+    [0, 9].forEach(det => { // two engine tones, slightly apart, for a fuller sound
+      const o = ac.createOscillator(); o.type = "sawtooth"; o.detune.value = det;
+      o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(420, t + 0.35); o.frequency.exponentialRampToValueAtTime(330, t + 0.75);
+      o.connect(bp); o.start(t); o.stop(t + 0.85);
+    });
+    // the "rrr": volume pulsing quickly, faster as it revs
+    lfo.frequency.setValueAtTime(28, t); lfo.frequency.linearRampToValueAtTime(48, t + 0.35);
+    depth.gain.value = 0.45; pulse.gain.value = 0.55; lfo.connect(depth); depth.connect(pulse.gain); lfo.start(t); lfo.stop(t + 0.85);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.06); g.gain.setValueAtTime(0.16, t + 0.32); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    bp.connect(pulse); pulse.connect(g); g.connect(out);
+  }
 
   // ---------- vehicle pictures (drawn, not images) ----------
   // A vehicle drawn lying left-to-right and facing right, len cells long; turned and flipped to fit.

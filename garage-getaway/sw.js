@@ -1,5 +1,5 @@
 // Keeps Garage Getaway working offline. Bump VERSION whenever you upload new files.
-const VERSION = "garage-getaway-v5";
+const VERSION = "garage-getaway-v6";
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "engine.js", "levels.js"];
 
 self.addEventListener("install", e => {
