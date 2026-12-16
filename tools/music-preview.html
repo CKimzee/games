@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<!-- Helper page for tools/music-preview.py: renders a game's tunes offline with the game's own music.js. -->
+<html><body>
+<script>
+// Loads the music.js named in ?src= (relative to this page), e.g. ?src=../number-knights/music.js
+const src = new URLSearchParams(location.search).get("src") || "../number-knights/music.js";
+document.write('<script src="' + src.replace(/[^\w./-]/g, "") + '"><\/script>');
+</script>
+<script>
+// Renders one tune; returns its loudness (rms), peak, and 16-bit stereo PCM as base64.
+async function go(name, loops, normalize) {
+  const out = await MUSIC.render(name, loops);
+  const L = out.getChannelData(0), R = out.getChannelData(1), n = L.length;
+  let peak = 0, sum = 0;
+  for (let i = 0; i < n; i++) { peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i])); sum += L[i] * L[i]; }
+  const rms = Math.sqrt(sum / n), norm = normalize && peak > 0 ? 0.8 / peak : 1, pcm = new Int16Array(n * 2);
+  for (let i = 0; i < n; i++) { pcm[2 * i] = Math.max(-1, Math.min(1, L[i] * norm)) * 32767; pcm[2 * i + 1] = Math.max(-1, Math.min(1, R[i] * norm)) * 32767; }
+  let bin = ""; const bytes = new Uint8Array(pcm.buffer);
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return { rms, peak, data: btoa(bin) };
+}
+</script>
+</body></html>

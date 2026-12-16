@@ -13,3 +13,6 @@ Simple family puzzle games that run in Safari and can be added to the Home Scree
 - No sign-ins, and no boxes asking anyone to type in information.
 - No ads, analytics, trackers or outside scripts.
 - No connections to the internet after a game loads; progress is saved only on the device.
+
+## For whoever builds next
+- [Music guide](MUSIC-GUIDE.md) — what this family likes in game music, how the music engine works, and the steps that work.
