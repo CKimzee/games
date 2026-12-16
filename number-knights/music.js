@@ -68,7 +68,12 @@ const MUSIC = (() => {
         lg.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, t + 0.35); lg.gain.linearRampToValueAtTime(f * 0.003, t + 0.7);
         lfo.connect(lg); lg.connect(o.frequency);
         g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 0.42, t + 0.35); g.gain.setValueAtTime(vol * 0.42, t + dur * 0.8); g.gain.linearRampToValueAtTime(0, t + dur + 0.25);
-        o.connect(g); g.connect(bl); o.start(t); o.stop(t + dur + 0.3); lfo.start(t); lfo.stop(t + dur + 0.3);
+        // gentle tremolo (a soft pulsing in volume) that grows in once the bow is holding the note
+        const trem = ctx.createGain(), tl = ctx.createOscillator(), td = ctx.createGain();
+        tl.frequency.value = 6.5; trem.gain.value = 0.82;
+        td.gain.setValueAtTime(0, t); td.gain.setValueAtTime(0, t + 0.35); td.gain.linearRampToValueAtTime(0.18, t + 0.8);
+        tl.connect(td); td.connect(trem.gain);
+        o.connect(g); g.connect(trem); trem.connect(bl); o.start(t); o.stop(t + dur + 0.3); lfo.start(t); lfo.stop(t + dur + 0.3); tl.start(t); tl.stop(t + dur + 0.3);
       }
       const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 1;
       lp.frequency.setValueAtTime(Math.min(f * 4, 3000), t); lp.frequency.exponentialRampToValueAtTime(f * 1.3, t + 0.2); lp.connect(out);
