@@ -7,6 +7,7 @@ Simple family puzzle games that run in Safari and can be added to the Home Scree
 - [Potion Pour](https://ckimzee.github.io/games/potion-pour/) — sort the colored potions so each vial holds one color.
 - [Number Knights](https://ckimzee.github.io/games/number-knights/) — beat pixel-art monsters by answering math questions; gets harder as you improve.
 - [Color Pipes](https://ckimzee.github.io/games/color-pipes/) — connect matching dots with pipes and fill every square.
+- [Garage Getaway](https://ckimzee.github.io/games/garage-getaway/) — slide cars and trucks to get each colored ride out through a gate and pick up its passengers.
 
 ## House rules (every game, every change)
 - No personal information anywhere in this repository.

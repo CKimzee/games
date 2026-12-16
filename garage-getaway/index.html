@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Garage Getaway">
+<meta name="theme-color" content="#1d3557">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Garage Getaway</title>
+<style>
+  :root { --text: #fff8e8; --gold: #ffcf4a; --cell: 60px; --pad: 26px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: #12263f; }
+  html, body {
+    margin: 0; height: 100%; color: var(--text); overflow: hidden;
+    font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+  }
+  body {
+    /* pinned to all four edges so the background always reaches the bottom on the iPad Home Screen */
+    position: fixed; inset: 0; height: auto; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: radial-gradient(circle at 50% 10%, #2b5a8a, #1d3557 55%, #12263f);
+  }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px 0; gap: 10px; }
+  h1 { margin: 0; font-size: 26px; text-shadow: 0 2px 0 rgba(0,0,0,0.3); white-space: nowrap; }
+  .icon-btn { background: rgba(255,255,255,0.16); border: 2px solid rgba(255,255,255,0.3); color: var(--text); border-radius: 14px; font-size: 22px; width: 48px; height: 48px; cursor: pointer; }
+  .status { text-align: center; font-size: 20px; text-shadow: 0 1px 0 rgba(0,0,0,0.3); }
+  .status > div { display: inline-block; background: rgba(0,0,0,0.28); border-radius: 12px; padding: 2px 14px; margin-top: 4px; }
+  .status .goal { font-size: 16px; }
+  main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 8px; flex-direction: column; }
+  main.side { flex-direction: row; }
+  footer { display: flex; justify-content: center; gap: 14px; padding: 0 16px 18px; }
+  .btn { background: rgba(255,255,255,0.16); color: var(--text); border: 2px solid rgba(255,255,255,0.32); border-radius: 18px; font: inherit; font-size: 21px; padding: 11px 22px; min-width: 120px; cursor: pointer; }
+  .btn:disabled { opacity: 0.35; }
+  .btn.big { background: var(--gold); color: #3b2400; border: none; font-size: 28px; padding: 18px 40px; }
+
+  /* ---------- the garage ---------- */
+  #lot { position: relative; flex: none; border-radius: 18px; background: #3d4250; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+  #floor { position: absolute; left: var(--pad); top: var(--pad); width: calc(var(--cell) * 6); height: calc(var(--cell) * 6);
+    background-color: #525866; border-radius: 6px;
+    background-image: linear-gradient(rgba(255,255,255,0.13) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,0.13) 2px, transparent 2px);
+    background-size: var(--cell) var(--cell); background-position: -1px -1px; }
+  .wall { position: absolute; background: #c9ced9; border-radius: 4px; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.18); }
+  .gate { position: absolute; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .gate .arrow { font-size: calc(var(--pad) * 0.75); color: #5dff9a; text-shadow: 0 0 8px rgba(93,255,154,0.8); font-weight: bold; animation: blink 1.4s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: 0.45; } }
+  .veh { position: absolute; touch-action: none; cursor: grab; transition: transform 0.16s ease-out; will-change: transform; }
+  .veh svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 2px rgba(0,0,0,0.35)); }
+  .veh.drag { transition: none; z-index: 5; cursor: grabbing; }
+  .veh.drag svg { filter: drop-shadow(0 6px 6px rgba(0,0,0,0.45)) brightness(1.06); }
+  .veh.leaving { transition: transform 0.45s ease-in, opacity 0.45s ease-in; opacity: 0; z-index: 6; }
+  .veh.bump { animation: bump 0.25s; }
+  @keyframes bump { 30% { filter: brightness(1.3); } }
+
+  /* ---------- the bus stop ---------- */
+  #stop { flex: none; background: rgba(0,0,0,0.25); border: 2px solid rgba(255,255,255,0.18); border-radius: 18px; padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  #stop h3 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; }
+  #stop .sub { font-size: 14px; opacity: 0.8; font-weight: normal; }
+  main.side #stop .sub { flex-basis: 100%; }
+  #line { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; min-height: 44px; }
+  .group { display: flex; gap: 2px; padding: 3px 5px 2px; border-radius: 10px; background: rgba(255,255,255,0.08); transition: opacity 0.3s, transform 0.3s; }
+  .group.front { background: rgba(255,207,74,0.25); box-shadow: 0 0 0 2px var(--gold); }
+  .group.board { opacity: 0; transform: translateY(-14px) scale(0.8); }
+  .person { width: 16px; height: 30px; position: relative; }
+  .person::before { content: ""; position: absolute; left: 3px; top: 0; width: 10px; height: 10px; border-radius: 50%; background: #ffd2a6; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.12); }
+  .person b { position: absolute; left: 0; top: 11px; width: 16px; height: 19px; border-radius: 7px 7px 4px 4px; font-size: 10px; line-height: 19px; text-align: center; color: rgba(255,255,255,0.85); font-weight: normal; }
+  #spots { display: flex; gap: 8px; align-items: center; }
+  #spots .lbl { font-size: 14px; opacity: 0.85; }
+  .spot { width: 62px; height: 34px; border: 2px dashed rgba(255,255,255,0.45); border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 2px; }
+  .spot svg { width: 100%; height: 100%; }
+  .spot.full { border-style: solid; border-color: var(--gold); }
+  #say { min-height: 22px; font-size: 16px; color: var(--gold); text-align: center; }
+
+  /* ---------- overlays ---------- */
+  .overlay { position: fixed; inset: 0; display: none; z-index: 12; background: rgba(8,16,34,0.88); flex-direction: column; align-items: center; padding: 30px 20px; overflow-y: auto; }
+  .overlay.show { display: flex; }
+  .ov-in { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; max-width: 680px; }
+  #win h2 { font-size: 44px; margin: 0; }
+  #win p { font-size: 23px; margin: 0; text-align: center; }
+  #winStars { font-size: 62px; letter-spacing: 8px; height: 100px; display: flex; align-items: center; }
+  #winStars span { display: inline-block; animation: pop 0.4s ease-out backwards; }
+  #winStars span.off { filter: grayscale(1) brightness(0.6); opacity: 0.5; }
+  #winStars span.secret { font-size: 82px; animation: secretPop 0.9s ease-out backwards, sparkle 1.2s ease-in-out 2.4s infinite; filter: drop-shadow(0 0 14px #fff3a0); }
+  @keyframes pop { from { transform: scale(0); } 70% { transform: scale(1.3); } }
+  @keyframes secretPop { from { transform: scale(0) rotate(-180deg); } 70% { transform: scale(1.5) rotate(20deg); } to { transform: scale(1) rotate(0); } }
+  @keyframes sparkle { 50% { transform: scale(1.12); filter: drop-shadow(0 0 26px #fff3a0); } }
+  .confetti { position: fixed; top: -20px; width: 12px; height: 18px; border-radius: 3px; z-index: 13; animation: drop linear forwards; pointer-events: none; }
+  @keyframes drop { to { transform: translateY(110vh) rotate(720deg); } }
+  #levelGrid { display: grid; grid-template-columns: repeat(auto-fill, 76px); gap: 12px; width: 100%; justify-content: center; }
+  #levelGrid button { height: 82px; min-width: 0; padding: 4px; font-size: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+  #levelGrid .mini { font-size: 15px; white-space: nowrap; letter-spacing: 1px; color: var(--gold); }
+  #tip .card { background: #24466e; border: 3px solid var(--gold); border-radius: 22px; padding: 20px 22px; max-width: 520px; text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  #tip h2 { margin: 0; font-size: 28px; }
+  #tip p { margin: 0; font-size: 21px; line-height: 1.35; }
+
+  @media (min-width: 760px) and (min-height: 700px) { /* iPad: bigger bus stop */
+    #stop h3 { font-size: 20px; } #stop .sub { font-size: 15px; }
+    .person { width: 20px; height: 38px; } .person::before { left: 4px; width: 12px; height: 12px; }
+    .person b { top: 13px; width: 20px; height: 25px; line-height: 25px; font-size: 13px; }
+    .spot { width: 76px; height: 42px; }
+  }
+  /* short screens (phones held sideways): title tucked away, level and moves on one line */
+  @media (max-height: 430px) {
+    header { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top); z-index: 3; pointer-events: none; }
+    header .icon-btn { pointer-events: auto; }
+    h1 { display: none; }
+    .status { padding: 6px 60px 0; } .status br { display: none; } .status > div { margin: 0 3px; }
+    main { padding: 4px; }
+    footer { padding-bottom: 6px; }
+    #say { min-height: 16px; font-size: 13px; }
+  }
+  @media (max-width: 520px), (max-height: 520px) {
+    header { padding: 8px 10px 0; }
+    h1 { font-size: 20px; }
+    .icon-btn { width: 40px; height: 40px; font-size: 19px; border-radius: 12px; }
+    .status { font-size: 17px; } .status .goal { font-size: 14px; }
+    footer { gap: 8px; padding: 0 8px 10px; }
+    .btn { font-size: 17px; padding: 9px 14px; min-width: 0; border-radius: 14px; }
+    #stop { padding: 6px 10px; gap: 5px; border-radius: 14px; }
+    #stop h3 { font-size: 15px; }
+    .person { width: 13px; height: 25px; } .person::before { left: 2px; width: 9px; height: 9px; }
+    .person b { top: 9px; width: 13px; height: 16px; line-height: 16px; font-size: 8px; }
+    #line { gap: 6px 8px; min-height: 34px; }
+    .spot { width: 50px; height: 28px; }
+    #say { font-size: 14px; min-height: 18px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button class="icon-btn" id="soundBtn" aria-label="Sound on or off">🔊</button>
+  <h1>🚌 Garage Getaway</h1>
+  <button class="icon-btn" id="levelsBtn" aria-label="Pick a level">☰</button>
+</header>
+<div class="status">
+  <div id="levelLabel">Level 1</div><br>
+  <div class="goal" id="goalLabel">&nbsp;</div>
+</div>
+<main id="main">
+  <div id="stop">
+    <h3>🚏 <span id="stopTitle">Bus stop</span> <span class="sub" id="stopSub"></span></h3>
+    <div id="line"></div>
+    <div id="spots"></div>
+  </div>
+  <div id="lot"><div id="floor"></div></div>
+</main>
+<div id="say"></div>
+<footer>
+  <button class="btn" id="undoBtn">↩︎ Undo</button>
+  <button class="btn" id="restartBtn">⟲ Restart</button>
+</footer>
+
+<div class="overlay" id="win"><div class="ov-in">
+  <h2>All aboard! 🎉</h2>
+  <div id="winStars"></div>
+  <p id="winMsg"></p>
+  <button class="btn big" id="nextBtn">Next level ➜</button>
+  <button class="btn" id="replayBtn">Play again</button>
+</div></div>
+
+<div class="overlay" id="levels"><div class="ov-in">
+  <h2 style="margin:0">Pick a level</h2>
+  <div id="levelGrid"></div>
+  <button class="btn" id="closeLevels">Close</button>
+</div></div>
+
+<div class="overlay" id="tip"><div class="ov-in"><div class="card">
+  <h2 id="tipTitle"></h2>
+  <p id="tipText"></p>
+  <button class="btn big" id="tipOk">Let's go!</button>
+</div></div></div>
+
+<script src="engine.js"></script>
+<script src="levels.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  // Passenger and vehicle colors, each with a symbol to help tell them apart.
+  const COLORS = [["#ff4d4d", "♥", "red"], ["#3d8bff", "●", "blue"], ["#ffd23f", "★", "yellow"], ["#3ccf6e", "♣", "green"], ["#b05cff", "◆", "purple"], ["#ff9a2e", "▲", "orange"]];
+  const GRAY = "#8f96a8";
+  const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- saved progress (stays on this device only) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("garage:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("garage:" + k, JSON.stringify(v)); } catch {} }
+  };
+  let level = Math.min(store.get("level", 1), LEVELS.length), maxLevel = store.get("maxLevel", 1), bestStars = store.get("stars", {});
+  let tipsSeen = store.get("tips", {});
+
+  // ---------- sound ----------
+  let soundOn = store.get("sound", true), audio = null;
+  function beep(freq, dur = 0.12, type = "sine", vol = 0.12, delay = 0) {
+    if (!soundOn) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+    } catch {}
+  }
+  const sfx = {
+    pick: () => beep(440, 0.05, "triangle", 0.08),
+    slide: () => { beep(180, 0.08, "triangle", 0.1); beep(230, 0.06, "triangle", 0.06, 0.04); },
+    nope: () => beep(150, 0.15, "triangle", 0.12),
+    honk: () => { beep(392, 0.16, "triangle", 0.12); beep(494, 0.16, "triangle", 0.1); beep(392, 0.14, "triangle", 0.12, 0.2); beep(494, 0.14, "triangle", 0.1, 0.2); },
+    board: () => [660, 880, 1100].forEach((f, i) => beep(f, 0.1, "sine", 0.1, i * 0.08)),
+    park: () => { beep(330, 0.1, "triangle", 0.1); beep(262, 0.14, "triangle", 0.1, 0.1); },
+    star: i => beep(700 + i * 180, 0.18, "sine", 0.12),
+    secret: () => [1047, 1319, 1568, 2093, 1568, 2093].forEach((f, i) => beep(f, 0.16, "sine", 0.1, i * 0.08)),
+    win: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.22, "sine", 0.12, i * 0.12))
+  };
+
+  // ---------- vehicle pictures (drawn, not images) ----------
+  // A vehicle drawn lying left-to-right and facing right, len cells long; turned and flipped to fit.
+  function vehicleSVG(color, len, face, mini) {
+    const W = len * 100, H = 100, main = color, dark = shade(color, -0.28), lite = shade(color, 0.25);
+    const glass = "#bfe6ff", tire = "#23262e";
+    let s = "";
+    // tires
+    [[18, 6], [W - 44, 6], [18, 80], [W - 44, 80]].forEach(([x, y]) => s += `<rect x="${x}" y="${y}" width="26" height="14" rx="5" fill="${tire}"/>`);
+    // body
+    s += `<rect x="6" y="13" width="${W - 12}" height="74" rx="20" fill="${main}" stroke="${dark}" stroke-width="4"/>`;
+    if (len >= 3 && color !== GRAY) { // bus: a row of windows on each side, roof
+      s += `<rect x="22" y="27" width="${W - 72}" height="46" rx="10" fill="${lite}"/>`;
+      for (let x = 26; x < W - 70; x += 34) { s += `<rect x="${x}" y="17" width="26" height="9" rx="3" fill="${glass}"/><rect x="${x}" y="74" width="26" height="9" rx="3" fill="${glass}"/>`; }
+      s += `<rect x="${W - 46}" y="22" width="20" height="56" rx="7" fill="${glass}"/>`;
+    } else if (len >= 3) { // gray truck: cargo box and a cab
+      s += `<rect x="16" y="20" width="${W - 96}" height="60" rx="8" fill="${lite}" stroke="${dark}" stroke-width="3"/>`;
+      s += `<rect x="${W - 70}" y="24" width="22" height="52" rx="7" fill="${dark}" opacity="0.35"/><rect x="${W - 44}" y="24" width="18" height="52" rx="6" fill="${glass}"/>`;
+    } else { // car: roof and windows
+      s += `<rect x="40" y="24" width="${W - 92}" height="52" rx="12" fill="${lite}"/>`;
+      s += `<rect x="${W - 52}" y="24" width="18" height="52" rx="7" fill="${glass}"/><rect x="22" y="27" width="14" height="46" rx="6" fill="${glass}"/>`;
+    }
+    // headlights
+    s += `<circle cx="${W - 14}" cy="27" r="6" fill="#fff6b0"/><circle cx="${W - 14}" cy="73" r="6" fill="#fff6b0"/>`;
+    // face: right (default), left, down, up
+    let tf = "", vb = `0 0 ${W} ${H}`;
+    if (face === "left") tf = `translate(${W},0) scale(-1,1)`;
+    if (face === "down") { tf = `translate(${H},0) rotate(90)`; vb = `0 0 ${H} ${W}`; }
+    if (face === "up") { tf = `translate(0,${W}) rotate(-90)`; vb = `0 0 ${H} ${W}`; }
+    // the color's symbol on the roof, always upright
+    const ci = COLORS.findIndex(c => c[0] === color);
+    let sym = "";
+    if (ci >= 0 && !mini) {
+      const vert = face === "up" || face === "down", cx = vert ? H / 2 : W / 2, cy = vert ? W / 2 : H / 2;
+      sym = `<text x="${cx}" y="${cy + 12}" font-size="34" text-anchor="middle" fill="rgba(255,255,255,0.92)" font-family="sans-serif">${COLORS[ci][1]}</text>`;
+    }
+    return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg"><g transform="${tf}">${s}</g>${sym}</svg>`;
+  }
+  function shade(hex, amt) {
+    const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    const f = v => Math.max(0, Math.min(255, Math.round(amt < 0 ? v * (1 + amt) : v + (255 - v) * amt)));
+    return "#" + [f(r), f(g), f(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+  }
+  const seatsFor = len => (len >= 3 ? 3 : 2); // passengers per vehicle
+
+  // ---------- game state ----------
+  let L, st, history, moves, busy = false;
+  const cellPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cell"));
+  const padPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pad"));
+
+  function startLevel(n) {
+    level = n; store.set("level", level);
+    L = LEVELS[n - 1]; st = GG.start(L); history = []; moves = 0; busy = false;
+    $("levelLabel").textContent = "Level " + level;
+    say("");
+    buildLot(); renderStop(); layout(); render(); updateGoal();
+    showTip();
+  }
+  function updateGoal() { $("goalLabel").textContent = `Moves: ${moves} · ⭐⭐⭐ in ${L.p + 1} moves`; }
+  function say(t) { $("say").textContent = t; }
+  function faceOf(i) {
+    const v = L.v[i], gt = GG.gatesFor(L, i);
+    if (v[2]) return gt.lo && !gt.hi ? "left" : "right";
+    return gt.lo && !gt.hi ? "up" : "down";
+  }
+
+  // ---------- drawing the garage ----------
+  function buildLot() {
+    const lot = $("lot"); lot.querySelectorAll(".wall,.gate,.veh").forEach(e => e.remove());
+    const gateAt = {}; L.g.forEach(g => gateAt[g] = true);
+    // walls along each side, with gaps for gates
+    ["T", "B", "L", "R"].forEach(side => {
+      for (let i = 0; i < L.n; i++) {
+        const el = document.createElement("div");
+        el.className = gateAt[side + i] ? "gate" : "wall";
+        el.dataset.side = side; el.dataset.i = i;
+        if (gateAt[side + i]) el.innerHTML = `<span class="arrow">${{ T: "▲", B: "▼", L: "◀", R: "▶" }[side]}</span>`;
+        lot.appendChild(el);
+      }
+    });
+    L.v.forEach((v, i) => {
+      const el = document.createElement("div"); el.className = "veh"; el.dataset.i = i;
+      el.innerHTML = vehicleSVG(v[0] >= 0 ? COLORS[v[0]][0] : GRAY, v[1], v[0] >= 0 ? faceOf(i) : (v[2] ? (i % 2 ? "left" : "right") : (i % 2 ? "up" : "down")));
+      el.addEventListener("pointerdown", e => grab(e, i));
+      lot.appendChild(el);
+    });
+  }
+  function placeWalls() {
+    const c = cellPx(), p = padPx(), t = Math.max(8, p * 0.42), n = L.n;
+    document.querySelectorAll("#lot .wall, #lot .gate").forEach(el => {
+      const side = el.dataset.side, i = +el.dataset.i, isGate = el.classList.contains("gate");
+      const th = isGate ? p : t, off = isGate ? 0 : (p - t) / 2;
+      let x, y, w, h;
+      if (side === "T" || side === "B") { x = p + i * c - (i === 0 ? p : 0); w = c + (i === 0 ? p : 0) + (i === n - 1 ? p : 0); y = side === "T" ? off : p + n * c + off; h = th; }
+      else { y = p + i * c; h = c; x = side === "L" ? off : p + n * c + off; w = th; }
+      if (isGate) { if (side === "T" || side === "B") { x = p + i * c; w = c; } }
+      Object.assign(el.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+    });
+  }
+  // where vehicle i sits, in pixels, for a (possibly fractional) track position q
+  function vehXY(i, q) {
+    const v = L.v[i], c = cellPx(), p = padPx();
+    return v[2] ? [p + q * c, p + v[3] * c] : [p + v[4] * c, p + q * c];
+  }
+  function render() {
+    const c = cellPx();
+    document.querySelectorAll("#lot .veh").forEach(el => {
+      const i = +el.dataset.i, v = L.v[i];
+      if (st.pos[i] < 0) { el.style.display = "none"; return; }
+      el.style.display = ""; el.classList.remove("leaving");
+      el.style.width = (v[2] ? v[1] * c : c) - 6 + "px"; el.style.height = (v[2] ? c : v[1] * c) - 6 + "px";
+      el.style.left = "3px"; el.style.top = "3px";
+      const [x, y] = vehXY(i, st.pos[i]); el.style.transform = `translate(${x}px, ${y}px)`; el.style.opacity = "";
+    });
+    renderStop();
+    $("undoBtn").disabled = history.length === 0 || busy;
+  }
+  function personHTML(ci) { return `<div class="person"><b style="background:${COLORS[ci][0]}">${COLORS[ci][1]}</b></div>`; }
+  function renderStop(boarding = []) {
+    const line = $("line"); line.innerHTML = "";
+    const byColor = {}; L.v.forEach((v, i) => { if (v[0] >= 0) byColor[v[0]] = i; });
+    if (L.o) {
+      $("stopTitle").textContent = "Bus stop line"; $("stopSub").textContent = "first in line rides first";
+      L.q.forEach((ci, j) => {
+        if (j < st.k && !boarding.includes(ci)) return;
+        const g = document.createElement("div"); g.className = "group" + (j === st.k ? " front" : "") + (boarding.includes(ci) ? " board" : "");
+        g.innerHTML = personHTML(ci).repeat(seatsFor(L.v[byColor[ci]][1])); line.appendChild(g);
+      });
+      const spots = $("spots"); spots.innerHTML = `<span class="lbl">Waiting spots:</span>`;
+      const w = GG.waiting(L, st);
+      for (let s = 0; s < L.s; s++) {
+        const d = document.createElement("div"); d.className = "spot" + (w[s] !== undefined ? " full" : "");
+        if (w[s] !== undefined) d.innerHTML = vehicleSVG(COLORS[L.v[w[s]][0]][0], L.v[w[s]][1], "right", true);
+        spots.appendChild(d);
+      }
+      spots.style.display = "";
+    } else {
+      $("stopTitle").textContent = "Bus stop"; $("stopSub").textContent = "get every color its ride";
+      L.v.forEach((v, i) => {
+        if (v[0] < 0 || (st.pos[i] < 0 && !boarding.includes(v[0]))) return;
+        const g = document.createElement("div"); g.className = "group" + (boarding.includes(v[0]) ? " board" : "");
+        g.innerHTML = personHTML(v[0]).repeat(seatsFor(v[1])); line.appendChild(g);
+      });
+      $("spots").style.display = "none";
+    }
+    if (!line.children.length) line.innerHTML = `<span style="opacity:0.7">Everyone's on board!</span>`;
+  }
+
+  // ---------- fitting everything on screen ----------
+  function layout() {
+    const main = $("main"), stop = $("stop"), cs = getComputedStyle(main);
+    const W = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const H = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const gap = 14;
+    main.style.gap = gap + "px";
+    const side = W > H * 1.2 && W >= 520;
+    main.classList.toggle("side", side);
+    stop.style.width = side ? Math.min(300, Math.max(170, W * 0.32)) + "px" : Math.min(W, 640) + "px";
+    const sw = side ? stop.offsetWidth + gap : 0, sh = side ? 0 : stop.offsetHeight + gap;
+    const size = Math.max(150, Math.min(W - sw, H - sh, 720));
+    const pad = Math.round(size * 0.065), cell = Math.floor((size - 2 * pad) / L.n);
+    document.documentElement.style.setProperty("--cell", cell + "px");
+    document.documentElement.style.setProperty("--pad", pad + "px");
+    const lot = $("lot"); lot.style.width = lot.style.height = cell * L.n + 2 * pad + "px";
+    placeWalls();
+  }
+
+  // ---------- dragging ----------
+  let drag = null;
+  function grab(e, i) {
+    if (busy || drag || st.pos[i] < 0) return;
+    e.preventDefault();
+    const el = e.currentTarget; el.setPointerCapture && el.setPointerCapture(e.pointerId);
+    const r = GG.range(L, st, i), v = L.v[i], gt = GG.gatesFor(L, i);
+    drag = { i, el, id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: st.pos[i], q: st.pos[i], r, gt, warned: false };
+    el.classList.add("drag"); sfx.pick();
+    el.onpointermove = moveDrag; el.onpointerup = el.onpointercancel = endDrag;
+  }
+  function moveDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const v = L.v[drag.i], c = cellPx();
+    const d = (v[2] ? e.clientX - drag.x0 : e.clientY - drag.y0) / c;
+    let lo = drag.r.min, hi = drag.r.max;
+    if (drag.r.outLo) lo = -v[1] - 0.3;
+    if (drag.r.outHi) hi = L.n + 0.3;
+    let q = drag.p0 + d;
+    // pushing into a gate that can't be used right now
+    const pushLo = q < drag.r.min - 0.25 && drag.r.min === 0 && !drag.r.outLo && (drag.gt.lo || v[0] < 0 && gateOnLine(drag.i, "lo"));
+    const pushHi = q > drag.r.max + 0.25 && drag.r.max + v[1] === L.n && !drag.r.outHi && (drag.gt.hi || v[0] < 0 && gateOnLine(drag.i, "hi"));
+    if ((pushLo || pushHi) && !drag.warned) { drag.warned = true; explainBlocked(drag.i); }
+    q = Math.max(lo, Math.min(hi, q));
+    drag.q = q;
+    const [x, y] = vehXY(drag.i, q); drag.el.style.transform = `translate(${x}px, ${y}px)`;
+  }
+  function gateOnLine(i, end) {
+    const v = L.v[i];
+    return L.g.some(g => { const side = g[0], idx = +g.slice(1);
+      return v[2] ? v[3] === idx && side === (end === "lo" ? "L" : "R") : v[4] === idx && side === (end === "lo" ? "T" : "B"); });
+  }
+  function explainBlocked(i) {
+    sfx.nope();
+    if (L.v[i][0] < 0) say("Gray cars are parked for the day. They can't leave!");
+    else say("The waiting spots are full! Send the car whose passengers are first in line.");
+  }
+  function endDrag(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { i, el, q, p0 } = drag, v = L.v[i];
+    el.classList.remove("drag"); el.onpointermove = el.onpointerup = el.onpointercancel = null;
+    drag = null;
+    const outLo = q < -0.5 && GG.range(L, st, i).outLo, outHi = q + v[1] > L.n + 0.5 && GG.range(L, st, i).outHi;
+    if (outLo || outHi) { driveOut(i, outLo ? "lo" : "hi"); return; }
+    const r = GG.range(L, st, i), to = Math.max(r.min, Math.min(r.max, Math.round(q)));
+    if (to !== p0) {
+      history.push({ pos: st.pos.slice(), k: st.k, moves });
+      st = GG.apply(L, st, { i, to }); moves++; updateGoal(); sfx.slide(); say("");
+    }
+    render();
+  }
+  function driveOut(i, end) {
+    busy = true;
+    history.push({ pos: st.pos.slice(), k: st.k, moves });
+    const before = st, res = GG.leave(L, st, i);
+    st = res.st; moves++; updateGoal();
+    const el = document.querySelector(`.veh[data-i="${i}"]`), v = L.v[i];
+    const [x, y] = vehXY(i, end === "lo" ? -v[1] - 1.5 : L.n + 1.5);
+    el.classList.add("leaving"); el.style.transform = `translate(${x}px, ${y}px)`;
+    sfx.honk();
+    const boarded = res.departed.map(j => L.v[j][0]);
+    if (L.o && !res.departed.includes(i)) { sfx.park(); say("Not their turn yet, so it waits in a waiting spot."); }
+    else if (res.departed.length > 1) say("All aboard! And the next ride in line goes too! 🚌");
+    else say("All aboard! 🚌");
+    if (boarded.length) setTimeout(sfx.board, 250);
+    renderStop(boarded);
+    $("undoBtn").disabled = true;
+    setTimeout(() => {
+      busy = false; render();
+      if (GG.solved(L, st)) setTimeout(win, 250);
+    }, reduceMotion ? 50 : 520);
+  }
+
+  // ---------- winning ----------
+  const cheers = ["Amazing driving!", "Traffic master!", "Beep beep, brilliant!", "Super parker!", "Wow, great job!", "So smart!"];
+  function starsFor(m, p) { return m <= p ? 4 : m <= p + 1 ? 3 : m <= p + 5 ? 2 : 1; }
+  function win() {
+    sfx.win();
+    const stars = starsFor(moves, L.p);
+    maxLevel = Math.max(maxLevel, Math.min(level + 1, LEVELS.length)); store.set("maxLevel", maxLevel);
+    if ((bestStars[level] || 0) < stars) { bestStars[level] = stars; store.set("stars", bestStars); }
+    const box = $("winStars"); box.innerHTML = "";
+    for (let i = 0; i < 3; i++) {
+      const s = document.createElement("span"); s.textContent = "⭐"; if (i >= stars) s.className = "off";
+      s.style.animationDelay = (0.3 + i * 0.35) + "s"; box.appendChild(s);
+      if (i < stars) setTimeout(() => sfx.star(i), 300 + i * 350);
+    }
+    if (stars === 4) { const s = document.createElement("span"); s.textContent = "🌟"; s.className = "secret"; s.style.animationDelay = "1.5s"; box.appendChild(s); setTimeout(sfx.secret, 1500); }
+    let msg = cheers[level % cheers.length] + ` You used ${moves} moves.`;
+    if (stars === 4) msg = `✨ SECRET STAR! ✨ A perfect getaway in ${moves} moves!`;
+    else if (stars < 3) msg += ` Can you do it in ${L.p + 1}?`;
+    $("winMsg").textContent = msg;
+    $("nextBtn").style.display = level < LEVELS.length ? "" : "none";
+    $("win").classList.add("show");
+    for (let i = 0; i < 60; i++) {
+      const c = document.createElement("div"); c.className = "confetti";
+      c.style.left = Math.random() * 100 + "vw"; c.style.background = COLORS[i % 6][0];
+      c.style.animationDuration = 1.6 + Math.random() * 1.6 + "s"; c.style.animationDelay = Math.random() * 0.5 + "s";
+      document.body.appendChild(c); setTimeout(() => c.remove(), 4000);
+    }
+  }
+
+  // ---------- tips when something new shows up ----------
+  const TIPS = [
+    { at: 1, title: "Get out of the garage! 🚗", text: "Drag cars and trucks to slide them. They only move the way they point. Slide the colored car out through the gate with the green arrow, so its passengers can ride!" },
+    { at: 9, title: "Two rides! 🚙🚕", text: "Now two colored cars need to get out. Every passenger at the bus stop needs their ride." },
+    { at: 21, title: "More gates! 🚧", text: "This garage has two gates. Each colored car can only leave through a gate on its own row or column." },
+    { at: 36, title: "Wait in line! 🚏", text: "Now passengers wait in line. The ride for the FIRST group should leave first. If a car leaves too early, it waits in a waiting spot. When the spots are full, nobody else can leave until the right car comes!" },
+    { at: 56, title: "Bigger jams! 🚦", text: "Some garages have three gates now, and sometimes only one waiting spot. Plan ahead!" }
+  ];
+  function showTip() {
+    const t = TIPS.find(t => t.at === level);
+    if (!t || tipsSeen[t.at]) return;
+    $("tipTitle").textContent = t.title; $("tipText").textContent = t.text; $("tip").classList.add("show");
+    tipsSeen[t.at] = 1; store.set("tips", tipsSeen);
+  }
+  $("tipOk").onclick = () => $("tip").classList.remove("show");
+
+  // ---------- buttons ----------
+  $("undoBtn").onclick = () => {
+    if (busy || !history.length) return;
+    const h = history.pop(); st = { pos: h.pos, k: h.k }; moves = h.moves; updateGoal(); say(""); render();
+  };
+  $("restartBtn").onclick = () => { if (!busy) startLevel(level); };
+  $("nextBtn").onclick = () => { $("win").classList.remove("show"); startLevel(Math.min(level + 1, LEVELS.length)); };
+  $("replayBtn").onclick = () => { $("win").classList.remove("show"); startLevel(level); };
+  $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+  $("soundBtn").onclick = () => { soundOn = !soundOn; store.set("sound", soundOn); $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
+  $("levelsBtn").onclick = () => {
+    const g = $("levelGrid"); g.innerHTML = "";
+    for (let n = 1; n <= maxLevel; n++) {
+      const b = document.createElement("button"); b.className = "btn";
+      const st4 = bestStars[n] || 0, shown = Math.min(st4, 3);
+      b.innerHTML = `<span>${n}</span><span class="mini">${"★".repeat(shown)}${"☆".repeat(n < maxLevel || st4 ? 3 - shown : 0)}${st4 === 4 ? "🌟" : ""}</span>`;
+      if (n === level) b.style.background = "rgba(255,207,74,0.3)";
+      b.onclick = () => { $("levels").classList.remove("show"); startLevel(n); };
+      g.appendChild(b);
+    }
+    $("levels").classList.add("show");
+  };
+  $("closeLevels").onclick = () => $("levels").classList.remove("show");
+
+  const onResize = () => { if (!drag && L) { layout(); render(); } };
+  window.addEventListener("resize", onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+
+  // read-only peek for automated tests
+  window.__gg = { get level() { return L; }, get state() { return st; }, get moves() { return moves; } };
+
+  startLevel(level);
+
+  // Offline support
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
