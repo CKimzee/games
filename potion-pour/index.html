@@ -80,6 +80,40 @@
     --vradius: 18px 18px 50% 50%;
     background: linear-gradient(180deg, #8fd3f4 0%, #b8e6c1 45%, #5fb468 46%, #2f7d4a 100%);
   }
+  /* Holiday themes (always available, picked from their own section of the theme menu) */
+  body[data-theme="workshop"] {
+    --glass: rgba(255,255,255,0.18); --edge: rgba(255,255,255,0.85); --rimH: 14px;
+    --rim: repeating-linear-gradient(45deg, #e8263b 0 8px, #ffffff 8px 16px); /* candy-cane stripes */
+    background: radial-gradient(circle at 50% 15%, #2e7d4f, #0f3b2a 70%, #082419);
+  }
+  body[data-theme="snow"] {
+    --glass: rgba(220,240,255,0.16); --edge: #dff3ff; --rim: #ffffff; --rimH: 12px;
+    --glow: 0 0 10px rgba(200,235,255,0.35);
+    background: linear-gradient(180deg, #0b1a3d, #1d3a6e 70%, #3b5f95);
+  }
+  body[data-theme="ginger"] {
+    --glass: rgba(255,255,255,0.25); --edge: #fff6ea; --rim: #ffffff; --rimH: 14px;
+    --vradius: 22px; --vwmul: 1.1;
+    background:
+      radial-gradient(circle, rgba(255,255,255,0.55) 3px, transparent 4px) 0 0 / 48px 48px,
+      radial-gradient(circle, #e8263b 3px, transparent 4px) 24px 24px / 48px 48px,
+      linear-gradient(180deg, #a8643a, #6b3a1f);
+  }
+  .flake { position: absolute; top: -24px; color: #fff; animation: fall linear infinite; text-shadow: 0 0 4px rgba(255,255,255,0.6); }
+  @keyframes fall { to { transform: translate(var(--drift, 20px), 110vh) rotate(200deg); } }
+  .bulb {
+    position: absolute; width: 10px; height: 15px; border-radius: 50% 50% 45% 45%;
+    animation: twinkle 1.6s ease-in-out infinite alternate;
+  }
+  .bulb::before { content: ""; position: absolute; top: -4px; left: 2px; width: 6px; height: 5px; background: #3a3a3a; border-radius: 2px; }
+  @keyframes twinkle { from { opacity: 0.45; filter: none; } to { opacity: 1; filter: drop-shadow(0 0 6px currentColor); } }
+  .wire { position: absolute; left: 0; right: 0; height: 2px; background: rgba(20,20,20,0.6); }
+  .drift { position: absolute; bottom: -26px; height: 40px; border-radius: 50%; background: #dbe8f7; opacity: 0.9; }
+  .confetti.flakebit { background: none; width: auto; height: auto; color: #fff; font-size: 20px; border-radius: 0; }
+  @media (max-width: 760px) { .treat { display: none; } } /* keep the gifts and treats clear of the buttons on narrow screens */
+  #themes { justify-content: flex-start; } /* the wrapper centers itself, and the menu can still scroll on small screens */
+  .theme-wrap { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
+  .theme-wrap h3 { margin: 6px 0 -4px; font-size: 22px; }
   #decor { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
   .bubble {
     position: absolute; bottom: -30px; border-radius: 50%;
@@ -203,7 +237,7 @@
   #levelGrid { display: grid; grid-template-columns: repeat(auto-fill, 76px); gap: 12px; width: 100%; max-width: 660px; justify-content: center; }
   #levelGrid button { height: 82px; min-width: 0; padding: 4px; font-size: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
   #levelGrid .mini { font-size: 16px; white-space: nowrap; letter-spacing: 1px; color: #ffcf4a; }
-  #themeGrid { display: grid; grid-template-columns: repeat(auto-fill, 170px); gap: 14px; width: 100%; max-width: 720px; justify-content: center; }
+  .themeGrid { display: grid; grid-template-columns: repeat(auto-fill, 170px); gap: 14px; width: 100%; max-width: 720px; justify-content: center; }
   .theme-card {
     height: 150px; border-radius: 20px; border: 3px solid rgba(255,255,255,0.3);
     color: #fff; font: inherit; font-size: 20px; cursor: pointer;
@@ -225,6 +259,9 @@
     footer { gap: 8px; padding: 0 8px 10px; flex-wrap: nowrap; }
     .btn { font-size: 16px; padding: 10px 12px; min-width: 0; border-radius: 14px; }
     #board { gap: 22px 10px; }
+    .themeGrid { grid-template-columns: repeat(auto-fill, 140px); gap: 10px; }
+    .theme-card { height: 116px; font-size: 17px; }
+    .theme-card .ic { font-size: 36px; }
   }
 </style>
 </head>
@@ -265,9 +302,13 @@
 </div>
 
 <div class="overlay" id="themes">
-  <h2 style="margin:0">Pick a theme</h2>
-  <div id="themeGrid"></div>
-  <button class="btn" id="closeThemes">Close</button>
+  <div class="theme-wrap">
+    <h2 style="margin:0">Pick a theme</h2>
+    <div id="themeGrid" class="themeGrid"></div>
+    <h3>🎄 Holiday themes</h3>
+    <div id="holidayGrid" class="themeGrid"></div>
+    <button class="btn" id="closeThemes">Close</button>
+  </div>
 </div>
 
 <script>
@@ -286,7 +327,11 @@
     { id: "candy", base: "#a463e0",  name: "Candy Jars",     icon: "🍬", after: 4,  title: "🍬 Potion Pour", swatch: "linear-gradient(180deg,#ff9ec7,#a463e0)" },
     { id: "ocean", base: "#041a33",  name: "Ocean Bottles",  icon: "🐚", after: 10, title: "🐚 Potion Pour", swatch: "linear-gradient(180deg,#0f6aa8,#062c55)" },
     { id: "space", base: "#050816",  name: "Space Station",  icon: "🚀", after: 20, title: "🚀 Potion Pour", swatch: "radial-gradient(circle at 70% 80%,#3b1d6e,#050816 60%)" },
-    { id: "garden", base: "#2f7d4a", name: "Flower Garden",  icon: "🌻", after: 35, title: "🌻 Potion Pour", swatch: "linear-gradient(180deg,#8fd3f4,#b8e6c1 50%,#5fb468 51%,#2f7d4a)" }
+    { id: "garden", base: "#2f7d4a", name: "Flower Garden",  icon: "🌻", after: 35, title: "🌻 Potion Pour", swatch: "linear-gradient(180deg,#8fd3f4,#b8e6c1 50%,#5fb468 51%,#2f7d4a)" },
+    // Holiday themes: always available, shown in their own section
+    { id: "workshop", base: "#082419", name: "Santa's Workshop", icon: "🎅", holiday: true, title: "🎅 Potion Pour", swatch: "radial-gradient(circle at 50% 20%,#2e7d4f,#0f3b2a 70%)" },
+    { id: "snow", base: "#0b1a3d",     name: "Snowy Night",      icon: "❄️", holiday: true, title: "❄️ Potion Pour", swatch: "linear-gradient(180deg,#0b1a3d,#3b5f95 80%,#dbe8f7 81%)" },
+    { id: "ginger", base: "#6b3a1f",   name: "Gingerbread House", icon: "🍪", holiday: true, title: "🍪 Potion Pour", swatch: "linear-gradient(180deg,#a8643a,#6b3a1f)" }
   ];
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -465,7 +510,7 @@
   const board = $("board");
   const vialEl = i => board.querySelector(`.vial[data-i="${i}"]`);
 
-  function themeUnlocked(t) { return maxLevel > t.after; }
+  function themeUnlocked(t) { return t.holiday || maxLevel > t.after; }
 
   function applyTheme(id) {
     const t = THEMES.find(x => x.id === id && themeUnlocked(x)) || THEMES[0];
@@ -494,7 +539,38 @@
         decor.appendChild(f);
       }
     }
+    if (t.holiday) holidayDecor(t.id, decor);
     if (state) render();
+  }
+
+  // Falling snow, twinkly lights and treats for the holiday themes.
+  function holidayDecor(id, decor) {
+    const add = (cls, css, text) => { const d = document.createElement("div"); d.className = cls; Object.assign(d.style, css); if (text) d.textContent = text; decor.appendChild(d); return d; };
+    const flakes = id === "snow" ? 34 : 18;
+    for (let i = 0; i < flakes; i++) {
+      const size = 9 + Math.random() * 14;
+      const f = add("flake", { left: Math.random() * 100 + "vw", fontSize: size + "px", opacity: 0.5 + Math.random() * 0.45 }, Math.random() < 0.5 ? "❄" : "•");
+      if (reduceMotion) { f.style.animation = "none"; f.style.top = Math.random() * 95 + "vh"; continue; }
+      f.style.setProperty("--drift", (Math.random() * 60 - 30) + "px");
+      f.style.animationDuration = 9 + Math.random() * 9 + "s";
+      f.style.animationDelay = -Math.random() * 18 + "s";
+    }
+    const spots = [1, 5, 9, 13, 17, 21, 75, 79, 83, 87, 91, 95];
+    if (id === "workshop") {
+      const top = "calc(env(safe-area-inset-top) + 2px)";
+      add("wire", { top: `calc(env(safe-area-inset-top) + 4px)` });
+      const colors = ["#ff4d4d", "#3ccf6e", "#ffd23f", "#3d8bff"];
+      for (let i = 0; i < 26; i++) {
+        const b = add("bulb", { left: (i * 4 + 1) + "vw", top, background: colors[i % 4], color: colors[i % 4] });
+        b.style.animationDelay = (i % 2 ? 0.8 : 0) + (i % 3) * 0.25 + "s";
+        if (reduceMotion) b.style.animation = "none";
+      }
+      spots.forEach((x, i) => add("flower treat", { left: x + "vw" }, ["🎁", "🎄", "🎁", "⛄"][i % 4]));
+    } else if (id === "snow") {
+      [[-10, 40], [22, 36], [52, 44], [80, 38]].forEach(([x, w]) => add("drift", { left: x + "vw", width: w + "vw" }));
+    } else if (id === "ginger") {
+      spots.forEach((x, i) => add("flower treat", { left: x + "vw" }, ["🍭", "🍬", "🍪", "🧁"][i % 4]));
+    }
   }
 
   function updateGoal() {
@@ -688,6 +764,7 @@
       c.className = "confetti";
       c.style.left = Math.random() * 100 + "vw";
       c.style.background = COLORS[i % 8][0];
+      if ((THEMES.find(t => t.id === theme) || {}).holiday && i % 2) { c.classList.add("flakebit"); c.textContent = "❄"; }
       c.style.animationDuration = 1.6 + Math.random() * 1.6 + "s";
       c.style.animationDelay = Math.random() * 0.5 + "s";
       document.body.appendChild(c);
@@ -729,8 +806,9 @@
   $("closeLevels").onclick = () => $("levels").classList.remove("show");
 
   $("themesBtn").onclick = () => {
-    const g = $("themeGrid"); g.innerHTML = "";
+    $("themeGrid").innerHTML = ""; $("holidayGrid").innerHTML = "";
     THEMES.forEach(t => {
+      const g = $(t.holiday ? "holidayGrid" : "themeGrid");
       const open = themeUnlocked(t);
       const b = document.createElement("button");
       b.className = "theme-card" + (t.id === theme ? " current" : "") + (open ? "" : " locked");
