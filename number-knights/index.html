@@ -142,7 +142,7 @@
   .cell.off { visibility: hidden; }
   .cell.tappable:empty { box-shadow: inset 0 0 0 3px #3ccf6e; animation: pulse 1.2s infinite; }
   /* number line */
-  .nline { position: relative; width: 100%; max-width: 760px; height: 130px; margin: 10px 0; }
+  .nline { position: relative; width: calc(100% - 44px); max-width: 740px; height: 130px; margin: 10px 22px; }
   .nl-axis { position: absolute; left: 0; right: 0; top: 80px; height: 4px; background: #fff; border-radius: 2px; }
   .nl-tick { position: absolute; top: 72px; width: 3px; height: 20px; background: #fff; transform: translateX(-50%); }
   .nl-tick span { position: absolute; top: 24px; left: 50%; transform: translateX(-50%); font-size: clamp(12px, 2.4vw, 18px); font-weight: 700; white-space: nowrap; }
@@ -760,10 +760,12 @@
         $("hintText").textContent = ""; sfx.right();
       }
     };
-    // "One way first, then both": the first 3 hints for a skill use the main way; after that, either way.
+    // "One way first, then more": the main way comes first; each extra way joins in once she's
+    // opened enough hints for this skill (its "after" number), then they take turns at random.
     hero.hintUses = hero.hintUses || {};
     const uses = hero.hintUses[q.skill] = (hero.hintUses[q.skill] || 0) + 1; saveSlots();
-    const hint = q.hint && q.hint.alt && uses > 3 && Math.random() < 0.5 ? q.hint.alt : q.hint;
+    const ways = q.hint ? [q.hint, ...(q.hint.alts || []).filter(a => uses > a.after)] : [];
+    const hint = ways.length ? ways[Math.floor(Math.random() * ways.length)] : q.hint;
     HINTS.render($("hintStage"), hint, ui);
     $("hintBox").classList.add("show");
     $("hintBox").scrollTop = 0;

@@ -493,9 +493,27 @@ const HINTS = (() => {
     ui.buttons([{ label: `Make a group of ${size} ➜`, onClick: group }]);
   }
 
-  const TYPES = { makeGroups, frameCount, frameAdd, makeTen, frameSub, frameFill, numberLine, skipCount, roundLine, blocksAdd, blocksSub, placeValue, plusTen, compareBlocks, compareRows, pairUp, array, groupsTens, share };
+  // Division, way 3: repeated subtraction. Start at p and jump back by `size` until reaching 0; count the jumps.
+  function repeatSub(stage, { p, size }, ui) {
+    const total = p / size;
+    let at = p, jumps = 0; const made = [];
+    stage.classList.add("fixed-stage");
+    const draw = () => drawLine(stage, { min: 0, max: p, step: size, labels: () => true, marks: { [p]: "start" }, hops: made, marker: at });
+    const hop = () => {
+      if (at === 0) return;
+      made.push([at, at - size]); const from = at; at -= size; jumps++; ui.tap(); draw();
+      const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+      if (at === 0) { ui.buttons([]); ui.done(`We took away ${size} ${total === 1 ? "once" : total === 2 ? "twice" : (WORDS[total] || total) + " times"} to get to 0. ${p} ÷ ${size} = ${total}`); }
+      else ui.say(`${from} − ${size} = ${at}. That's ${jumps} jump${jumps === 1 ? "" : "s"} so far. Keep going to 0!`);
+    };
+    ui.say(`How many times can we take ${size} away from ${p}? Start at ${p} and jump back by ${size}s until you reach 0!`);
+    ui.buttons([{ label: `🐸 Jump back −${size}`, onClick: hop }]);
+    draw();
+  }
 
-  const TITLES = { share: "Sharing", makeGroups: "Making groups" };
+  const TYPES = { repeatSub, makeGroups, frameCount, frameAdd, makeTen, frameSub, frameFill, numberLine, skipCount, roundLine, blocksAdd, blocksSub, placeValue, plusTen, compareBlocks, compareRows, pairUp, array, groupsTens, share };
+
+  const TITLES = { share: "Sharing", makeGroups: "Making groups", repeatSub: "Taking away again and again" };
   function render(stage, hint, ui) {
     stage.innerHTML = ""; stage.className = "hint-stage"; ui.buttons([]);
     if (ui.title) ui.title(TITLES[hint && hint.type] || "");

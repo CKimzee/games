@@ -122,7 +122,7 @@ const MATH = (() => {
         const g = R(2, 6), each = R(2, 6), p = g * each;
         // two ways to see division: sharing into g groups, or making groups of g
         return { text: `${p} ÷ ${g} = ?`, say: `${p} divided by ${g}`, answer: each, mode: "pad",
-          hint: { type: "share", p, g, alt: { type: "makeGroups", p, size: g } } };
+          hint: { type: "share", p, g, alts: [{ type: "makeGroups", p, size: g, after: 3 }, { type: "repeatSub", p, size: g, after: 6 }] } };
       } },
     { grade: "3", code: "3.NR.1", name: "Rounding", gen() {
         const to = Math.random() < 0.6 ? 10 : 100;
