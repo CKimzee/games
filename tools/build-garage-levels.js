@@ -10,11 +10,11 @@ function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; l
 // The game in stages. Each stage makes a pool of extra puzzles (each pushed as hard as the builder can),
 // then they are sorted easiest to hardest and spread across that stage's levels.
 const TIERS = [
-  { first: 1,   last: 5,   pool: 8,   ms: 800,  spread: true, feat: i => ({ gates: 1, colors: 1, order: 0, spots: 0, target: 3 + Math.round(i * 5 / 7) }) },
-  { first: 6,   last: 12,  pool: 11,  ms: 1000, spread: true, feat: i => ({ gates: 1, colors: 2, order: 0, spots: 0, target: 7 + Math.round(i * 6 / 10) }) },
-  { first: 13,  last: 22,  pool: 15,  ms: 1800, spread: true, feat: i => ({ gates: 2, colors: i % 2 ? 3 : 2, order: 0, spots: 0, target: 9 + Math.round(i * 7 / 14) }) },
-  { first: 23,  last: 40,  pool: 28,  ms: 2800, spread: true, feat: i => ({ gates: 2, colors: 3, order: 1, spots: 2, target: 9 + Math.round(i * 7 / 27) }) },
-  { first: 41,  last: 100, merge: 5, pool: 142, ms: 4500, feat: i => ({ gates: i % 3 ? 2 : 3, colors: i % 2 ? 4 : 3, order: 1, spots: i % 4 === 0 ? 1 : 2, target: 18 }) },
+  { first: 1,   last: 6,   pool: 8,   ms: 800,  spread: true, feat: i => ({ gates: 1, colors: 1, order: 0, spots: 0, target: 3 + Math.round(i * 5 / 7) }) },
+  { first: 7,   last: 16,  pool: 11,  ms: 1000, spread: true, feat: i => ({ gates: 1, colors: 2, order: 0, spots: 0, target: 7 + Math.round(i * 6 / 10) }) },
+  { first: 17,  last: 28,  pool: 15,  ms: 1800, spread: true, feat: i => ({ gates: 2, colors: i % 2 ? 3 : 2, order: 0, spots: 0, target: 9 + Math.round(i * 7 / 14) }) },
+  { first: 29,  last: 47,  pool: 28,  ms: 2800, spread: true, feat: i => ({ gates: 2, colors: 3, order: 1, spots: 2, target: 9 + Math.round(i * 7 / 27) }) },
+  { first: 48,  last: 100, merge: 5, pool: 142, ms: 4500, feat: i => ({ gates: i % 3 ? 2 : 3, colors: i % 2 ? 4 : 3, order: 1, spots: i % 4 === 0 ? 1 : 2, target: 18 }) },
   { first: 101, last: 200, pool: 235, ms: 4500, feat: i => ({ gates: i % 4 === 0 ? 2 : 3, colors: i % 3 === 0 ? 5 : 4, order: 1, spots: i % 3 === 1 ? 1 : 2, target: 22 }) }
 ];
 
@@ -108,6 +108,7 @@ function build(sp, seed, budget) {
 }
 
 // node tools/build-garage-levels.js pool <tier 0-5> <from> <to> <out.json>   makes pool puzzles [from, to) of a stage
+// (Dec 2026: early stages combine the original gentle pool files with the harder ones, spread easiest to hardest.)
 // node tools/build-garage-levels.js combine <pool files...>                 sorts each stage and writes garage-getaway/levels.js
 const [mode, ...args] = process.argv.slice(2);
 if (mode === "pool") {
@@ -119,7 +120,8 @@ if (mode === "pool") {
   }
   fs.writeFileSync(args[3], JSON.stringify(out));
 } else if (mode === "combine") {
-  const all = args.flatMap(f => JSON.parse(fs.readFileSync(f)));
+  const seenL = new Set();
+  const all = args.flatMap(f => JSON.parse(fs.readFileSync(f))).filter(l => { const k = JSON.stringify([l.g, l.v, l.q]); if (seenL.has(k)) return false; seenL.add(k); return true; }); // no repeats
   const levels = [];
   TIERS.forEach((T, t) => {
     if (TIERS.some(o => o.merge === t)) return; // merged into an earlier stage
