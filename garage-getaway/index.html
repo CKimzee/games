@@ -211,6 +211,21 @@
 
   // ---------- sound ----------
   let soundOn = store.get("sound", true), audio = null;
+
+  // iPad sound: iOS puts a page's sound "on hold" after the iPad sleeps, you switch apps, or another app plays sound.
+  // Wake it on every tap (iOS only allows that during a tap), so sound always works from the first touch.
+  function wakeAudio() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state !== "running") {
+        audio.resume().catch(() => {});
+        const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); // a silent blip, which older iPads need
+        s.buffer = b; s.connect(audio.destination); s.start(0);
+      }
+    } catch {}
+  }
+  ["pointerdown", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && audio) audio.resume().catch(() => {}); });
   function beep(freq, dur = 0.12, type = "sine", vol = 0.12, delay = 0) {
     if (!soundOn) return;
     try {

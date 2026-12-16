@@ -404,7 +404,7 @@ const MUSIC = (() => {
   }
   document.addEventListener("visibilitychange", () => {
     if (!ctx) return;
-    try { document.hidden ? ctx.suspend() : ctx.resume(); } catch {}
+    try { document.hidden ? ctx.suspend() : ctx.resume().catch(() => {}); } catch {} // if iOS refuses here, the next tap wakes it (index.html)
   });
 
   // ---------- offline render (used to make preview clips; same code as live playback) ----------
