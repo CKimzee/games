@@ -65,3 +65,13 @@ const WORLDS = [
     ],
     boss: { sprite: "badguy", name: "THE BAD GUY", blurb: "He is VERY powerful.", final: true } }
 ];
+
+// Holiday visitors: when Holiday mode is on, one of these sometimes shows up in place of a regular monster, in any world.
+const HOLIDAY = { name: "Holiday Visitors", tune: "holiday", monsters: [
+  { sprite: "snowman", name: "Frosty Flurry", blurb: "Brrr! Cool, calm, and a little bit flaky." },
+  { sprite: "gingerbread", name: "Ginger Snap", blurb: "Smells delicious. Do NOT try to eat him." },
+  { sprite: "penguin", name: "Waddles", blurb: "Slides everywhere on his tummy. Wheeee!" },
+  { sprite: "present", name: "Surprise Present", blurb: "Ooh, a present! …Wait, why does it have TEETH?" },
+  { sprite: "elf", name: "Tinsel the Elf", blurb: "Wraps up everything. EVERYTHING. Even the cat." },
+  { sprite: "slime", name: "Jingle Slime", pal: { a: "#e8394d", b: "#a82030" }, blurb: "Jingle jingle, jiggle jiggle!" }
+] };

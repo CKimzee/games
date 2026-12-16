@@ -94,6 +94,12 @@ const MUSIC = (() => {
         tone(ctx, "sine", f * m, t, lp, g => { g.setValueAtTime(0, t); g.linearRampToValueAtTime(vol * a, t + 0.4); g.linearRampToValueAtTime(vol * a * 0.75, t + dur);
           g.linearRampToValueAtTime(0, t + dur + 0.7); }, det, dur + 0.8));
     },
+    // sleigh bells: a quick shimmer of tiny high bells (higher written notes ring louder, for the beat)
+    sleighBells(ctx, f, t, dur, out, vol) {
+      const v = vol * (f > 400 ? 1 : 0.45);
+      [2637, 3322, 3951, 4699].forEach((hz, i) => tone(ctx, "sine", hz, t + i * 0.006, out, g => {
+        g.setValueAtTime(0, t); g.linearRampToValueAtTime(v * (1 - i * 0.15), t + 0.004 + i * 0.006); g.exponentialRampToValueAtTime(0.0001, t + 0.13); }, i * 6, 0.16));
+    },
     // soft round bass
     softBass(ctx, f, t, dur, out, vol) {
       const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 500; lp.connect(out);
@@ -239,6 +245,37 @@ const MUSIC = (() => {
       { inst: "softBass", vol: 0.17, oct: 0, notes: line([
         ["D3", "tiptoe"], ["D3", "tiptoe"], ["F2", "tiptoe"], ["A2", "hold"], ["D3", "walk"], ["A#2", "walk"], ["F2", "walk"], ["A2", "half"],
         ["D3", "hold"], ["G2", "hold"], ["C3", "half"], ["A2", "hold"], ["A#2", "tiptoe"], ["F2", "tiptoe"], ["A2", "walk"], ["D3", "hold"]]) }
+    ] },
+
+    // Holiday mode: jingly and cheerful, G major, music box with sleigh bells (title screen and holiday visitors)
+    holiday: { bpm: 132, reverb: 0.3, level: 0.33, tracks: [
+      { inst: "musicBox", vol: 0.13, oct: 0, notes: [
+        ["D5", .5], ["G5", .5], ["B5", 1], ["A5", .5], ["G5", .5], ["E5", 1],
+        ["E5", .5], ["G5", .5], ["C6", 1], ["B5", 2],
+        ["A5", .5], ["F#5", .5], ["D5", 1], ["F#5", .5], ["A5", .5], ["C6", 1],
+        ["B5", 1], ["G5", 1], ["D5", 2],
+        ["D5", .5], ["G5", .5], ["B5", 1], ["A5", .5], ["G5", .5], ["E5", 1],
+        ["E5", .5], ["G5", .5], ["C6", 1], ["E6", 2],
+        ["D6", 1], ["C6", .5], ["B5", .5], ["A5", 1], ["F#5", 1],
+        ["G5", 4],
+        // verse B
+        ["B5", 1], ["G5", .5], ["B5", .5], ["E6", 2],
+        ["C6", 1], ["B5", .5], ["A5", .5], ["G5", 2],
+        ["A5", 1], ["C6", .5], ["A5", .5], ["E5", 1], ["A5", 1],
+        ["F#5", 1], ["A5", 1], ["D6", 2],
+        ["B5", .5], ["A5", .5], ["G5", 1], ["D5", 1], ["G5", 1],
+        ["E5", .5], ["F#5", .5], ["G5", 1], ["C6", 2],
+        ["A5", 1], ["B5", .5], ["C6", .5], ["D6", 1], ["F#5", 1],
+        ["G5", 4] ] },
+      { inst: "flute", vol: 0.06, oct: 0, notes: [
+        ["B4", 2], ["D5", 2], ["C5", 2], ["E5", 2], ["A4", 2], ["D5", 2], ["B4", 2], ["G4", 2],
+        ["B4", 2], ["D5", 2], ["C5", 2], ["G5", 2], ["A4", 2], ["F#4", 2], ["G4", 4],
+        ["B4", 2], ["G4", 2], ["E5", 2], ["C5", 2], ["C5", 2], ["E5", 2], ["D5", 2], ["F#5", 2],
+        ["B4", 2], ["D5", 2], ["C5", 2], ["E5", 2], ["D5", 2], ["C5", 2], ["B4", 4] ] },
+      { inst: "softBass", vol: 0.16, oct: 0, notes: line([
+        ["G2", "sync"], ["C3", "sync"], ["D3", "walk"], ["G2", "half"], ["G2", "sync"], ["C3", "sync"], ["D3", "walk"], ["G2", "hold"],
+        ["E2", "half"], ["C3", "half"], ["A2", "walk"], ["D3", "walk"], ["G2", "sync"], ["C3", "sync"], ["D3", "walk"], ["G2", "hold"]]) },
+      { inst: "sleighBells", vol: 0.035, oct: 0, notes: Array(64).fill(0).flatMap(() => [["C5", .5], ["C4", .5]]) }
     ] },
 
     // World bosses: faster and driving, E minor, warm brass

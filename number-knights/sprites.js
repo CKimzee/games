@@ -694,5 +694,125 @@ const SPRITES = {
       "....kaak.kak....",
       "....kkkk.kkkk..."
     ]
+  },
+  snowman: {
+    pal: { a: "#f4f8ff", b: "#b8c8e0", c: "#ff9a2e", d: "#2a2a3a", r: "#e23b3b" },
+    rows: [
+      "................",
+      ".....kkkkkk.....",
+      ".....kddddk.....",
+      "....kkkkkkkk....",
+      ".....kaaaak.....",
+      "....kaeaaeak....",
+      "....kaaacccc....",
+      "....kaakkaak....",
+      "...krrrrrrrrk...",
+      "...kaaaaaarrk...",
+      "..kaaaakaaaabk..",
+      "..kaaaaaaaaabk..",
+      "..kaaaakaaaabk..",
+      "..kbaaaaaaabbk..",
+      "...kbbbbbbbbk...",
+      "....kkkkkkkk...."
+    ]
+  },
+  gingerbread: {
+    pal: { a: "#c07a3e", b: "#8a5226", r: "#e23b3b" },
+    rows: [
+      "................",
+      "......kkkk......",
+      ".....kaaaak.....",
+      "....kaeaaeak....",
+      "....kaaaaaak....",
+      "....kawwwwak....",
+      ".....kaaaak.....",
+      "..kkkkaaaakkkk..",
+      ".kaaaaaraaaaaak.",
+      ".kwaaaaaaaaaawk.",
+      "..kkkkaraakkkk..",
+      ".....kaaaak.....",
+      "....kaaaaaak....",
+      "...kaaakkaaak...",
+      "...kwwk..kwwk...",
+      "...kkk....kkk..."
+    ]
+  },
+  penguin: {
+    pal: { a: "#2a2f45", b: "#f4f8ff", c: "#ff9a2e", r: "#e23b3b" },
+    rows: [
+      "................",
+      "......kkkk......",
+      ".....kaaaak.....",
+      "....kaaaaaak....",
+      "....kbebbebk....",
+      "....kbbccbbk....",
+      "...krrrrrrrrk...",
+      "..kaaabbbbaaak..",
+      "..kaabbbbbbaak..",
+      ".kaaabbbbbbaaak.",
+      ".kaaabbbbbbaaak.",
+      "..kaabbbbbbaak..",
+      "..kaabbbbbbaak..",
+      "...kaabbbbaak...",
+      "...kcck..kcck...",
+      "...kkkk..kkkk..."
+    ]
+  },
+  present: {
+    pal: { a: "#e23b3b", b: "#a82030", y: "#ffd23f", m: "#3a0f18" },
+    rows: [
+      "................",
+      ".....yy..yy.....",
+      "......yyyy......",
+      "..kkkkkyykkkkk..",
+      "..kaaaayyaaaak..",
+      "..kaeaayyaaeak..",
+      "..kkkkkkkkkkkk..",
+      "..kwkwkwkwkwkk..",
+      "..kmmmmmmmmmmk..",
+      "..kkwkwkwkwkwk..",
+      "..kaaaayyaaaak..",
+      "..kaaaayyaaaak..",
+      "..kbaaayyaaabk..",
+      "..kbbbbyybbbbk..",
+      "..kkkkkkkkkkkk..",
+      "................"
+    ]
+  },
+  elf: {
+    pal: { g: "#2fa84f", r: "#e23b3b", y: "#ffd23f", s: "#ffd2a6" },
+    rows: [
+      ".......kyk......",
+      "......kggk......",
+      "......kgggk.....",
+      ".....kggggk.....",
+      "....krwrwrwk....",
+      "....kssssssk....",
+      "..ksksessesksk..",
+      "....kssrrssk....",
+      ".....kssssk.....",
+      "...kggggggggk...",
+      "..ksggggggggsk..",
+      "...krrryyrrrk...",
+      "...kggggggggk...",
+      "....kgk..kgk....",
+      "...krrk..krrk...",
+      "...kkk...kkk...."
+    ]
   }
 };
+
+// Holiday looks for the heroes (used when Holiday mode is on): letters here are drawn over the hero.
+const HOLIDAY_LOOKS = {
+  knight: ["......kRRRRRWW..", ".....kRRRRRkWW..", "...WWWWWWWW....."],   // Santa hat
+  wizard: [".......WW.......", ".......G........", "......GG........", ".....G.G........", "....GGGGG.......", "..WWWWWWWWWW...."],   // elf-green wizard hat
+  ranger: ["..B.B......B.B..", "...BB......BB...", "", "", "", "", "........N......."],   // reindeer antlers and a red nose
+  ninja: ["", "", "", "....RWRWRWRWR...", "", "", "", "", "", ".....GGGGG......"]    // candy-cane headband and green belt
+};
+Object.entries(HOLIDAY_LOOKS).forEach(([id, over]) => {
+  const base = SPRITES[id];
+  SPRITES[id + "Holiday"] = {
+    pal: { ...base.pal, R: "#e23b3b", W: "#ffffff", G: "#2fa84f", B: "#a0663a", N: "#ff3040" },
+    rows: base.rows.map((row, y) => [...row].map((ch, x) => over[y] && over[y][x] && over[y][x] !== "." ? over[y][x] : ch).join(""))
+  };
+});
