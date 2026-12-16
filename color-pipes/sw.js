@@ -1,5 +1,5 @@
 // Keeps Color Pipes working offline. Bump VERSION whenever you upload new files.
-const VERSION = "color-pipes-v4";
+const VERSION = "color-pipes-v5";
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "puzzles.js", "levels.js"];
 
 self.addEventListener("install", e => {

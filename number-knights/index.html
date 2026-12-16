@@ -543,7 +543,8 @@
       }
     } catch {}
   }
-  ["pointerdown", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
+  // the finger LIFTING is what iPad counts as permission (a finger landing doesn't), so slides and drags wake it too
+  ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
   document.addEventListener("visibilitychange", () => { if (!document.hidden && audio) audio.resume().catch(() => {}); });
   function getAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); } catch {} return audio; }
   function beep(freq, dur = 0.12, type = "square", vol = 0.06, delay = 0) {
