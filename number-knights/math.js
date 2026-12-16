@@ -15,8 +15,22 @@ const MATH = (() => {
     pic: opts.pic ? { kind: "add", a, b, icon: pick(ICONS) } : null, hint: opts.hint });
   const sub = (a, b, opts = {}) => ({ text: `${a} − ${b} = ?`, say: `${a} take away ${b}`, answer: a - b, mode: opts.mode || "pad",
     pic: opts.pic ? { kind: "sub", a, b, icon: pick(ICONS) } : null, hint: opts.hint });
-  const blocksAdd = (a, b) => ({ type: "blocksAdd", a, b });
-  const blocksSub = (a, b) => ({ type: "blocksSub", a, b });
+  // Extra ways to see a problem. "after" = how many hints for this skill she opens before that way joins in.
+  const way = (after, h) => ({ ...h, after });
+  const hopsBy = (n, step) => Array(Math.abs(n)).fill(Math.sign(n) * step);
+  // open number line: hundreds, then tens (one jump per ten when there are only a few), then ones
+  function openHops(b, sign) {
+    const h = Math.floor(b / 100), t = Math.floor(b / 10) % 10, o = b % 10, out = [];
+    if (h) out.push(sign * h * 100);
+    if (t) { if (!h && t <= 4) for (let i = 0; i < t; i++) out.push(sign * 10); else out.push(sign * t * 10); }
+    if (o) out.push(sign * o);
+    return out;
+  }
+  const blocksAdd = (a, b) => ({ type: "blocksAdd", a, b, alts: [way(3, { type: "openLine", start: a, hops: openHops(b, 1) })] });
+  const blocksSub = (a, b) => ({ type: "blocksSub", a, b, alts: [way(3, { type: "openLine", start: a, hops: openHops(b, -1) })] });
+
+  const kAdd = (a, b) => ({ type: "frameAdd", a, b, alts: [way(3, { type: "numberLine", start: a, hops: hopsBy(b, 1), min: 0, max: 10, intro: `Start at ${a} and count on ${b} hop${b === 1 ? "" : "s"}!` })] });
+  const kSub = (a, b) => ({ type: "frameSub", a, b, alts: [way(3, { type: "numberLine", start: a, hops: hopsBy(-b, 1), min: 0, max: 10, intro: `Start at ${a} and hop back ${b}!` })] });
 
   const SKILLS = [
     // ---------------- Kindergarten ----------------
@@ -34,40 +48,48 @@ const MATH = (() => {
           answer: ans, mode: "choice", options: [a, b], show: `${ans} is ${more ? "more" : "less"}!`,
           pic: { kind: "two", a, b, icon: pick(ICONS) }, hint: { type: "compareRows", a, b, more } };
       } },
-    { grade: "K", code: "K.NR.5", name: "Adding to 5", gen() { const a = R(1, 4), b = R(1, 5 - a); return add(a, b, { mode: "choice", pic: true, hint: { type: "frameAdd", a, b } }); } },
-    { grade: "K", code: "K.NR.5", name: "Taking away to 5", gen() { const a = R(2, 5), b = R(1, a - 1); return sub(a, b, { mode: "choice", pic: true, hint: { type: "frameSub", a, b } }); } },
-    { grade: "K", code: "K.NR.5", name: "Adding to 10", gen() { const a = R(1, 9), b = R(1, 10 - a); return add(a, b, { mode: "choice", pic: true, hint: { type: "frameAdd", a, b } }); } },
-    { grade: "K", code: "K.NR.5", name: "Taking away to 10", gen() { const a = R(4, 10), b = R(1, a - 1); return sub(a, b, { mode: "choice", pic: true, hint: { type: "frameSub", a, b } }); } },
+    { grade: "K", code: "K.NR.5", name: "Adding to 5", gen() { const a = R(1, 4), b = R(1, 5 - a); return add(a, b, { mode: "choice", pic: true, hint: kAdd(a, b) }); } },
+    { grade: "K", code: "K.NR.5", name: "Taking away to 5", gen() { const a = R(2, 5), b = R(1, a - 1); return sub(a, b, { mode: "choice", pic: true, hint: kSub(a, b) }); } },
+    { grade: "K", code: "K.NR.5", name: "Adding to 10", gen() { const a = R(1, 9), b = R(1, 10 - a); return add(a, b, { mode: "choice", pic: true, hint: kAdd(a, b) }); } },
+    { grade: "K", code: "K.NR.5", name: "Taking away to 10", gen() { const a = R(4, 10), b = R(1, a - 1); return sub(a, b, { mode: "choice", pic: true, hint: kSub(a, b) }); } },
     { grade: "K", code: "K.NR.3", name: "Ten and some more", gen() { const b = R(1, 9); return add(10, b, { mode: "choice", hint: { type: "frameAdd", a: 10, b } }); } },
     { grade: "K", code: "K.NR.5", name: "Making ten", gen() {
         const a = R(1, 9);
-        return { text: `${a} + ? = 10`, say: `${a} plus what makes 10?`, answer: 10 - a, mode: "choice", show: `${a} + ${10 - a} = 10`, hint: { type: "frameFill", a, target: 10 } };
+        return { text: `${a} + ? = 10`, say: `${a} plus what makes 10?`, answer: 10 - a, mode: "choice", show: `${a} + ${10 - a} = 10`,
+          hint: { type: "frameFill", a, target: 10, alts: [way(3, { type: "numberLine", start: a, hops: hopsBy(10 - a, 1), min: 0, max: 10, intro: `Start at ${a}. How many hops to get to 10?`, outro: `It took ${10 - a} hop${10 - a === 1 ? "" : "s"}! ${a} + ${10 - a} = 10` })] } };
       } },
 
     // ---------------- 1st grade ----------------
     { grade: "1", code: "1.NR.2", name: "Adding to 20", gen() {
-        if (Math.random() < 0.75) { const a = R(3, 9), b = R(11 - a, 9); return add(a, b, { hint: { type: "makeTen", a, b } }); }
-        const a = R(10, 15), b = R(1, 20 - a); return add(a, b, { hint: { type: "frameAdd", a, b } });
+        if (Math.random() < 0.75) {
+          const a = R(3, 9), b = R(11 - a, 9), alts = [way(3, { type: "numberLine", start: a, hops: [10 - a, a + b - 10], min: 0, max: 20 })];
+          if (Math.abs(a - b) <= 1 && a !== b) alts.push(way(6, { type: "nearDoubles", a, b }));
+          return add(a, b, { hint: { type: "makeTen", a, b, alts } });
+        }
+        const a = R(10, 15), b = R(1, 20 - a); return add(a, b, { hint: { type: "frameAdd", a, b, alts: [way(3, { type: "numberLine", start: a, hops: [b], min: 0, max: 20 })] } });
       } },
     { grade: "1", code: "1.NR.2", name: "Taking away to 20", gen() {
         const a = R(11, 18), b = R(2, Math.min(9, a - 2)), toTen = a - 10;
         const hops = b > toTen ? [-toTen, -(b - toTen)] : [-b];
-        return sub(a, b, { hint: { type: "numberLine", start: a, hops, min: 0, max: 20 } });
+        return sub(a, b, { hint: { type: "numberLine", start: a, hops, min: 0, max: 20,
+          alts: [way(3, { type: "frameSub", a, b }), way(6, { type: "frameFill", a: b, target: a, thinkSub: true })] } });
       } },
     { grade: "1", code: "1.NR.2", name: "Missing numbers", gen() {
         const c = R(8, 20), a = R(2, c - 2), b = c - a;
-        return { text: `${a} + ? = ${c}`, say: `${a} plus what makes ${c}?`, answer: b, mode: "pad", show: `${a} + ${b} = ${c}`, hint: { type: "frameFill", a, target: c } };
+        const hops = a < 10 && c > 10 ? [10 - a, c - 10] : [b];
+        return { text: `${a} + ? = ${c}`, say: `${a} plus what makes ${c}?`, answer: b, mode: "pad", show: `${a} + ${b} = ${c}`,
+          hint: { type: "frameFill", a, target: c, alts: [way(3, { type: "numberLine", start: a, hops, min: 0, max: 20, intro: `How far is it from ${a} to ${c}? Hop and see!`, outro: `From ${a} to ${c} is ${b}. ${a} + ${b} = ${c}` })] } };
       } },
     { grade: "1", code: "1.NR.1", name: "Comparing numbers", gen() {
         const a = R(10, 99), b = Math.random() < 0.1 ? a : R(10, 99);
         const ans = a > b ? ">" : a < b ? "<" : "=";
         return { text: `${a} ? ${b}`, say: `Is ${a} greater than, less than, or equal to ${b}?`, answer: ans, mode: "choice",
-          options: ["<", "=", ">"], show: `${a} ${ans} ${b}`, hint: { type: "compareBlocks", a, b } };
+          options: ["<", "=", ">"], show: `${a} ${ans} ${b}`, hint: { type: "compareBlocks", a, b, alts: [way(3, { type: "compareLine", a, b })] } };
       } },
     { grade: "1", code: "1.NR.5", name: "10 more, 10 less", gen() {
         const more = Math.random() < 0.5, n = more ? R(10, 89) : R(20, 99), ans = more ? n + 10 : n - 10;
         return { text: `10 ${more ? "more" : "less"} than ${n} = ?`, say: `What is 10 ${more ? "more" : "less"} than ${n}?`, answer: ans, mode: "pad",
-          show: `10 ${more ? "more" : "less"} than ${n} is ${ans}`, hint: { type: "plusTen", n, delta: more ? 10 : -10 } };
+          show: `10 ${more ? "more" : "less"} than ${n} is ${ans}`, hint: { type: "plusTen", n, delta: more ? 10 : -10, alts: [way(3, { type: "hundredChart", n, delta: more ? 10 : -10 })] } };
       } },
     { grade: "1", code: "1.NR.5", name: "Adding tens", gen() {
         if (Math.random() < 0.5) { const a = R(1, 8) * 10, b = R(1, 9 - a / 10) * 10; return add(a, b, { hint: blocksAdd(a, b) }); }
@@ -92,31 +114,34 @@ const MATH = (() => {
     { grade: "2", code: "2.NR.3", name: "Odd or even", gen() {
         const n = R(2, 20), ans = n % 2 ? "Odd" : "Even";
         return { text: `Is ${n} odd or even?`, say: `Is ${n} odd or even?`, answer: ans, mode: "choice", options: ["Odd", "Even"],
-          show: `${n} is ${ans.toLowerCase()}`, hint: { type: "pairUp", n } };
+          show: `${n} is ${ans.toLowerCase()}`, hint: { type: "pairUp", n, alts: [way(3, { type: "numberLine", start: 0, hops: hopsBy(Math.floor(n / 2), 2), min: 0, max: Math.max(n + 1, 10),
+            labelEven: true, target: n, intro: `Count by 2s from 0. Do we land right on ${n}? (It's the pink mark.)`, outro: n % 2 ? `Counting by 2s skips right over ${n}, so ${n} is odd.` : `Counting by 2s lands right on ${n}, so ${n} is even!` })] } };
       } },
     { grade: "2", code: "2.NR.3", name: "Rows of dots (arrays)", gen() {
         const r = R(2, 5), c = R(2, 5);
         return { text: "How many dots?", say: `How many dots? There are ${r} rows of ${c}.`, answer: r * c, mode: "pad",
-          show: `${Array(r).fill(c).join(" + ")} = ${r * c}`, pic: { kind: "array", r, c }, hint: { type: "array", r, c } };
+          show: `${Array(r).fill(c).join(" + ")} = ${r * c}`, pic: { kind: "array", r, c }, hint: { type: "array", r, c, alts: [way(3, { type: "equalGroups", groups: r, size: c })] } };
       } },
     { grade: "2", code: "2.NR.2", name: "10 or 100 more or less", gen() {
         const step = pick([10, 100]), more = Math.random() < 0.5, n = more ? R(100, 999 - step) : R(100 + step, 999), ans = more ? n + step : n - step;
         return { text: `${step} ${more ? "more" : "less"} than ${n} = ?`, say: `What is ${step} ${more ? "more" : "less"} than ${n}?`, answer: ans, mode: "pad",
-          show: `${step} ${more ? "more" : "less"} than ${n} is ${ans}`, hint: { type: "plusTen", n, delta: more ? step : -step } };
+          show: `${step} ${more ? "more" : "less"} than ${n} is ${ans}`, hint: { type: "plusTen", n, delta: more ? step : -step, alts: [way(3, { type: "openLine", start: n, hops: [more ? step : -step] })] } };
       } },
 
     // ---------------- 3rd grade ----------------
     { grade: "3", code: "3.PAR.3", name: "Times 2, 5 and 10", gen() {
         const a = pick([2, 5, 10]), b = R(1, 10);
-        return { text: `${b} × ${a} = ?`, say: `${b} times ${a}`, answer: a * b, mode: "pad", hint: { type: "skipCount", groups: b, size: a } };
+        return { text: `${b} × ${a} = ?`, say: `${b} times ${a}`, answer: a * b, mode: "pad", hint: { type: "skipCount", groups: b, size: a, alts: [way(3, { type: "equalGroups", groups: b, size: a })] } };
       } },
     { grade: "3", code: "3.PAR.3", name: "Times tables", gen() {
         const a = R(2, 9), b = R(2, 9);
-        return { text: `${a} × ${b} = ?`, say: `${a} times ${b}`, answer: a * b, mode: "pad", hint: { type: "array", r: a, c: b, times: true } };
+        return { text: `${a} × ${b} = ?`, say: `${a} times ${b}`, answer: a * b, mode: "pad",
+          hint: { type: "array", r: a, c: b, times: true, alts: [way(3, { type: "equalGroups", groups: a, size: b }), way(6, { type: "skipCount", groups: a, size: b })] } };
       } },
     { grade: "3", code: "3.PAR.3", name: "Times tens", gen() {
         const a = R(2, 9), m = R(1, 9) * 10;
-        return { text: `${a} × ${m} = ?`, say: `${a} times ${m}`, answer: a * m, mode: "pad", hint: { type: "groupsTens", a, m } };
+        return { text: `${a} × ${m} = ?`, say: `${a} times ${m}`, answer: a * m, mode: "pad",
+          hint: { type: "groupsTens", a, m, alts: [way(3, { type: "openLine", start: 0, hops: Array(a).fill(m), intro: `${a} × ${m} means ${a} jumps of ${m}. Start at 0!`, outro: `${a} jumps of ${m} lands on ${a * m}. ${a} × ${m} = ${a * m}` })] } };
       } },
     { grade: "3", code: "3.PAR.3", name: "Sharing (dividing)", gen() {
         const g = R(2, 6), each = R(2, 6), p = g * each;
