@@ -33,7 +33,7 @@ const WORLDS = [
     ],
     boss: { sprite: "dragon", name: "Pebble Dragon", pal: { a: "#8a96b0", b: "#5c6680", c: "#9ff0ff" }, blurb: "Made of stone. Sneezes gravel. Achoo!" } },
 
-  { name: "Sweet Hills", tune: "meadow", monsters: [
+  { name: "Sweet Hills", tune: "sweet", monsters: [
       { sprite: "candy", name: "Gummy Gobbler", blurb: "Gobble gobble! He'll eat anything sweet." },
       { sprite: "candy", name: "Minty Muncher", pal: { a: "#7dffd0", b: "#2fbf8f", c: "#ff7ac0" }, blurb: "Fresh, cool, and a little bit spicy." },
       { sprite: "unicorn", name: "Sprinkle the Unicorn", blurb: "Rainbow mane, glitter hooves, and a BIG sweet tooth." },

@@ -1,42 +1,97 @@
-// Original chiptune loops for Number Knights, played with the device's own sound chip (Web Audio).
-// Notes are [name, beats]; null is a rest. Each tune loops forever, quietly.
+// Original music for Number Knights, played live by the device (Web Audio), not recordings.
+// Each tune has two verses (the second answers the first) and loops quietly.
+// Notes are [name, beats]; null is a rest. Tracks say which soft instrument plays them.
 const MUSIC = (() => {
   const NOTE = { C: -9, "C#": -8, D: -7, "D#": -6, E: -5, F: -4, "F#": -3, G: -2, "G#": -1, A: 0, "A#": 1, B: 2 };
   const freq = n => { const m = n.match(/^([A-G]#?)(\d)$/); return 440 * Math.pow(2, (NOTE[m[1]] + (m[2] - 4) * 12) / 12); };
 
-  // Build an arpeggio track from chord names: 8 eighth notes per bar.
+  // ---------- note builders ----------
   const CHORDS = {
     Am: ["A4", "C5", "E5", "C5", "A4", "C5", "E5", "A5"], F: ["F4", "A4", "C5", "A4", "F4", "A4", "C5", "F5"],
     C: ["C5", "E5", "G5", "E5", "C5", "E5", "G5", "C6"], G: ["G4", "B4", "D5", "B4", "G4", "B4", "D5", "G5"],
     E: ["E4", "G#4", "B4", "G#4", "E4", "G#4", "B4", "E5"], Dm: ["D4", "F4", "A4", "F4", "D4", "F4", "A4", "D5"]
   };
   const arp = names => names.flatMap(c => CHORDS[c].map(n => [n, 0.5]));
-  const bass = (roots, pattern = "rf") => roots.flatMap(r => {
-    const [root, fifth] = r;
-    return pattern === "drive" ? Array(8).fill(0).map((_, i) => [i % 2 ? fifth : root, 0.5]) : [[root, 1], [fifth, 1], [root, 1], [fifth, 1]];
-  });
+  const bass = (roots, pattern = "rf") => roots.flatMap(([root, fifth]) =>
+    pattern === "drive" ? Array(8).fill(0).map((_, i) => [i % 2 ? fifth : root, 0.5]) : [[root, 1], [fifth, 1], [root, 1], [fifth, 1]]);
 
+  // ---------- soft instruments: play(ctx, frequency, start, length, output, volume) ----------
+  function tone(ctx, type, f, t, out, shape, detune = 0, stopAt = 4) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = f; o.detune.value = detune;
+    shape(g.gain); o.connect(g); g.connect(out); o.start(t); o.stop(t + stopAt);
+  }
+  const INST = {
+    // a sweet chiming music box
+    musicBox(ctx, f, t, dur, out, vol) {
+      [[1, 1, 1.6], [2, 0.25, 0.6], [5.4, 0.06, 0.25]].forEach(([m, a, d]) =>
+        tone(ctx, "sine", f * m, t, out, g => { g.setValueAtTime(0, t); g.linearRampToValueAtTime(vol * a, t + 0.004); g.exponentialRampToValueAtTime(0.0001, t + d); }, 0, 1.7));
+    },
+    // wooden mallets
+    marimba(ctx, f, t, dur, out, vol) {
+      [[1, 1, 0.7], [4, 0.18, 0.12], [9.9, 0.05, 0.05]].forEach(([m, a, d]) =>
+        tone(ctx, "sine", f * m, t, out, g => { g.setValueAtTime(0, t); g.linearRampToValueAtTime(vol * a, t + 0.003); g.exponentialRampToValueAtTime(0.0001, t + d); }, 0, 0.8));
+    },
+    // soft breathy flute with a gentle wobble
+    flute(ctx, f, t, dur, out, vol) {
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = f * 3; lp.connect(out);
+      const o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+      o.type = "triangle"; o.frequency.value = f; lfo.frequency.value = 5;
+      lg.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, t + 0.15); lg.gain.linearRampToValueAtTime(f * 0.004, t + 0.35);
+      lfo.connect(lg); lg.connect(o.frequency);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.07); g.gain.setValueAtTime(vol, t + dur * 0.85); g.gain.linearRampToValueAtTime(0, t + dur + 0.12);
+      o.connect(g); g.connect(lp); o.start(t); o.stop(t + dur + 0.2); lfo.start(t); lfo.stop(t + dur + 0.2);
+    },
+    // plucked strings (pizzicato): bright for an instant, then mellow
+    pluck(ctx, f, t, dur, out, vol) {
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 1;
+      lp.frequency.setValueAtTime(Math.min(f * 4, 3000), t); lp.frequency.exponentialRampToValueAtTime(f * 1.3, t + 0.2); lp.connect(out);
+      tone(ctx, "sawtooth", f, t, lp, g => { g.setValueAtTime(0, t); g.linearRampToValueAtTime(vol, t + 0.004); g.exponentialRampToValueAtTime(0.0001, t + 0.55); }, 0, 0.6);
+    },
+    // warm, rounded brass for boss fights
+    brass(ctx, f, t, dur, out, vol) {
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 0.7;
+      lp.frequency.setValueAtTime(f * 1.2, t); lp.frequency.linearRampToValueAtTime(f * 3.2, t + 0.06); lp.frequency.linearRampToValueAtTime(f * 2.2, t + 0.25); lp.connect(out);
+      [-5, 5].forEach(det => tone(ctx, "sawtooth", f, t, lp, g => {
+        g.setValueAtTime(0, t); g.linearRampToValueAtTime(vol * 0.5, t + 0.04); g.setValueAtTime(vol * 0.5, t + dur * 0.8); g.linearRampToValueAtTime(0, t + dur + 0.1);
+      }, det, dur + 0.15));
+    },
+    // soft round bass
+    softBass(ctx, f, t, dur, out, vol) {
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 500; lp.connect(out);
+      const len = Math.max(dur, 0.36);
+      tone(ctx, "triangle", f, t, lp, g => { g.setValueAtTime(0, t); g.linearRampToValueAtTime(vol, t + 0.01); g.exponentialRampToValueAtTime(vol * 0.3, t + 0.35);
+        g.setValueAtTime(vol * 0.3, t + len); g.exponentialRampToValueAtTime(0.0001, t + len + 0.15); }, 0, len + 0.2);
+    }
+  };
+
+  // ---------- the tunes (verse A, then verse B that answers it) ----------
+  // level: overall loudness, set so each tune sits a little under the old chiptune music
   const TUNES = {
     // Title screen: heroic and adventurous, G major
-    title: { bpm: 120, tracks: [
-      { wave: "square", vol: 0.028, notes: [
-        ["D5", 1], ["G5", 1.5], ["A5", .5], ["B5", 1],
-        ["A5", .5], ["G5", .5], ["E5", 1], ["D5", 2],
-        ["C5", 1], ["E5", 1.5], ["F#5", .5], ["G5", 1],
-        ["A5", 1], ["F#5", 1], ["D5", 2],
-        ["D5", 1], ["G5", 1.5], ["A5", .5], ["B5", 1],
-        ["C6", .5], ["B5", .5], ["A5", 1], ["G5", 1], ["E5", 1],
-        ["C6", 1], ["B5", .5], ["A5", .5], ["G5", 1], ["F#5", 1],
-        ["G5", 3], [null, 1] ] },
-      { wave: "square", vol: 0.012, notes: [
+    title: { bpm: 120, reverb: 0.3, level: 0.23, tracks: [
+      { inst: "flute", vol: 0.16, oct: -1, notes: [
+        ["D5", 1], ["G5", 1.5], ["A5", .5], ["B5", 1],   ["A5", .5], ["G5", .5], ["E5", 1], ["D5", 2],
+        ["C5", 1], ["E5", 1.5], ["F#5", .5], ["G5", 1],  ["A5", 1], ["F#5", 1], ["D5", 2],
+        ["D5", 1], ["G5", 1.5], ["A5", .5], ["B5", 1],   ["C6", .5], ["B5", .5], ["A5", 1], ["G5", 1], ["E5", 1],
+        ["C6", 1], ["B5", .5], ["A5", .5], ["G5", 1], ["F#5", 1],   ["G5", 3], [null, 1],
+        // verse B
+        ["E5", 1], ["G5", 1.5], ["F#5", .5], ["E5", 1],  ["D5", .5], ["E5", .5], ["G5", 1], ["B5", 2],
+        ["C6", 1], ["B5", 1.5], ["A5", .5], ["G5", 1],   ["A5", 1], ["B5", 1], ["A5", 2],
+        ["E5", 1], ["G5", 1.5], ["F#5", .5], ["E5", 1],  ["D5", .5], ["G5", .5], ["B5", 1], ["D6", 2],
+        ["C6", 1], ["A5", .5], ["F#5", .5], ["A5", 1], ["D5", 1],   ["G5", 3], [null, 1] ] },
+      { inst: "musicBox", vol: 0.07, oct: 0, notes: [
         ["B4", 2], ["D5", 2], ["B4", 2], ["G4", 2], ["G4", 2], ["C5", 2], ["F#4", 2], ["A4", 2],
-        ["B4", 2], ["D5", 2], ["E5", 2], ["C5", 2], ["E5", 2], ["D5", 2], ["B4", 3], [null, 1] ] },
-      { wave: "triangle", vol: 0.08, notes: bass([["G2", "D3"], ["E2", "B2"], ["C3", "G3"], ["D3", "A3"], ["G2", "D3"], ["C3", "G3"], ["D3", "A3"], ["G2", "D3"]], "drive") }
-    ], hat: [0.5, 0.006] },
+        ["B4", 2], ["D5", 2], ["E5", 2], ["C5", 2], ["E5", 2], ["D5", 2], ["B4", 3], [null, 1],
+        ["C5", 2], ["E5", 2], ["B4", 2], ["D5", 2], ["E5", 2], ["G5", 2], ["F#5", 2], ["D5", 2],
+        ["C5", 2], ["E5", 2], ["B4", 2], ["D5", 2], ["E5", 2], ["C5", 2], ["B4", 3], [null, 1] ] },
+      { inst: "softBass", vol: 0.16, oct: 0, notes: bass([["G2", "D3"], ["E2", "B2"], ["C3", "G3"], ["D3", "A3"], ["G2", "D3"], ["C3", "G3"], ["D3", "A3"], ["G2", "D3"],
+        ["C3", "G3"], ["G2", "D3"], ["A2", "E3"], ["D3", "A3"], ["C3", "G3"], ["G2", "D3"], ["D3", "A3"], ["G2", "D3"]], "drive") }
+    ] },
 
-    // Meadow: sunny, bouncy, C major
-    meadow: { bpm: 116, tracks: [
-      { wave: "square", vol: 0.028, notes: [
+    // Meadow: sunny and bouncy, C major, music box
+    meadow: { bpm: 116, reverb: 0.3, level: 0.35, tracks: [
+      { inst: "musicBox", vol: 0.13, oct: 0, notes: [
         ["E5", .5], ["G5", .5], ["C6", 1], ["G5", .5], ["E5", .5], ["D5", 1],
         ["C5", .5], ["D5", .5], ["E5", .5], ["G5", .5], ["A5", 1], ["G5", 1],
         ["F5", .5], ["A5", .5], ["C6", 1], ["A5", .5], ["F5", .5], ["E5", 1],
@@ -44,24 +99,85 @@ const MUSIC = (() => {
         ["E5", .5], ["G5", .5], ["C6", 1], ["G5", .5], ["E5", .5], ["D5", 1],
         ["C5", .5], ["D5", .5], ["E5", .5], ["G5", .5], ["A5", 1], ["C6", 1],
         ["B5", .5], ["A5", .5], ["G5", .5], ["F5", .5], ["E5", 1], ["D5", 1],
-        ["C5", 2], [null, 2] ] },
-      { wave: "triangle", vol: 0.07, notes: bass([["C3", "G3"], ["C3", "G3"], ["F3", "C4"], ["G3", "D4"], ["C3", "G3"], ["A2", "E3"], ["G2", "D3"], ["C3", "G3"]]) }
-    ], hat: [0.5, 0.006] },
+        ["C5", 2], [null, 2],
+        // verse B
+        ["A5", .5], ["G5", .5], ["E5", 1], ["G5", .5], ["A5", .5], ["C6", 1],
+        ["B5", .5], ["A5", .5], ["G5", 1], ["E5", 2],
+        ["F5", .5], ["E5", .5], ["D5", 1], ["F5", .5], ["A5", .5], ["G5", 1],
+        ["E5", .5], ["D5", .5], ["C5", .5], ["D5", .5], ["E5", 2],
+        ["A5", .5], ["G5", .5], ["E5", 1], ["G5", .5], ["A5", .5], ["C6", 1],
+        ["D6", .5], ["C6", .5], ["B5", 1], ["A5", 1], ["G5", 1],
+        ["F5", .5], ["E5", .5], ["D5", .5], ["G5", .5], ["C6", 1], ["B5", 1],
+        ["C6", 2], [null, 2] ] },
+      { inst: "softBass", vol: 0.16, oct: 0, notes: bass([["C3", "G3"], ["C3", "G3"], ["F3", "C4"], ["G3", "D4"], ["C3", "G3"], ["A2", "E3"], ["G2", "D3"], ["C3", "G3"],
+        ["A2", "E3"], ["E2", "B2"], ["D3", "A3"], ["C3", "G3"], ["A2", "E3"], ["G2", "D3"], ["G2", "D3"], ["C3", "G3"]]) }
+    ] },
 
-    // Crystal Cave: twinkly and mysterious, A minor
-    cave: { bpm: 92, tracks: [
-      { wave: "triangle", vol: 0.05, notes: arp(["Am", "F", "C", "G", "Am", "F", "E", "E"]) },
-      { wave: "square", vol: 0.018, notes: [
+    // Sunken Sea: gentle and swaying, F major, soft flute
+    sea: { bpm: 100, reverb: 0.4, level: 0.24, tracks: [
+      { inst: "flute", vol: 0.16, oct: -1, notes: [
+        ["F5", 1.5], ["A5", .5], ["C6", 1], ["A5", 1],   ["G5", 1.5], ["A5", .5], ["G5", 1], ["F5", 1],
+        ["D5", 1.5], ["F5", .5], ["A5", 1], ["G5", 1],   ["E5", 1.5], ["G5", .5], ["C5", 2],
+        ["F5", 1.5], ["A5", .5], ["C6", 1], ["D6", 1],   ["C6", 1.5], ["A5", .5], ["F5", 1], ["D5", 1],
+        ["E5", 1], ["G5", 1], ["A#5", 1], ["E5", 1],     ["F5", 3], [null, 1],
+        // verse B
+        ["A5", 1.5], ["G5", .5], ["F5", 1], ["D5", 1],   ["C5", 1.5], ["D5", .5], ["F5", 2],
+        ["G5", 1.5], ["A5", .5], ["A#5", 1], ["A5", 1],  ["G5", 1.5], ["E5", .5], ["C5", 2],
+        ["A5", 1.5], ["C6", .5], ["D6", 1], ["C6", 1],   ["A#5", 1.5], ["A5", .5], ["G5", 1], ["F5", 1],
+        ["G5", 1], ["A5", 1], ["G5", 1], ["E5", 1],      ["F5", 3], [null, 1] ] },
+      { inst: "musicBox", vol: 0.05, oct: 0, notes: [
+        ["A4", 2], ["C5", 2], ["G4", 2], ["E4", 2], ["F4", 2], ["A4", 2], ["G4", 2], ["E4", 2],
+        ["A4", 2], ["C5", 2], ["F4", 2], ["A4", 2], ["C5", 2], ["G4", 2], ["A4", 3], [null, 1],
+        ["F4", 2], ["A4", 2], ["E4", 2], ["G4", 2], ["D4", 2], ["F4", 2], ["E4", 2], ["G4", 2],
+        ["F4", 2], ["A4", 2], ["D4", 2], ["F4", 2], ["C4", 2], ["E4", 2], ["F4", 3], [null, 1] ] },
+      { inst: "softBass", vol: 0.16, oct: 0, notes: bass([["F2", "C3"], ["C3", "G3"], ["D3", "A3"], ["C3", "G3"], ["F2", "C3"], ["D3", "A3"], ["C3", "G3"], ["F2", "C3"],
+        ["D3", "A3"], ["F2", "C3"], ["A#2", "F3"], ["C3", "G3"], ["D3", "A3"], ["A#2", "F3"], ["C3", "G3"], ["F2", "C3"]]) }
+    ] },
+
+    // Crystal Cave: twinkly and mysterious, A minor, marimba with a cave echo
+    cave: { bpm: 92, reverb: 0.35, echo: 0.3, level: 0.4, tracks: [
+      { inst: "marimba", vol: 0.13, oct: 0, notes: arp(["Am", "F", "C", "G", "Am", "F", "E", "E", "Dm", "Am", "E", "Am", "F", "C", "E", "Am"]) },
+      { inst: "musicBox", vol: 0.09, oct: 0, notes: [
         [null, 2], ["E5", 1], ["C5", 1], [null, 2], ["F5", 1], ["A5", 1],
         ["G5", 2], ["E5", 2], ["D5", 3], [null, 1],
         [null, 2], ["E5", 1], ["A5", 1], ["C6", 2], ["A5", 2],
-        ["B5", 2], ["G#5", 2], ["E5", 3], [null, 1] ] },
-      { wave: "triangle", vol: 0.06, notes: bass([["A2", "E3"], ["F2", "C3"], ["C3", "G3"], ["G2", "D3"], ["A2", "E3"], ["F2", "C3"], ["E2", "B2"], ["E2", "B2"]]) }
+        ["B5", 2], ["G#5", 2], ["E5", 3], [null, 1],
+        // verse B
+        [null, 2], ["D5", 1], ["F5", 1], ["A5", 2], ["E5", 2],
+        ["G#5", 2], ["B5", 2], ["A5", 3], [null, 1],
+        [null, 2], ["C6", 1], ["A5", 1], ["G5", 2], ["E5", 2],
+        ["D5", 2], ["B4", 2], ["A4", 3], [null, 1] ] },
+      { inst: "softBass", vol: 0.15, oct: 0, notes: bass([["A2", "E3"], ["F2", "C3"], ["C3", "G3"], ["G2", "D3"], ["A2", "E3"], ["F2", "C3"], ["E2", "B2"], ["E2", "B2"],
+        ["D3", "A3"], ["A2", "E3"], ["E2", "B2"], ["A2", "E3"], ["F2", "C3"], ["C3", "G3"], ["E2", "B2"], ["A2", "E3"]]) }
     ] },
 
-    // Spooky Castle: tiptoe-spooky but silly, D minor
-    castle: { bpm: 108, tracks: [
-      { wave: "square", vol: 0.026, notes: [
+    // Sweet Hills: bouncy and sugary, D major, marimba
+    sweet: { bpm: 126, reverb: 0.25, level: 0.38, tracks: [
+      { inst: "marimba", vol: 0.17, oct: 0, notes: [
+        ["D5", .5], ["F#5", .5], ["A5", .5], ["F#5", .5], ["B5", 1], ["A5", 1],
+        ["G5", .5], ["F#5", .5], ["E5", .5], ["F#5", .5], ["D5", 2],
+        ["E5", .5], ["G5", .5], ["B5", .5], ["G5", .5], ["C#6", 1], ["B5", 1],
+        ["A5", .5], ["B5", .5], ["A5", .5], ["G5", .5], ["F#5", 1], ["E5", 1],
+        ["D5", .5], ["F#5", .5], ["A5", .5], ["F#5", .5], ["B5", 1], ["D6", 1],
+        ["C#6", .5], ["B5", .5], ["A5", .5], ["G5", .5], ["F#5", 2],
+        ["G5", .5], ["B5", .5], ["A5", .5], ["F#5", .5], ["E5", 1], ["C#5", 1],
+        ["D5", 2], [null, 2],
+        // verse B
+        ["B5", 1], ["A5", .5], ["G5", .5], ["F#5", 1], ["A5", 1],
+        ["G5", 1], ["F#5", .5], ["E5", .5], ["D5", 2],
+        ["E5", 1], ["F#5", .5], ["G5", .5], ["A5", 1], ["B5", 1],
+        ["A5", 3], [null, 1],
+        ["B5", 1], ["C#6", .5], ["D6", .5], ["B5", 1], ["A5", 1],
+        ["G5", .5], ["A5", .5], ["B5", .5], ["G5", .5], ["F#5", 2],
+        ["E5", .5], ["F#5", .5], ["G5", .5], ["E5", .5], ["A5", 1], ["C#5", 1],
+        ["D5", 3], [null, 1] ] },
+      { inst: "softBass", vol: 0.16, oct: 0, notes: bass([["D3", "A3"], ["G2", "D3"], ["E2", "B2"], ["A2", "E3"], ["D3", "A3"], ["A2", "E3"], ["A2", "E3"], ["D3", "A3"],
+        ["G2", "D3"], ["D3", "A3"], ["E2", "B2"], ["A2", "E3"], ["G2", "D3"], ["G2", "D3"], ["A2", "E3"], ["D3", "A3"]]) }
+    ] },
+
+    // Spooky Castle (and the Dark Tower): tiptoe-spooky but silly, D minor, plucked strings
+    castle: { bpm: 108, reverb: 0.35, level: 0.45, tracks: [
+      { inst: "pluck", vol: 0.15, oct: 0, notes: [
         ["D5", .5], [null, .5], ["A4", .5], ["D5", .5], ["F5", 1], ["E5", 1],
         ["D5", .5], [null, .5], ["A4", .5], ["D5", .5], ["E5", 2],
         ["F5", .5], [null, .5], ["C5", .5], ["F5", .5], ["A5", 1], ["G5", 1],
@@ -69,44 +185,23 @@ const MUSIC = (() => {
         ["D5", .5], [null, .5], ["A4", .5], ["D5", .5], ["F5", 1], ["A5", 1],
         ["A#5", .5], ["A5", .5], ["G5", .5], ["F5", .5], ["E5", 2],
         ["F5", .5], ["G5", .5], ["A5", .5], ["F5", .5], ["E5", .5], ["F5", .5], ["D5", 1],
-        ["C#5", 1], ["E5", 1], ["A4", 2] ] },
-      { wave: "triangle", vol: 0.07, notes: bass([["D3", "A2"], ["D3", "A2"], ["F3", "C3"], ["A2", "D3"], ["D3", "A2"], ["A#2", "F3"], ["F3", "C3"], ["A2", "E3"]]) }
-    ], hat: [1, 0.005] },
-
-    // Sunken Sea: gentle and swaying, F major
-    sea: { bpm: 100, tracks: [
-      { wave: "triangle", vol: 0.06, notes: [
-        ["F5", 1.5], ["A5", .5], ["C6", 1], ["A5", 1],
-        ["G5", 1.5], ["A5", .5], ["G5", 1], ["F5", 1],
-        ["D5", 1.5], ["F5", .5], ["A5", 1], ["G5", 1],
-        ["E5", 1.5], ["G5", .5], ["C5", 2],
-        ["F5", 1.5], ["A5", .5], ["C6", 1], ["D6", 1],
-        ["C6", 1.5], ["A5", .5], ["F5", 1], ["D5", 1],
-        ["E5", 1], ["G5", 1], ["A#5", 1], ["E5", 1],
-        ["F5", 3], [null, 1] ] },
-      { wave: "square", vol: 0.012, notes: [
-        ["A4", 2], ["C5", 2], ["G4", 2], ["E4", 2], ["F4", 2], ["A4", 2], ["G4", 2], ["E4", 2],
-        ["A4", 2], ["C5", 2], ["F4", 2], ["A4", 2], ["C5", 2], ["G4", 2], ["A4", 3], [null, 1] ] },
-      { wave: "triangle", vol: 0.07, notes: bass([["F2", "C3"], ["C3", "G3"], ["D3", "A3"], ["C3", "G3"], ["F2", "C3"], ["D3", "A3"], ["C3", "G3"], ["F2", "C3"]]) }
+        ["C#5", 1], ["E5", 1], ["A4", 2],
+        // verse B
+        ["A5", .5], [null, .5], ["F5", .5], ["A5", .5], ["D6", 1], ["C6", 1],
+        ["A#5", .5], [null, .5], ["G5", .5], ["A#5", .5], ["A5", 2],
+        ["G5", .5], [null, .5], ["E5", .5], ["G5", .5], ["A#5", 1], ["A5", 1],
+        ["G5", .5], ["F5", .5], ["E5", .5], ["D5", .5], ["E5", 2],
+        ["F5", .5], ["E5", .5], ["D5", .5], ["E5", .5], ["F5", 1], ["G5", 1],
+        ["A5", .5], ["G5", .5], ["F5", .5], ["G5", .5], ["A5", 2],
+        ["A#5", .5], ["A5", .5], ["G5", .5], ["F5", .5], ["E5", 1], ["C#5", 1],
+        ["D5", 2], [null, 2] ] },
+      { inst: "softBass", vol: 0.17, oct: 0, notes: bass([["D3", "A2"], ["D3", "A2"], ["F3", "C3"], ["A2", "D3"], ["D3", "A2"], ["A#2", "F3"], ["F3", "C3"], ["A2", "E3"],
+        ["D3", "A2"], ["G2", "D3"], ["C3", "G2"], ["A2", "E3"], ["A#2", "F3"], ["F2", "C3"], ["A2", "E3"], ["D3", "A2"]]) }
     ] },
 
-    // THE BAD GUY: dramatic and villainous, C minor
-    villain: { bpm: 132, tracks: [
-      { wave: "square", vol: 0.027, notes: [
-        ["C5", .5], ["C5", .5], ["D#5", .5], ["C5", .5], ["G5", 1], ["F#5", 1],
-        ["F5", .5], ["D#5", .5], ["D5", .5], ["D#5", .5], ["C5", 2],
-        ["G#4", .5], ["C5", .5], ["D#5", .5], ["G#5", .5], ["G5", 1], ["D#5", 1],
-        ["F5", .5], ["G5", .5], ["F5", .5], ["D#5", .5], ["D5", 1], ["B4", 1],
-        ["C5", .5], ["C5", .5], ["D#5", .5], ["C5", .5], ["G5", 1], ["G#5", 1],
-        ["G5", .5], ["F5", .5], ["D#5", .5], ["F5", .5], ["G5", 2],
-        ["G#5", 1], ["G5", 1], ["F5", 1], ["D#5", 1],
-        ["D5", 1], ["B4", 1], ["C5", 2] ] },
-      { wave: "triangle", vol: 0.085, notes: bass([["C2", "C3"], ["C2", "C3"], ["G#2", "G#1"], ["G2", "G1"], ["C2", "C3"], ["D#2", "D#3"], ["F2", "F3"], ["G2", "G1"]], "drive") }
-    ], hat: [0.5, 0.009] },
-
-    // Boss: faster and driving, E minor
-    boss: { bpm: 144, tracks: [
-      { wave: "square", vol: 0.026, notes: [
+    // World bosses: faster and driving, E minor, warm brass
+    boss: { bpm: 144, reverb: 0.25, level: 0.29, tracks: [
+      { inst: "brass", vol: 0.12, oct: -1, notes: [
         ["E5", .5], ["E5", .5], ["G5", .5], ["E5", .5], ["A5", .5], ["G5", .5], ["E5", .5], ["D5", .5],
         ["E5", .5], ["E5", .5], ["G5", .5], ["E5", .5], ["B5", .5], ["A5", .5], ["G5", .5], ["A5", .5],
         ["C6", .5], ["B5", .5], ["A5", .5], ["G5", .5], ["A5", .5], ["G5", .5], ["E5", .5], ["D5", .5],
@@ -114,13 +209,75 @@ const MUSIC = (() => {
         ["G5", .5], ["G5", .5], ["B5", .5], ["G5", .5], ["C6", .5], ["B5", .5], ["A5", .5], ["G5", .5],
         ["F#5", .5], ["G5", .5], ["A5", .5], ["F#5", .5], ["D5", 1], ["F#5", 1],
         ["E5", .5], ["F#5", .5], ["G5", .5], ["A5", .5], ["B5", .5], ["A5", .5], ["G5", .5], ["F#5", .5],
-        ["E5", 2], ["B4", 1], ["D#5", 1] ] },
-      { wave: "triangle", vol: 0.08, notes: bass([["E2", "E3"], ["E2", "E3"], ["C3", "C2"], ["B2", "B1"], ["G2", "G3"], ["D2", "D3"], ["C3", "C2"], ["B2", "B1"]], "drive") }
-    ], hat: [0.5, 0.008] }
+        ["E5", 2], ["B4", 1], ["D#5", 1],
+        // verse B
+        ["B5", .5], ["B5", .5], ["A5", .5], ["G5", .5], ["F#5", .5], ["G5", .5], ["A5", 1],
+        ["G5", .5], ["F#5", .5], ["E5", .5], ["F#5", .5], ["G5", 2],
+        ["C6", .5], ["C6", .5], ["B5", .5], ["A5", .5], ["G5", .5], ["A5", .5], ["B5", 1],
+        ["A5", 1], ["G5", 1], ["F#5", 1], ["D#5", 1],
+        ["E5", .5], ["G5", .5], ["B5", .5], ["E6", .5], ["D6", 1], ["B5", 1],
+        ["C6", .5], ["B5", .5], ["A5", .5], ["G5", .5], ["F#5", 2],
+        ["G5", .5], ["A5", .5], ["B5", .5], ["A5", .5], ["G5", 1], ["F#5", 1],
+        ["E5", 3], [null, 1] ] },
+      { inst: "softBass", vol: 0.2, oct: 0, notes: bass([["E2", "E3"], ["E2", "E3"], ["C3", "C2"], ["B2", "B1"], ["G2", "G3"], ["D2", "D3"], ["C3", "C2"], ["B2", "B1"],
+        ["E2", "E3"], ["E2", "E3"], ["A2", "A1"], ["B2", "B1"], ["E2", "E3"], ["D2", "D3"], ["C3", "C2"], ["B2", "B1"]], "drive") }
+    ] },
+
+    // THE BAD GUY: dramatic and villainous, C minor, warm brass
+    villain: { bpm: 132, reverb: 0.3, level: 0.29, tracks: [
+      { inst: "brass", vol: 0.12, oct: -1, notes: [
+        ["C5", .5], ["C5", .5], ["D#5", .5], ["C5", .5], ["G5", 1], ["F#5", 1],
+        ["F5", .5], ["D#5", .5], ["D5", .5], ["D#5", .5], ["C5", 2],
+        ["G#4", .5], ["C5", .5], ["D#5", .5], ["G#5", .5], ["G5", 1], ["D#5", 1],
+        ["F5", .5], ["G5", .5], ["F5", .5], ["D#5", .5], ["D5", 1], ["B4", 1],
+        ["C5", .5], ["C5", .5], ["D#5", .5], ["C5", .5], ["G5", 1], ["G#5", 1],
+        ["G5", .5], ["F5", .5], ["D#5", .5], ["F5", .5], ["G5", 2],
+        ["G#5", 1], ["G5", 1], ["F5", 1], ["D#5", 1],
+        ["D5", 1], ["B4", 1], ["C5", 2],
+        // verse B
+        ["G5", 1], ["G#5", .5], ["G5", .5], ["F5", 1], ["D#5", 1],
+        ["D5", .5], ["D#5", .5], ["F5", .5], ["D5", .5], ["B4", 2],
+        ["C5", .5], ["D#5", .5], ["G5", .5], ["C6", .5], ["B5", 1], ["G5", 1],
+        ["G#5", .5], ["G5", .5], ["F5", .5], ["D#5", .5], ["D5", 2],
+        ["D#5", .5], ["F5", .5], ["G5", 1], ["G#5", .5], ["G5", .5], ["F5", 1],
+        ["D#5", .5], ["D5", .5], ["C5", 1], ["D5", .5], ["D#5", .5], ["F5", 1],
+        ["G5", 1], ["G#5", 1], ["B5", 1], ["D6", 1],
+        ["C6", 3], [null, 1] ] },
+      { inst: "softBass", vol: 0.21, oct: 0, notes: bass([["C2", "C3"], ["C2", "C3"], ["G#2", "G#1"], ["G2", "G1"], ["C2", "C3"], ["D#2", "D#3"], ["F2", "F3"], ["G2", "G1"],
+        ["C2", "C3"], ["G2", "G1"], ["C2", "C3"], ["G#2", "G#1"], ["C2", "C3"], ["F2", "F3"], ["G2", "G1"], ["C2", "C3"]], "drive") }
+    ] }
   };
+  const lengthOf = tune => Math.max(...tune.tracks.map(tr => tr.notes.reduce((s, n) => s + n[1], 0)));
 
-  let ctx = null, master = null, bus = null, current = null, timer = null, enabled = true, volume = 0.36;
+  // A soft room (reverb) and an optional echo, shared by the music.
+  function roomImpulse(ctx) {
+    const len = Math.floor(ctx.sampleRate * 2.2), buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    return buf;
+  }
+  // Builds the effects chain for one tune; returns the input node to play notes into.
+  function chain(ctx, tune, dest) {
+    const input = ctx.createGain(); input.gain.value = tune.level || 1; input.connect(dest);
+    if (tune.reverb) { const conv = ctx.createConvolver(); conv.buffer = roomImpulse(ctx); const wet = ctx.createGain(); wet.gain.value = tune.reverb; input.connect(conv); conv.connect(wet); wet.connect(dest); }
+    if (tune.echo) {
+      const d = ctx.createDelay(1), fb = ctx.createGain(), lp = ctx.createBiquadFilter(), send = ctx.createGain();
+      d.delayTime.value = 60 / tune.bpm * 0.75; fb.gain.value = 0.28; lp.frequency.value = 2500; send.gain.value = tune.echo;
+      input.connect(send); send.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(dest);
+    }
+    return input;
+  }
+  // Schedules every note of one track that starts before beat `toBeat`.
+  function scheduleTrack(ctx, tune, tr, startTime, cursor, toBeat, out) {
+    const beat = 60 / tune.bpm, play = INST[tr.inst];
+    while (cursor.t < toBeat) {
+      const [n, len] = tr.notes[cursor.i % tr.notes.length];
+      if (n) play(ctx, freq(n) * Math.pow(2, tr.oct || 0), startTime + cursor.t * beat, len * beat * 0.92, out, tr.vol);
+      cursor.t += len; cursor.i++;
+    }
+  }
 
+  // ---------- live playback ----------
+  let ctx = null, bus = null, current = null, timer = null, enabled = true, volume = 0.36;
   function ensure(audioCtx) {
     if (ctx) return true;
     try {
@@ -129,13 +286,6 @@ const MUSIC = (() => {
       return true;
     } catch { return false; }
   }
-
-  function noise() {
-    const len = ctx.sampleRate * 0.05, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    return buf;
-  }
-
   function play(name, audioCtx) {
     if (!enabled) { current = { name, waiting: true }; return; }
     if (current && current.name === name && !current.waiting) return;
@@ -143,47 +293,18 @@ const MUSIC = (() => {
     if (!ensure(audioCtx)) return;
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
     const tune = TUNES[name];
-    master = ctx.createGain(); master.gain.value = 0; master.connect(bus);
-    master.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2); // gentle fade-in
-    const beat = 60 / tune.bpm;
-    const loopBeats = Math.max(...tune.tracks.map(t => t.notes.reduce((s, n) => s + n[1], 0)));
-    const state = { name, tune, beat, loopBeats, start: ctx.currentTime + 0.15, next: tune.tracks.map(() => ({ i: 0, t: 0 })), hatT: 0, gain: master, hatBuf: noise() };
+    const fade = ctx.createGain(); fade.gain.value = 0; fade.connect(bus);
+    fade.gain.linearRampToValueAtTime(1, ctx.currentTime + 1.2); // gentle fade-in
+    const input = chain(ctx, tune, fade), beat = 60 / tune.bpm;
+    const state = { name, gain: fade, start: ctx.currentTime + 0.15, cursors: tune.tracks.map(() => ({ i: 0, t: 0 })) };
     current = state;
-    const schedule = () => {
+    const tick = () => {
       if (current !== state) return;
-      const ahead = ctx.currentTime + 0.4;
-      tune.tracks.forEach((tr, k) => {
-        const cur = state.next[k];
-        while (state.start + cur.t * beat < ahead) {
-          const [n, len] = tr.notes[cur.i % tr.notes.length];
-          const when = state.start + cur.t * beat;
-          if (n) {
-            const o = ctx.createOscillator(), g = ctx.createGain();
-            o.type = tr.wave; o.frequency.value = freq(n);
-            const dur = len * beat * 0.9;
-            g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(tr.vol, when + 0.01);
-            g.gain.setValueAtTime(tr.vol, when + dur * 0.6); g.gain.linearRampToValueAtTime(0, when + dur);
-            o.connect(g); g.connect(state.gain); o.start(when); o.stop(when + dur + 0.02);
-          }
-          cur.t += len; cur.i++;
-        }
-      });
-      if (tune.hat) {
-        const [every, vol] = tune.hat;
-        while (state.start + state.hatT * beat < ahead) {
-          const when = state.start + state.hatT * beat;
-          const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-          s.buffer = state.hatBuf; f.type = "highpass"; f.frequency.value = 7000;
-          g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(0.0001, when + 0.04);
-          s.connect(f); f.connect(g); g.connect(state.gain); s.start(when); s.stop(when + 0.05);
-          state.hatT += every;
-        }
-      }
+      const toBeat = (ctx.currentTime + 0.5 - state.start) / beat;
+      tune.tracks.forEach((tr, k) => scheduleTrack(ctx, tune, tr, state.start, state.cursors[k], toBeat, input));
     };
-    schedule();
-    timer = setInterval(schedule, 100);
+    tick(); timer = setInterval(tick, 120);
   }
-
   function stop() {
     clearInterval(timer); timer = null;
     if (current && current.gain && ctx) {
@@ -193,24 +314,28 @@ const MUSIC = (() => {
     }
     current = null;
   }
-
   function setEnabled(on, audioCtx) {
     enabled = on;
     if (!on) { const name = current && current.name; stop(); if (name) current = { name, waiting: true }; }
     else if (current && current.waiting) { const name = current.name; current = null; play(name, audioCtx); }
   }
-
-  // Pause when the app is in the background, resume when it comes back.
+  function setVolume(v) {
+    volume = v;
+    if (bus && ctx) { bus.gain.cancelScheduledValues(ctx.currentTime); bus.gain.setTargetAtTime(v, ctx.currentTime, 0.05); }
+  }
   document.addEventListener("visibilitychange", () => {
     if (!ctx) return;
     try { document.hidden ? ctx.suspend() : ctx.resume(); } catch {}
   });
 
-  // 0 to 1, from the slider
-  function setVolume(v) {
-    volume = v;
-    if (bus && ctx) { bus.gain.cancelScheduledValues(ctx.currentTime); bus.gain.setTargetAtTime(v, ctx.currentTime, 0.05); }
+  // ---------- offline render (used to make preview clips; same code as live playback) ----------
+  async function render(name, loops = 1) {
+    const tune = TUNES[name], beats = lengthOf(tune) * loops, secs = beats * 60 / tune.bpm + 2.5;
+    const off = new OfflineAudioContext(2, Math.ceil(secs * 44100), 44100);
+    const input = chain(off, tune, off.destination);
+    tune.tracks.forEach(tr => scheduleTrack(off, tune, tr, 0.1, { i: 0, t: 0 }, beats, input));
+    return off.startRendering();
   }
 
-  return { play, stop, setEnabled, setVolume, TUNES, get context() { return ctx; }, get playing() { return current && !current.waiting ? current.name : null; } };
+  return { play, stop, setEnabled, setVolume, render, TUNES, lengthOf, get context() { return ctx; }, get playing() { return current && !current.waiting ? current.name : null; } };
 })();
