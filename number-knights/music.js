@@ -46,7 +46,8 @@ const MUSIC = (() => {
       const strike = (at, v) => [[1, 1, 0.7], [4, 0.18, 0.12], [9.9, 0.05, 0.05]].forEach(([m, a, d]) =>
         tone(ctx, "sine", f * m, at, out, g => { g.setValueAtTime(0, at); g.linearRampToValueAtTime(v * a, at + 0.003); g.exponentialRampToValueAtTime(0.0001, at + d); }, 0, 0.8));
       strike(t, vol);
-      if (dur > 0.8) for (let at = t + 0.11; at < t + dur - 0.05; at += 0.11) strike(at, vol * 0.42); // a soft roll holds long notes
+      if (dur > 0.8) for (let at = t + 0.11, k = 0; at < t + dur - 0.05; at += 0.11, k++) // a soft roll holds long notes, fading away
+        strike(at, vol * 0.45 * Math.pow(0.15, (at - t) / dur) * (k % 2 ? 0.85 : 1));
     },
     // soft breathy flute with a gentle wobble
     flute(ctx, f, t, dur, out, vol) {
@@ -60,13 +61,14 @@ const MUSIC = (() => {
     },
     // plucked strings (pizzicato): bright for an instant, then mellow
     pluck(ctx, f, t, dur, out, vol) {
-      if (dur > 0.8) { // long notes are bowed instead of plucked
-        const bl = ctx.createBiquadFilter(); bl.type = "lowpass"; bl.frequency.value = Math.min(f * 2.5, 2200); bl.connect(out);
+      if (dur > 0.8) { // long notes: the same pluck, with a soft bow fading in underneath to hold the note
+        const bl = ctx.createBiquadFilter(); bl.type = "lowpass"; bl.frequency.value = Math.min(f * 1.8, 1600); bl.connect(out);
         const o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
-        o.type = "sawtooth"; o.frequency.value = f; lfo.frequency.value = 5.5; lg.gain.value = f * 0.005; lfo.connect(lg); lg.connect(o.frequency);
-        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 0.55, t + 0.18); g.gain.setValueAtTime(vol * 0.55, t + dur * 0.8); g.gain.linearRampToValueAtTime(0, t + dur + 0.25);
+        o.type = "sawtooth"; o.frequency.value = f; lfo.frequency.value = 5;
+        lg.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, t + 0.35); lg.gain.linearRampToValueAtTime(f * 0.003, t + 0.7);
+        lfo.connect(lg); lg.connect(o.frequency);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 0.42, t + 0.35); g.gain.setValueAtTime(vol * 0.42, t + dur * 0.8); g.gain.linearRampToValueAtTime(0, t + dur + 0.25);
         o.connect(g); g.connect(bl); o.start(t); o.stop(t + dur + 0.3); lfo.start(t); lfo.stop(t + dur + 0.3);
-        return;
       }
       const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 1;
       lp.frequency.setValueAtTime(Math.min(f * 4, 3000), t); lp.frequency.exponentialRampToValueAtTime(f * 1.3, t + 0.2); lp.connect(out);
@@ -121,28 +123,27 @@ const MUSIC = (() => {
     ] },
 
     // Meadow: sunny and bouncy, C major, music box
-    meadow: { bpm: 116, reverb: 0.3, level: 0.41, tracks: [
+    meadow: { bpm: 116, reverb: 0.3, level: 0.35, tracks: [
       { inst: "musicBox", vol: 0.13, oct: 0, notes: [
         ["E5", .5], ["G5", .5], ["C6", 1], ["G5", .5], ["E5", .5], ["D5", 1],
-        ["C5", .5], ["D5", .5], ["E5", 1], ["G5", 2],
+        ["C5", .5], ["D5", .5], ["E5", .5], ["G5", .5], ["A5", 1], ["G5", 1],
         ["F5", .5], ["A5", .5], ["C6", 1], ["A5", .5], ["F5", .5], ["E5", 1],
-        ["D5", 1], ["G5", 3],
+        ["D5", .5], ["E5", .5], ["F5", .5], ["D5", .5], ["G5", 2],
         ["E5", .5], ["G5", .5], ["C6", 1], ["G5", .5], ["E5", .5], ["D5", 1],
-        ["A5", 1.5], ["G5", .5], ["E5", 2],
-        ["F5", 1], ["E5", 1], ["D5", 2],
-        ["C5", 4],
+        ["C5", .5], ["D5", .5], ["E5", .5], ["G5", .5], ["A5", 1], ["C6", 1],
+        ["B5", .5], ["A5", .5], ["G5", .5], ["F5", .5], ["E5", 1], ["D5", 1],
+        ["C5", 2], [null, 2],
         // verse B
         ["A5", .5], ["G5", .5], ["E5", 1], ["G5", .5], ["A5", .5], ["C6", 1],
-        ["B5", 1], ["G5", 1], ["E5", 2],
-        ["F5", 2], ["A5", 2],
-        ["G5", 4],
+        ["B5", .5], ["A5", .5], ["G5", 1], ["E5", 2],
+        ["F5", .5], ["E5", .5], ["D5", 1], ["F5", .5], ["A5", .5], ["G5", 1],
+        ["E5", .5], ["D5", .5], ["C5", .5], ["D5", .5], ["E5", 2],
         ["A5", .5], ["G5", .5], ["E5", 1], ["G5", .5], ["A5", .5], ["C6", 1],
         ["D6", .5], ["C6", .5], ["B5", 1], ["A5", 1], ["G5", 1],
-        ["D6", 2], ["B5", 2],
-        ["C6", 4] ] },
-      { inst: "softBass", vol: 0.16, oct: 0, notes: line([
-        ["C3", "half"], ["C3", "half"], ["F2", "half"], ["G2", "half"], ["C3", "walk"], ["A2", "walk"], ["G2", "walk"], ["C3", "hold"],
-        ["A2", "sync"], ["E2", "sync"], ["D3", "sync"], ["C3", "hold"], ["A2", "walk"], ["G2", "walk"], ["G2", "walk"], ["C3", "hold"]]) }
+        ["F5", .5], ["E5", .5], ["D5", .5], ["G5", .5], ["C6", 1], ["B5", 1],
+        ["C6", 2], [null, 2] ] },
+      { inst: "softBass", vol: 0.16, oct: 0, notes: bass([["C3", "G3"], ["C3", "G3"], ["F3", "C4"], ["G3", "D4"], ["C3", "G3"], ["A2", "E3"], ["G2", "D3"], ["C3", "G3"],
+        ["A2", "E3"], ["E2", "B2"], ["D3", "A3"], ["C3", "G3"], ["A2", "E3"], ["G2", "D3"], ["G2", "D3"], ["C3", "G3"]]) }
     ] },
 
     // Sunken Sea: gentle, deep and swaying, F major, soft flute over a deep held tone
@@ -186,7 +187,7 @@ const MUSIC = (() => {
     ] },
 
     // Sweet Hills: bouncy and sugary, D major, marimba (long notes are rolled)
-    sweet: { bpm: 126, reverb: 0.25, level: 0.38, tracks: [
+    sweet: { bpm: 126, reverb: 0.25, level: 0.39, tracks: [
       { inst: "marimba", vol: 0.17, oct: 0, notes: [
         ["D5", .5], ["F#5", .5], ["A5", .5], ["F#5", .5], ["B5", 1], ["A5", 1],
         ["B5", 3], ["A5", 1],
@@ -211,7 +212,7 @@ const MUSIC = (() => {
     ] },
 
     // Spooky Castle (and the Dark Tower): tiptoe-spooky but silly, D minor, plucked strings (long notes are bowed)
-    castle: { bpm: 108, reverb: 0.4, level: 0.49, tracks: [
+    castle: { bpm: 108, reverb: 0.4, level: 0.51, tracks: [
       { inst: "pluck", vol: 0.15, oct: 0, notes: [
         ["D5", .5], [null, .5], ["A4", .5], ["D5", .5], ["F5", 1], ["E5", 1],
         ["D5", .5], [null, .5], ["A4", .5], ["D5", .5], ["E5", 2],
