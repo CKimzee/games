@@ -15,6 +15,19 @@ const MUSIC = (() => {
   const bass = (roots, pattern = "rf") => roots.flatMap(([root, fifth]) =>
     pattern === "drive" ? Array(8).fill(0).map((_, i) => [i % 2 ? fifth : root, 0.5]) : [[root, 1], [fifth, 1], [root, 1], [fifth, 1]]);
 
+  // Bass lines built one measure at a time, so the bass can change from section to section.
+  const SH = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  const shift = (n, k) => { const m = n.match(/^([A-G]#?)(\d)$/), i = SH.indexOf(m[1]) + +m[2] * 12 + k; return SH[i % 12] + Math.floor(i / 12); };
+  const BASS = {
+    hold: r => [[r, 4]],                                                             // one long tone
+    half: r => [[r, 2], [shift(r, 7), 2]],                                           // two calm half notes
+    walk: (r, next) => [[r, 1], [shift(r, 7), 1], [shift(r, 12), 1], [shift(next, -1), 1]], // walks up and leads into the next chord
+    sync: r => [[r, 1.5], [shift(r, 7), 1.5], [shift(r, 12), 1]],                     // a lilting 3-3-2 rhythm
+    bounce: r => { const f = shift(r, 7), o = shift(r, 12); return [[r, .5], [null, .5], [o, .5], [r, .5], [f, .5], [null, .5], [o, .5], [f, .5]]; },
+    tiptoe: r => [[r, .5], [null, 1.5], [shift(r, 7), .5], [null, 1.5]]              // sneaky, with space
+  };
+  const line = spec => spec.flatMap(([r, pat], i) => BASS[pat](r, (spec[i + 1] || spec[0])[0]));
+
   // ---------- soft instruments: play(ctx, frequency, start, length, output, volume) ----------
   function tone(ctx, type, f, t, out, shape, detune = 0, stopAt = 4) {
     const o = ctx.createOscillator(), g = ctx.createGain();
@@ -24,13 +37,16 @@ const MUSIC = (() => {
   const INST = {
     // a sweet chiming music box
     musicBox(ctx, f, t, dur, out, vol) {
-      [[1, 1, 1.6], [2, 0.25, 0.6], [5.4, 0.06, 0.25]].forEach(([m, a, d]) =>
-        tone(ctx, "sine", f * m, t, out, g => { g.setValueAtTime(0, t); g.linearRampToValueAtTime(vol * a, t + 0.004); g.exponentialRampToValueAtTime(0.0001, t + d); }, 0, 1.7));
+      const ring = Math.max(1.6, dur * 1.1); // long notes ring out longer
+      [[1, 1, ring], [2, 0.25, 0.6], [5.4, 0.06, 0.25]].forEach(([m, a, d]) =>
+        tone(ctx, "sine", f * m, t, out, g => { g.setValueAtTime(0, t); g.linearRampToValueAtTime(vol * a, t + 0.004); g.exponentialRampToValueAtTime(0.0001, t + d); }, 0, d + 0.1));
     },
     // wooden mallets
     marimba(ctx, f, t, dur, out, vol) {
-      [[1, 1, 0.7], [4, 0.18, 0.12], [9.9, 0.05, 0.05]].forEach(([m, a, d]) =>
-        tone(ctx, "sine", f * m, t, out, g => { g.setValueAtTime(0, t); g.linearRampToValueAtTime(vol * a, t + 0.003); g.exponentialRampToValueAtTime(0.0001, t + d); }, 0, 0.8));
+      const strike = (at, v) => [[1, 1, 0.7], [4, 0.18, 0.12], [9.9, 0.05, 0.05]].forEach(([m, a, d]) =>
+        tone(ctx, "sine", f * m, at, out, g => { g.setValueAtTime(0, at); g.linearRampToValueAtTime(v * a, at + 0.003); g.exponentialRampToValueAtTime(0.0001, at + d); }, 0, 0.8));
+      strike(t, vol);
+      if (dur > 0.8) for (let at = t + 0.11; at < t + dur - 0.05; at += 0.11) strike(at, vol * 0.42); // a soft roll holds long notes
     },
     // soft breathy flute with a gentle wobble
     flute(ctx, f, t, dur, out, vol) {
@@ -44,6 +60,14 @@ const MUSIC = (() => {
     },
     // plucked strings (pizzicato): bright for an instant, then mellow
     pluck(ctx, f, t, dur, out, vol) {
+      if (dur > 0.8) { // long notes are bowed instead of plucked
+        const bl = ctx.createBiquadFilter(); bl.type = "lowpass"; bl.frequency.value = Math.min(f * 2.5, 2200); bl.connect(out);
+        const o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+        o.type = "sawtooth"; o.frequency.value = f; lfo.frequency.value = 5.5; lg.gain.value = f * 0.005; lfo.connect(lg); lg.connect(o.frequency);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * 0.55, t + 0.18); g.gain.setValueAtTime(vol * 0.55, t + dur * 0.8); g.gain.linearRampToValueAtTime(0, t + dur + 0.25);
+        o.connect(g); g.connect(bl); o.start(t); o.stop(t + dur + 0.3); lfo.start(t); lfo.stop(t + dur + 0.3);
+        return;
+      }
       const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.Q.value = 1;
       lp.frequency.setValueAtTime(Math.min(f * 4, 3000), t); lp.frequency.exponentialRampToValueAtTime(f * 1.3, t + 0.2); lp.connect(out);
       tone(ctx, "sawtooth", f, t, lp, g => { g.setValueAtTime(0, t); g.linearRampToValueAtTime(vol, t + 0.004); g.exponentialRampToValueAtTime(0.0001, t + 0.55); }, 0, 0.6);
@@ -55,6 +79,13 @@ const MUSIC = (() => {
       [-5, 5].forEach(det => tone(ctx, "sawtooth", f, t, lp, g => {
         g.setValueAtTime(0, t); g.linearRampToValueAtTime(vol * 0.5, t + 0.04); g.setValueAtTime(vol * 0.5, t + dur * 0.8); g.linearRampToValueAtTime(0, t + dur + 0.1);
       }, det, dur + 0.15));
+    },
+    // deep held tone with a slow shimmer, for the sea and the cave
+    drone(ctx, f, t, dur, out, vol) {
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700; lp.connect(out);
+      [[0.5, 0.35, 0], [1, 0.6, -4], [1, 0.6, 4], [2, 0.22, 0]].forEach(([m, a, det]) =>
+        tone(ctx, "sine", f * m, t, lp, g => { g.setValueAtTime(0, t); g.linearRampToValueAtTime(vol * a, t + 0.4); g.linearRampToValueAtTime(vol * a * 0.75, t + dur);
+          g.linearRampToValueAtTime(0, t + dur + 0.7); }, det, dur + 0.8));
     },
     // soft round bass
     softBass(ctx, f, t, dur, out, vol) {
@@ -90,31 +121,32 @@ const MUSIC = (() => {
     ] },
 
     // Meadow: sunny and bouncy, C major, music box
-    meadow: { bpm: 116, reverb: 0.3, level: 0.35, tracks: [
+    meadow: { bpm: 116, reverb: 0.3, level: 0.41, tracks: [
       { inst: "musicBox", vol: 0.13, oct: 0, notes: [
         ["E5", .5], ["G5", .5], ["C6", 1], ["G5", .5], ["E5", .5], ["D5", 1],
-        ["C5", .5], ["D5", .5], ["E5", .5], ["G5", .5], ["A5", 1], ["G5", 1],
+        ["C5", .5], ["D5", .5], ["E5", 1], ["G5", 2],
         ["F5", .5], ["A5", .5], ["C6", 1], ["A5", .5], ["F5", .5], ["E5", 1],
-        ["D5", .5], ["E5", .5], ["F5", .5], ["D5", .5], ["G5", 2],
+        ["D5", 1], ["G5", 3],
         ["E5", .5], ["G5", .5], ["C6", 1], ["G5", .5], ["E5", .5], ["D5", 1],
-        ["C5", .5], ["D5", .5], ["E5", .5], ["G5", .5], ["A5", 1], ["C6", 1],
-        ["B5", .5], ["A5", .5], ["G5", .5], ["F5", .5], ["E5", 1], ["D5", 1],
-        ["C5", 2], [null, 2],
+        ["A5", 1.5], ["G5", .5], ["E5", 2],
+        ["F5", 1], ["E5", 1], ["D5", 2],
+        ["C5", 4],
         // verse B
         ["A5", .5], ["G5", .5], ["E5", 1], ["G5", .5], ["A5", .5], ["C6", 1],
-        ["B5", .5], ["A5", .5], ["G5", 1], ["E5", 2],
-        ["F5", .5], ["E5", .5], ["D5", 1], ["F5", .5], ["A5", .5], ["G5", 1],
-        ["E5", .5], ["D5", .5], ["C5", .5], ["D5", .5], ["E5", 2],
+        ["B5", 1], ["G5", 1], ["E5", 2],
+        ["F5", 2], ["A5", 2],
+        ["G5", 4],
         ["A5", .5], ["G5", .5], ["E5", 1], ["G5", .5], ["A5", .5], ["C6", 1],
         ["D6", .5], ["C6", .5], ["B5", 1], ["A5", 1], ["G5", 1],
-        ["F5", .5], ["E5", .5], ["D5", .5], ["G5", .5], ["C6", 1], ["B5", 1],
-        ["C6", 2], [null, 2] ] },
-      { inst: "softBass", vol: 0.16, oct: 0, notes: bass([["C3", "G3"], ["C3", "G3"], ["F3", "C4"], ["G3", "D4"], ["C3", "G3"], ["A2", "E3"], ["G2", "D3"], ["C3", "G3"],
-        ["A2", "E3"], ["E2", "B2"], ["D3", "A3"], ["C3", "G3"], ["A2", "E3"], ["G2", "D3"], ["G2", "D3"], ["C3", "G3"]]) }
+        ["D6", 2], ["B5", 2],
+        ["C6", 4] ] },
+      { inst: "softBass", vol: 0.16, oct: 0, notes: line([
+        ["C3", "half"], ["C3", "half"], ["F2", "half"], ["G2", "half"], ["C3", "walk"], ["A2", "walk"], ["G2", "walk"], ["C3", "hold"],
+        ["A2", "sync"], ["E2", "sync"], ["D3", "sync"], ["C3", "hold"], ["A2", "walk"], ["G2", "walk"], ["G2", "walk"], ["C3", "hold"]]) }
     ] },
 
-    // Sunken Sea: gentle and swaying, F major, soft flute
-    sea: { bpm: 100, reverb: 0.4, level: 0.24, tracks: [
+    // Sunken Sea: gentle, deep and swaying, F major, soft flute over a deep held tone
+    sea: { bpm: 100, reverb: 0.45, level: 0.22, tracks: [
       { inst: "flute", vol: 0.16, oct: -1, notes: [
         ["F5", 1.5], ["A5", .5], ["C6", 1], ["A5", 1],   ["G5", 1.5], ["A5", .5], ["G5", 1], ["F5", 1],
         ["D5", 1.5], ["F5", .5], ["A5", 1], ["G5", 1],   ["E5", 1.5], ["G5", .5], ["C5", 2],
@@ -130,12 +162,13 @@ const MUSIC = (() => {
         ["A4", 2], ["C5", 2], ["F4", 2], ["A4", 2], ["C5", 2], ["G4", 2], ["A4", 3], [null, 1],
         ["F4", 2], ["A4", 2], ["E4", 2], ["G4", 2], ["D4", 2], ["F4", 2], ["E4", 2], ["G4", 2],
         ["F4", 2], ["A4", 2], ["D4", 2], ["F4", 2], ["C4", 2], ["E4", 2], ["F4", 3], [null, 1] ] },
-      { inst: "softBass", vol: 0.16, oct: 0, notes: bass([["F2", "C3"], ["C3", "G3"], ["D3", "A3"], ["C3", "G3"], ["F2", "C3"], ["D3", "A3"], ["C3", "G3"], ["F2", "C3"],
-        ["D3", "A3"], ["F2", "C3"], ["A#2", "F3"], ["C3", "G3"], ["D3", "A3"], ["A#2", "F3"], ["C3", "G3"], ["F2", "C3"]]) }
+      { inst: "drone", vol: 0.11, oct: 0, notes: line([
+        ["F2", "hold"], ["C3", "hold"], ["D3", "hold"], ["C3", "hold"], ["F2", "hold"], ["D3", "hold"], ["C3", "hold"], ["F2", "hold"],
+        ["D3", "hold"], ["F2", "hold"], ["A#2", "hold"], ["C3", "hold"], ["D3", "hold"], ["A#2", "hold"], ["C3", "hold"], ["F2", "hold"]]) }
     ] },
 
-    // Crystal Cave: twinkly and mysterious, A minor, marimba with a cave echo
-    cave: { bpm: 92, reverb: 0.35, echo: 0.3, level: 0.4, tracks: [
+    // Crystal Cave: twinkly and eerie, A minor, marimba with a cave echo over a deep held tone
+    cave: { bpm: 92, reverb: 0.4, echo: 0.3, level: 0.32, tracks: [
       { inst: "marimba", vol: 0.13, oct: 0, notes: arp(["Am", "F", "C", "G", "Am", "F", "E", "E", "Dm", "Am", "E", "Am", "F", "C", "E", "Am"]) },
       { inst: "musicBox", vol: 0.09, oct: 0, notes: [
         [null, 2], ["E5", 1], ["C5", 1], [null, 2], ["F5", 1], ["A5", 1],
@@ -147,56 +180,59 @@ const MUSIC = (() => {
         ["G#5", 2], ["B5", 2], ["A5", 3], [null, 1],
         [null, 2], ["C6", 1], ["A5", 1], ["G5", 2], ["E5", 2],
         ["D5", 2], ["B4", 2], ["A4", 3], [null, 1] ] },
-      { inst: "softBass", vol: 0.15, oct: 0, notes: bass([["A2", "E3"], ["F2", "C3"], ["C3", "G3"], ["G2", "D3"], ["A2", "E3"], ["F2", "C3"], ["E2", "B2"], ["E2", "B2"],
-        ["D3", "A3"], ["A2", "E3"], ["E2", "B2"], ["A2", "E3"], ["F2", "C3"], ["C3", "G3"], ["E2", "B2"], ["A2", "E3"]]) }
+      { inst: "drone", vol: 0.11, oct: 0, notes: line([
+        ["A2", "hold"], ["F2", "hold"], ["C3", "hold"], ["G2", "hold"], ["A2", "hold"], ["F2", "hold"], ["E2", "hold"], ["E2", "hold"],
+        ["D3", "hold"], ["A2", "hold"], ["E2", "hold"], ["A2", "hold"], ["F2", "hold"], ["C3", "hold"], ["E2", "hold"], ["A2", "hold"]]) }
     ] },
 
-    // Sweet Hills: bouncy and sugary, D major, marimba
+    // Sweet Hills: bouncy and sugary, D major, marimba (long notes are rolled)
     sweet: { bpm: 126, reverb: 0.25, level: 0.38, tracks: [
       { inst: "marimba", vol: 0.17, oct: 0, notes: [
         ["D5", .5], ["F#5", .5], ["A5", .5], ["F#5", .5], ["B5", 1], ["A5", 1],
-        ["G5", .5], ["F#5", .5], ["E5", .5], ["F#5", .5], ["D5", 2],
+        ["B5", 3], ["A5", 1],
         ["E5", .5], ["G5", .5], ["B5", .5], ["G5", .5], ["C#6", 1], ["B5", 1],
-        ["A5", .5], ["B5", .5], ["A5", .5], ["G5", .5], ["F#5", 1], ["E5", 1],
+        ["E5", 1], ["A5", 3],
         ["D5", .5], ["F#5", .5], ["A5", .5], ["F#5", .5], ["B5", 1], ["D6", 1],
-        ["C#6", .5], ["B5", .5], ["A5", .5], ["G5", .5], ["F#5", 2],
+        ["E6", 2], ["C#6", 2],
         ["G5", .5], ["B5", .5], ["A5", .5], ["F#5", .5], ["E5", 1], ["C#5", 1],
-        ["D5", 2], [null, 2],
+        ["D5", 4],
         // verse B
-        ["B5", 1], ["A5", .5], ["G5", .5], ["F#5", 1], ["A5", 1],
-        ["G5", 1], ["F#5", .5], ["E5", .5], ["D5", 2],
+        ["B5", 2], ["D6", 2],
+        ["A5", 1], ["F#5", 1], ["D5", 2],
         ["E5", 1], ["F#5", .5], ["G5", .5], ["A5", 1], ["B5", 1],
-        ["A5", 3], [null, 1],
+        ["A5", 4],
         ["B5", 1], ["C#6", .5], ["D6", .5], ["B5", 1], ["A5", 1],
-        ["G5", .5], ["A5", .5], ["B5", .5], ["G5", .5], ["F#5", 2],
+        ["D6", 3], ["B5", 1],
         ["E5", .5], ["F#5", .5], ["G5", .5], ["E5", .5], ["A5", 1], ["C#5", 1],
-        ["D5", 3], [null, 1] ] },
-      { inst: "softBass", vol: 0.16, oct: 0, notes: bass([["D3", "A3"], ["G2", "D3"], ["E2", "B2"], ["A2", "E3"], ["D3", "A3"], ["A2", "E3"], ["A2", "E3"], ["D3", "A3"],
-        ["G2", "D3"], ["D3", "A3"], ["E2", "B2"], ["A2", "E3"], ["G2", "D3"], ["G2", "D3"], ["A2", "E3"], ["D3", "A3"]]) }
+        ["D5", 4] ] },
+      { inst: "softBass", vol: 0.16, oct: 0, notes: line([
+        ["D3", "bounce"], ["G2", "bounce"], ["E2", "bounce"], ["A2", "bounce"], ["D3", "sync"], ["A2", "sync"], ["A2", "sync"], ["D3", "hold"],
+        ["G2", "half"], ["D3", "half"], ["E2", "half"], ["A2", "hold"], ["G2", "bounce"], ["G2", "bounce"], ["A2", "bounce"], ["D3", "hold"]]) }
     ] },
 
-    // Spooky Castle (and the Dark Tower): tiptoe-spooky but silly, D minor, plucked strings
-    castle: { bpm: 108, reverb: 0.35, level: 0.45, tracks: [
+    // Spooky Castle (and the Dark Tower): tiptoe-spooky but silly, D minor, plucked strings (long notes are bowed)
+    castle: { bpm: 108, reverb: 0.4, level: 0.49, tracks: [
       { inst: "pluck", vol: 0.15, oct: 0, notes: [
         ["D5", .5], [null, .5], ["A4", .5], ["D5", .5], ["F5", 1], ["E5", 1],
         ["D5", .5], [null, .5], ["A4", .5], ["D5", .5], ["E5", 2],
         ["F5", .5], [null, .5], ["C5", .5], ["F5", .5], ["A5", 1], ["G5", 1],
-        ["F5", .5], ["E5", .5], ["D5", .5], ["C#5", .5], ["D5", 2],
+        ["E5", 4],
         ["D5", .5], [null, .5], ["A4", .5], ["D5", .5], ["F5", 1], ["A5", 1],
-        ["A#5", .5], ["A5", .5], ["G5", .5], ["F5", .5], ["E5", 2],
+        ["A#5", 3], ["A5", 1],
         ["F5", .5], ["G5", .5], ["A5", .5], ["F5", .5], ["E5", .5], ["F5", .5], ["D5", 1],
         ["C#5", 1], ["E5", 1], ["A4", 2],
         // verse B
-        ["A5", .5], [null, .5], ["F5", .5], ["A5", .5], ["D6", 1], ["C6", 1],
+        ["A5", 1], ["D6", 3],
         ["A#5", .5], [null, .5], ["G5", .5], ["A#5", .5], ["A5", 2],
-        ["G5", .5], [null, .5], ["E5", .5], ["G5", .5], ["A#5", 1], ["A5", 1],
-        ["G5", .5], ["F5", .5], ["E5", .5], ["D5", .5], ["E5", 2],
-        ["F5", .5], ["E5", .5], ["D5", .5], ["E5", .5], ["F5", 1], ["G5", 1],
-        ["A5", .5], ["G5", .5], ["F5", .5], ["G5", .5], ["A5", 2],
+        ["G5", 2], ["E5", 2],
+        ["C#5", 4],
+        ["D5", .5], [null, .5], ["F5", .5], [null, .5], ["A#5", 1], ["A5", 1],
+        ["C6", 3], ["A5", 1],
         ["A#5", .5], ["A5", .5], ["G5", .5], ["F5", .5], ["E5", 1], ["C#5", 1],
-        ["D5", 2], [null, 2] ] },
-      { inst: "softBass", vol: 0.17, oct: 0, notes: bass([["D3", "A2"], ["D3", "A2"], ["F3", "C3"], ["A2", "D3"], ["D3", "A2"], ["A#2", "F3"], ["F3", "C3"], ["A2", "E3"],
-        ["D3", "A2"], ["G2", "D3"], ["C3", "G2"], ["A2", "E3"], ["A#2", "F3"], ["F2", "C3"], ["A2", "E3"], ["D3", "A2"]]) }
+        ["D5", 4] ] },
+      { inst: "softBass", vol: 0.17, oct: 0, notes: line([
+        ["D3", "tiptoe"], ["D3", "tiptoe"], ["F2", "tiptoe"], ["A2", "hold"], ["D3", "walk"], ["A#2", "walk"], ["F2", "walk"], ["A2", "half"],
+        ["D3", "hold"], ["G2", "hold"], ["C3", "half"], ["A2", "hold"], ["A#2", "tiptoe"], ["F2", "tiptoe"], ["A2", "walk"], ["D3", "hold"]]) }
     ] },
 
     // World bosses: faster and driving, E minor, warm brass
