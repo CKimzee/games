@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Word Garden">
+<meta name="theme-color" content="#2f6b4a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Word Garden</title>
+<style>
+  :root { --text: #fffaf0; --gold: #ffd54a; --cell: 44px; --wheel: 300px; --bg1: #6fbf73; --bg2: #2f6b4a; --bg3: #1f4a34; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg3); }
+  html, body {
+    margin: 0; height: 100%; color: var(--text); overflow: hidden;
+    font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  }
+  body {
+    position: fixed; inset: 0; height: auto; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: radial-gradient(circle at 50% 0%, var(--bg1), var(--bg2) 60%, var(--bg3));
+    transition: background 0.6s;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 0; gap: 10px; }
+  h1 { margin: 0; font-size: 26px; text-shadow: 0 2px 0 rgba(0,0,0,0.25); white-space: nowrap; }
+  .icon-btn { background: rgba(255,255,255,0.18); border: 2px solid rgba(255,255,255,0.35); color: var(--text); border-radius: 14px; font-size: 22px; width: 48px; height: 48px; cursor: pointer; font-family: inherit; }
+  .status { display: flex; justify-content: center; gap: 10px; font-size: 19px; padding-top: 4px; }
+  .status > div, .status > button { background: rgba(0,0,0,0.22); border-radius: 12px; padding: 3px 14px; border: none; color: inherit; font: inherit; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 6px 10px; gap: 8px; }
+  main.side { flex-direction: row; }
+  #gridBox { position: relative; flex: none; }
+  .cell { position: absolute; width: calc(var(--cell) - 4px); height: calc(var(--cell) - 4px); border-radius: calc(var(--cell) * 0.18);
+    background: rgba(255,255,255,0.28); box-shadow: inset 0 -3px 0 rgba(0,0,0,0.12); display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--cell) * 0.58); font-weight: 800; color: #2a4a33; text-transform: uppercase; transition: background 0.25s, transform 0.25s; }
+  .cell.on { background: #fffdf5; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.15), 0 2px 4px rgba(0,0,0,0.2); }
+  .cell.hint { color: #a08a5a; background: #fff3d0; }
+  .cell.pop { animation: pop 0.45s ease-out backwards; }
+  .cell.again { animation: wiggle 0.5s; }
+  @keyframes pop { from { transform: scale(0.3); } 60% { transform: scale(1.2); } }
+  @keyframes wiggle { 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+  #playBox { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
+  #word { min-height: 46px; display: flex; gap: 4px; align-items: center; justify-content: center; }
+  #word span { background: #fffdf5; color: #2a4a33; font-weight: 800; font-size: 28px; border-radius: 10px; min-width: 36px; height: 42px; display: flex; align-items: center; justify-content: center; text-transform: uppercase; box-shadow: 0 3px 0 rgba(0,0,0,0.2); }
+  #word.bad { animation: shake 0.4s; }
+  #word.good span { background: #7dff9a; }
+  #word.bonus span { background: var(--gold); }
+  @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+  .wheelRow { display: flex; align-items: center; gap: 12px; }
+  #wheel { width: var(--wheel); height: var(--wheel); position: relative; touch-action: none; flex: none; }
+  #wheel svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .letter { position: absolute; width: calc(var(--wheel) * 0.2); height: calc(var(--wheel) * 0.2); margin: calc(var(--wheel) * -0.1); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: calc(var(--wheel) * 0.12); color: #6a3a10; text-transform: uppercase;
+    background: radial-gradient(circle at 40% 35%, #fff8d8, #ffd54a); box-shadow: 0 3px 0 rgba(0,0,0,0.25); transition: left 0.35s, top 0.35s, transform 0.12s; pointer-events: none; }
+  .letter.sel { background: radial-gradient(circle at 40% 35%, #ffffff, #ff9ac8); color: #6a1040; transform: scale(1.12); }
+  .side-btn { width: 56px; height: 56px; border-radius: 50%; font-size: 26px; position: relative; }
+  .side-btn .badge { position: absolute; right: -6px; top: -6px; background: var(--gold); color: #4a3000; border-radius: 12px; font-size: 14px; min-width: 22px; height: 22px; line-height: 22px; font-weight: 800; }
+  #say { min-height: 22px; text-align: center; font-size: 17px; color: var(--gold); text-shadow: 0 1px 0 rgba(0,0,0,0.3); }
+
+  .overlay { position: fixed; inset: 0; display: none; z-index: 12; background: rgba(15,35,25,0.88); flex-direction: column; align-items: center; justify-content: flex-start; padding: 26px 18px; overflow-y: auto; }
+  .overlay.show { display: flex; }
+  .ov-in { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; max-width: 640px; text-align: center; }
+  .ov-in h2 { margin: 0; font-size: 40px; }
+  .ov-in p { margin: 0; font-size: 22px; line-height: 1.35; }
+  .btn { background: rgba(255,255,255,0.18); color: var(--text); border: 2px solid rgba(255,255,255,0.35); border-radius: 18px; font: inherit; font-size: 21px; padding: 11px 22px; cursor: pointer; }
+  .btn.big { background: var(--gold); color: #4a3000; border: none; font-size: 28px; padding: 16px 40px; }
+  #tip.show { animation: fadeIn 0.3s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: scale(0.96); } }
+  .card { background: #2f6b4a; border: 3px solid var(--gold); border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 14px; align-items: center; max-width: 520px; }
+  #levelGrid { display: grid; grid-template-columns: repeat(auto-fill, 70px); gap: 10px; width: 100%; justify-content: center; }
+  #levelGrid button { height: 70px; padding: 0; font-size: 24px; }
+  #levelGrid button.done { background: rgba(125,255,154,0.25); }
+  #levelGrid button.cur { background: rgba(255,213,74,0.45); }
+  #bonusList { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; font-size: 20px; }
+  #bonusList span { background: rgba(255,255,255,0.15); border-radius: 10px; padding: 4px 10px; text-transform: uppercase; }
+  .petal { position: fixed; top: -24px; font-size: 26px; z-index: 13; pointer-events: none; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
+
+  @media (max-width: 520px), (max-height: 600px) {
+    header { padding: 8px 10px 0; } h1 { font-size: 20px; }
+    .icon-btn { width: 40px; height: 40px; font-size: 19px; border-radius: 12px; }
+    .status { font-size: 16px; }
+    #word span { font-size: 22px; min-width: 30px; height: 34px; } #word { min-height: 36px; }
+    .side-btn { width: 46px; height: 46px; font-size: 21px; }
+    #say { font-size: 14px; min-height: 18px; }
+  }
+  @media (max-height: 430px) {
+    header { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top); z-index: 3; pointer-events: none; }
+    header .icon-btn { pointer-events: auto; } h1 { display: none; }
+    .status { padding: 6px 56px 0; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button class="icon-btn" id="soundBtn" aria-label="Sound on or off">🔊</button>
+  <h1>🌻 Word Garden</h1>
+  <button class="icon-btn" id="levelsBtn" aria-label="Pick a level">☰</button>
+</header>
+<div class="status">
+  <div id="levelLabel">Level 1</div>
+  <button id="bonusBtn" aria-label="Bonus words">⭐ <span id="bonusCount">0</span></button>
+</div>
+<main id="main">
+  <div id="gridBox"></div>
+  <div id="playBox">
+    <div id="word"></div>
+    <div class="wheelRow">
+      <button class="icon-btn side-btn" id="shuffleBtn" aria-label="Shuffle the letters">🔀</button>
+      <div id="wheel"><svg id="wheelSvg"></svg></div>
+      <button class="icon-btn side-btn" id="hintBtn" aria-label="Show a letter">💡<span class="badge" id="hintCount">3</span></button>
+    </div>
+  </div>
+</main>
+<div id="say"></div>
+
+<div class="overlay" id="win"><div class="ov-in">
+  <h2 id="winTitle">Wonderful! 🌷</h2>
+  <p id="winMsg"></p>
+  <button class="btn big" id="nextBtn">Next level ➜</button>
+</div></div>
+<div class="overlay" id="levels"><div class="ov-in">
+  <h2>Pick a level</h2>
+  <div id="levelGrid"></div>
+  <button class="btn" id="closeLevels">Close</button>
+</div></div>
+<div class="overlay" id="bonus"><div class="ov-in">
+  <h2>⭐ Bonus words</h2>
+  <p id="bonusNote"></p>
+  <div id="bonusList"></div>
+  <button class="btn" id="closeBonus">Close</button>
+</div></div>
+<div class="overlay" id="tip"><div class="ov-in"><div class="card">
+  <h2 id="tipTitle"></h2>
+  <p id="tipText"></p>
+  <button class="btn big" id="tipOk">Let's go!</button>
+</div></div></div>
+
+<script src="levels.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Backgrounds change every 10 levels, like walking through different gardens.
+  const THEMES = [["#6fbf73", "#2f6b4a", "#1f4a34"], ["#f2c94c", "#b9772a", "#6a3f16"], ["#b79ce8", "#6a4fa8", "#3a2a66"],
+                  ["#6cc4e8", "#2c7fb0", "#16486a"], ["#ff9a8a", "#c0506a", "#6a2240"], ["#4a6aa8", "#22305a", "#0f1630"]];
+
+  // ---------- saved progress (on this device only) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("garden:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("garden:" + k, JSON.stringify(v)); } catch {} }
+  };
+  let level = Math.min(store.get("level", 1), LEVELS.length), maxLevel = store.get("maxLevel", 1);
+  let hints = store.get("hints", 3), bonusTotal = store.get("bonusTotal", 0), tipsSeen = store.get("tips", {});
+
+  // ---------- sound (soft and short) and reading words aloud ----------
+  let soundOn = store.get("sound", true), audio = null;
+  function beep(freq, dur = 0.12, type = "sine", vol = 0.1, delay = 0) {
+    if (!soundOn) return;
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+    } catch {}
+  }
+  // iPad sound: wake it on every touch (a finger lifting counts as permission; a finger landing doesn't)
+  function wakeAudio() {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state !== "running") {
+        audio.resume().catch(() => {});
+        const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(0);
+      }
+    } catch {}
+  }
+  ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && audio) audio.resume().catch(() => {}); });
+  const NOTES = [523, 587, 659, 698, 784, 880, 988, 1047];
+  const sfx = {
+    letter: n => beep(NOTES[Math.min(n, 7)], 0.09, "sine", 0.09),
+    good: () => [659, 784, 1047].forEach((f, i) => beep(f, 0.14, "sine", 0.1, i * 0.08)),
+    bonus: () => [1047, 1319, 1568].forEach((f, i) => beep(f, 0.12, "triangle", 0.08, i * 0.06)),
+    nope: () => beep(196, 0.16, "triangle", 0.1),
+    again: () => { beep(523, 0.08, "sine", 0.08); beep(523, 0.08, "sine", 0.08, 0.12); },
+    hint: () => beep(880, 0.2, "sine", 0.08),
+    shuffle: () => [392, 494, 587].forEach((f, i) => beep(f, 0.06, "triangle", 0.07, i * 0.04)),
+    win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, 0.22, "sine", 0.1, i * 0.12))
+  };
+  function speak(text) {
+    if (!soundOn || !("speechSynthesis" in window)) return;
+    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 0.85; u.pitch = 1.1; speechSynthesis.speak(u); } catch {}
+  }
+
+  // ---------- level state ----------
+  let L, found, revealed, bonusFound, letters, done = false;
+  function startLevel(n) {
+    level = n; store.set("level", level);
+    L = LEVELS[n - 1]; done = false;
+    const saved = store.get("progress", null);
+    const mine = saved && saved.level === n;
+    found = new Set(mine ? saved.found : []);
+    revealed = new Set(mine ? saved.revealed : []);   // "row,col" cells shown by hints
+    bonusFound = new Set(mine ? saved.bonus : []);
+    letters = L.l.split("");
+    const th = THEMES[Math.floor((n - 1) / 10) % THEMES.length];
+    document.documentElement.style.setProperty("--bg1", th[0]); document.documentElement.style.setProperty("--bg2", th[1]); document.documentElement.style.setProperty("--bg3", th[2]);
+    $("levelLabel").textContent = "Level " + n;
+    say("");
+    buildGrid(); buildWheel(); layout(); renderGrid(); updateCounts();
+    showTip();
+  }
+  function saveProgress() { store.set("progress", { level, found: [...found], revealed: [...revealed], bonus: [...bonusFound] }); }
+  function updateCounts() { $("bonusCount").textContent = bonusTotal; $("hintCount").textContent = hints; }
+  function say(t) { $("say").textContent = t; }
+  const cellsOf = ([w, r, c, d]) => [...w].map((ch, i) => [d === "h" ? r : r + i, d === "h" ? c + i : c, ch]);
+
+  // ---------- the crossword ----------
+  let cellEls = {};
+  function buildGrid() {
+    const box = $("gridBox"); box.innerHTML = ""; cellEls = {};
+    L.w.forEach(entry => cellsOf(entry).forEach(([r, c]) => {
+      const k = r + "," + c; if (cellEls[k]) return;
+      const el = document.createElement("div"); el.className = "cell"; box.appendChild(el); cellEls[k] = el;
+      el.dataset.r = r; el.dataset.c = c;
+    }));
+  }
+  function renderGrid(popWord) {
+    const shown = {};
+    L.w.forEach(entry => { if (found.has(entry[0])) cellsOf(entry).forEach(([r, c, ch]) => shown[r + "," + c] = ch); });
+    Object.entries(cellEls).forEach(([k, el]) => {
+      const [r, c] = k.split(",").map(Number);
+      const letter = shown[k] || (revealed.has(k) ? letterAt(r, c) : "");
+      el.textContent = letter;
+      el.classList.toggle("on", !!shown[k]); el.classList.toggle("hint", !shown[k] && revealed.has(k));
+    });
+    if (popWord) cellsOf(L.w.find(e => e[0] === popWord)).forEach(([r, c], i) => {
+      const el = cellEls[r + "," + c]; el.classList.remove("pop"); void el.offsetWidth; el.style.animationDelay = i * 0.07 + "s"; el.classList.add("pop");
+    });
+  }
+  function letterAt(r, c) { for (const e of L.w) for (const [rr, cc, ch] of cellsOf(e)) if (rr === r && cc === c) return ch; return ""; }
+
+  // ---------- the flower of letters ----------
+  let pos = [];   // letter centers, in wheel pixels
+  function buildWheel() {
+    const wheel = $("wheel"); wheel.querySelectorAll(".letter").forEach(e => e.remove());
+    letters.forEach((ch, i) => { const el = document.createElement("div"); el.className = "letter"; el.textContent = ch; el.dataset.i = i; wheel.appendChild(el); });
+  }
+  function placeLetters() {
+    const S = $("wheel").offsetWidth, R = S * 0.33, n = letters.length;
+    pos = letters.map((_, i) => { const a = -Math.PI / 2 + (i / n) * Math.PI * 2; return [S / 2 + Math.cos(a) * R, S / 2 + Math.sin(a) * R]; });
+    $("wheel").querySelectorAll(".letter").forEach(el => { const i = +el.dataset.i; el.style.left = pos[i][0] + "px"; el.style.top = pos[i][1] + "px"; el.textContent = letters[i]; });
+    drawFlower();
+  }
+  function drawFlower(path) {
+    const S = $("wheel").offsetWidth, n = letters.length, c = S / 2;
+    let petals = "";
+    for (let i = 0; i < n; i++) {
+      const a = (-90 + (i / n) * 360);
+      petals += `<ellipse cx="${c}" cy="${c - S * 0.27}" rx="${S * 0.14}" ry="${S * 0.24}" fill="rgba(255,255,255,0.22)" transform="rotate(${a + 180 / n} ${c} ${c})"/>`;
+    }
+    let line = "";
+    if (path && path.length) line = `<polyline points="${path.map(p => p.join(",")).join(" ")}" fill="none" stroke="#ff7ab8" stroke-width="${S * 0.035}" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>`;
+    $("wheelSvg").setAttribute("viewBox", `0 0 ${S} ${S}`);
+    $("wheelSvg").innerHTML = `<circle cx="${c}" cy="${c}" r="${S * 0.48}" fill="rgba(255,255,255,0.12)"/>${petals}<circle cx="${c}" cy="${c}" r="${S * 0.12}" fill="#ffb347" opacity="0.9"/>${line}`;
+  }
+
+  // ---------- swiping across letters ----------
+  let chain = null;   // indexes of letters in the word being made
+  function wheelXY(e) { const r = $("wheel").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  function letterUnder(x, y) {
+    const S = $("wheel").offsetWidth, hit = S * 0.11;
+    for (let i = 0; i < pos.length; i++) if (Math.hypot(pos[i][0] - x, pos[i][1] - y) < hit) return i;
+    return -1;
+  }
+  $("wheel").addEventListener("pointerdown", e => {
+    if (done) return;
+    const [x, y] = wheelXY(e), i = letterUnder(x, y);
+    if (i < 0) return;
+    e.preventDefault(); $("wheel").setPointerCapture && $("wheel").setPointerCapture(e.pointerId);
+    chain = [i]; sfx.letter(0); showChain([x, y]);
+  });
+  $("wheel").addEventListener("pointermove", e => {
+    if (!chain) return;
+    const [x, y] = wheelXY(e), i = letterUnder(x, y);
+    if (i >= 0) {
+      if (chain.length > 1 && chain[chain.length - 2] === i) { chain.pop(); }            // slid back: undo the last letter
+      else if (!chain.includes(i)) { chain.push(i); sfx.letter(chain.length - 1); }
+    }
+    showChain([x, y]);
+  });
+  const endSwipe = () => { if (!chain) return; const w = chain.map(i => letters[i]).join(""); chain = null; showChain(); submit(w); };
+  $("wheel").addEventListener("pointerup", endSwipe);
+  $("wheel").addEventListener("pointercancel", () => { chain = null; showChain(); });
+  function showChain(finger) {
+    $("wheel").querySelectorAll(".letter").forEach(el => el.classList.toggle("sel", !!chain && chain.includes(+el.dataset.i)));
+    const w = $("word"); w.className = "";
+    w.innerHTML = chain ? chain.map(i => `<span>${letters[i]}</span>`).join("") : "";
+    drawFlower(chain ? [...chain.map(i => pos[i]), ...(finger ? [finger] : [])] : null);
+  }
+  function flashWord(word, cls, keep = 700) {
+    const w = $("word"); w.innerHTML = [...word].map(ch => `<span>${ch}</span>`).join(""); w.className = ""; void w.offsetWidth; w.className = cls;
+    clearTimeout(flashWord.t); flashWord.t = setTimeout(() => { if (!chain) { w.innerHTML = ""; w.className = ""; } }, keep);
+  }
+
+  // ---------- checking a word ----------
+  function submit(w) {
+    if (w.length < 3) { if (w.length === 2) { flashWord(w, "bad"); say("Words need at least 3 letters."); } return; }
+    const entry = L.w.find(e => e[0] === w);
+    if (entry && !found.has(w)) {
+      found.add(w); saveProgress(); sfx.good(); flashWord(w, "good"); renderGrid(w); speak(w);
+      say(["Great word!", "Nice!", "You got it!", "Super speller!", "Yes!"][found.size % 5]);
+      if (found.size === L.w.length) finish();
+      return;
+    }
+    if (entry) { sfx.again(); flashWord(w, "good"); say("You already found that one!"); cellsOf(entry).forEach(([r, c]) => { const el = cellEls[r + "," + c]; el.classList.remove("again"); void el.offsetWidth; el.classList.add("again"); }); return; }
+    if (L.b.includes(w)) {
+      if (bonusFound.has(w)) { sfx.again(); flashWord(w, "bonus"); say("You already found that bonus word!"); return; }
+      bonusFound.add(w); bonusTotal++; store.set("bonusTotal", bonusTotal); saveProgress(); sfx.bonus(); flashWord(w, "bonus"); speak(w);
+      if (bonusTotal % 3 === 0) { hints++; store.set("hints", hints); say("⭐ Bonus word! You earned a free hint 💡"); }
+      else say(`⭐ Bonus word! ${3 - (bonusTotal % 3)} more for a free hint.`);
+      updateCounts();
+      return;
+    }
+    sfx.nope(); flashWord(w, "bad", 500); say("Hmm, that's not a word here. Try again!");
+  }
+
+  // ---------- hints: show one letter of a word you haven't found ----------
+  $("hintBtn").onclick = () => {
+    if (done) return;
+    if (hints <= 0) { sfx.nope(); say("No hints left. Find bonus words ⭐ to earn more!"); return; }
+    const todo = L.w.filter(e => !found.has(e[0])).sort((a, b) => a[0].length - b[0].length);
+    for (const e of todo) {
+      const cell = cellsOf(e).find(([r, c]) => !revealed.has(r + "," + c) && !isShown(r, c));
+      if (!cell) continue;
+      revealed.add(cell[0] + "," + cell[1]); hints--; store.set("hints", hints); sfx.hint(); updateCounts();
+      // a word whose letters are all showing counts as found
+      L.w.forEach(x => { if (!found.has(x[0]) && cellsOf(x).every(([r, c]) => revealed.has(r + "," + c) || isShown(r, c))) found.add(x[0]); });
+      saveProgress(); renderGrid(); say("💡 Here's a letter!");
+      const el = cellEls[cell[0] + "," + cell[1]]; el.classList.remove("pop"); void el.offsetWidth; el.style.animationDelay = "0s"; el.classList.add("pop");
+      if (found.size === L.w.length) finish();
+      return;
+    }
+  };
+  function isShown(r, c) { return L.w.some(e => found.has(e[0]) && cellsOf(e).some(([rr, cc]) => rr === r && cc === c)); }
+
+  $("shuffleBtn").onclick = () => {
+    if (chain) return;
+    const old = letters.join("");
+    for (let k = 0; k < 10 && letters.join("") === old; k++) for (let i = letters.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [letters[i], letters[j]] = [letters[j], letters[i]]; }
+    sfx.shuffle(); placeLetters();
+  };
+
+  // ---------- level done ----------
+  const cheers = ["Wonderful! 🌷", "Amazing! 🌻", "Blooming great! 🌼", "Super speller! 🌸", "Fantastic! 🌺"];
+  function finish() {
+    done = true;
+    maxLevel = Math.max(maxLevel, Math.min(level + 1, LEVELS.length)); store.set("maxLevel", maxLevel);
+    store.set("progress", null);
+    setTimeout(() => {
+      sfx.win();
+      $("winTitle").textContent = cheers[level % cheers.length];
+      const nb = bonusFound.size;
+      $("winMsg").textContent = `You found all ${L.w.length} words!` + (nb ? ` Plus ${nb} bonus word${nb === 1 ? "" : "s"} ⭐` : "");
+      $("nextBtn").style.display = level < LEVELS.length ? "" : "none";
+      $("win").classList.add("show");
+      if (!reduceMotion) for (let i = 0; i < 30; i++) {
+        const p = document.createElement("div"); p.className = "petal"; p.textContent = ["🌸", "🌼", "🌷", "🍃", "🌻"][i % 5];
+        p.style.left = Math.random() * 100 + "vw"; p.style.animationDuration = 2 + Math.random() * 2 + "s"; p.style.animationDelay = Math.random() * 0.8 + "s";
+        document.body.appendChild(p); setTimeout(() => p.remove(), 5000);
+      }
+    }, 900);
+  }
+  $("nextBtn").onclick = () => { $("win").classList.remove("show"); startLevel(Math.min(level + 1, LEVELS.length)); };
+
+  // ---------- tips ----------
+  const TIPS = [
+    { at: 1, title: "Welcome to the Word Garden! 🌻", text: "Slide your finger across the letters on the flower to spell a word, then let go. Every word you find fills in the puzzle!" },
+    { at: 4, title: "Bonus words ⭐", text: "Found a real word that isn't in the puzzle? That's a bonus word! Every 3 bonus words earns a free hint 💡." },
+    { at: 7, title: "More letters! 🌼", text: "Now the flower has 5 letters. Stuck? Tap 🔀 to mix up the letters, or 💡 to show a letter." }
+  ];
+  let tipShownAt = 0;
+  function showTip() {
+    const t = TIPS.find(t => t.at === level);
+    if (!t || tipsSeen[t.at]) return;
+    tipsSeen[t.at] = 1; store.set("tips", tipsSeen);
+    setTimeout(() => { $("tipTitle").textContent = t.title; $("tipText").textContent = t.text; $("tip").classList.add("show"); tipShownAt = performance.now(); }, 350);
+  }
+  $("tipOk").onclick = () => { if (performance.now() - tipShownAt < 500) return; $("tip").classList.remove("show"); };
+
+  // ---------- other buttons ----------
+  $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+  $("soundBtn").onclick = () => { soundOn = !soundOn; store.set("sound", soundOn); $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
+  $("levelsBtn").onclick = () => {
+    const g = $("levelGrid"); g.innerHTML = "";
+    for (let n = 1; n <= maxLevel; n++) {
+      const b = document.createElement("button"); b.className = "btn" + (n < maxLevel ? " done" : "") + (n === level ? " cur" : "");
+      b.textContent = n; b.onclick = () => { $("levels").classList.remove("show"); startLevel(n); };
+      g.appendChild(b);
+    }
+    $("levels").classList.add("show");
+  };
+  $("closeLevels").onclick = () => $("levels").classList.remove("show");
+  $("bonusBtn").onclick = () => {
+    $("bonusNote").textContent = `You've found ${bonusTotal} bonus word${bonusTotal === 1 ? "" : "s"} in all. This level: ${bonusFound.size} of ${L.b.length}.`;
+    $("bonusList").innerHTML = bonusFound.size ? [...bonusFound].map(w => `<span>${w}</span>`).join("") : "<span style='opacity:.7'>None yet on this level</span>";
+    $("bonus").classList.add("show");
+  };
+  $("closeBonus").onclick = () => $("bonus").classList.remove("show");
+
+  // Buttons act the moment a finger lifts (iPad Safari can drop the "click" when something on screen changes).
+  let press = null, skipClickUntil = 0;
+  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("button"); press = b && !b.disabled ? { b, id: e.pointerId, x: e.clientX, y: e.clientY } : null; }, true);
+  document.addEventListener("pointerup", e => {
+    if (!press || e.pointerId !== press.id) return;
+    const { b, x, y } = press; press = null;
+    const r = b.getBoundingClientRect();
+    if (Math.hypot(e.clientX - x, e.clientY - y) > 12 || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    if (b.disabled || !b.onclick) return;
+    skipClickUntil = performance.now() + 700; b.onclick(e);
+  }, true);
+  document.addEventListener("pointercancel", () => { press = null; }, true);
+  document.addEventListener("click", e => { if (performance.now() < skipClickUntil && e.target.closest && e.target.closest("button")) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  // ---------- fitting it on the screen ----------
+  function layout() {
+    const main = $("main"), cs = getComputedStyle(main);
+    const W = main.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const H = main.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const side = W > H * 1.15 && W >= 460;
+    main.classList.toggle("side", side);
+    const btnW = $("shuffleBtn").offsetWidth * 2 + 24, wordH = $("word").offsetHeight + 6;
+    let wheel, gw, gh;
+    if (side) {
+      wheel = Math.min(H - wordH - 4, (W - btnW) * 0.48, 420);
+      gw = W - wheel - btnW - 24; gh = H;
+    } else {
+      wheel = Math.min(W - btnW, H * 0.44, 380);
+      gw = W; gh = H - wheel - wordH - 16;
+    }
+    wheel = Math.max(140, Math.floor(wheel));
+    const cell = Math.max(22, Math.floor(Math.min(gw / L.cols, gh / L.rows, 68)));
+    document.documentElement.style.setProperty("--wheel", wheel + "px");
+    document.documentElement.style.setProperty("--cell", cell + "px");
+    const box = $("gridBox"); box.style.width = L.cols * cell + "px"; box.style.height = L.rows * cell + "px";
+    Object.values(cellEls).forEach(el => { el.style.left = el.dataset.c * cell + 2 + "px"; el.style.top = el.dataset.r * cell + 2 + "px"; });
+    placeLetters();
+  }
+  const onResize = () => { if (L && !chain) layout(); };
+  window.addEventListener("resize", onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+
+  // read-only peek for automated tests
+  window.__wg = { get level() { return L; }, get letters() { return letters.slice(); }, get positions() { return pos.map(p => p.slice()); }, get found() { return [...found]; } };
+
+  startLevel(level);
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+})();
+</script>
+</body>
+</html>
