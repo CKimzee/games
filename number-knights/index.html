@@ -332,6 +332,10 @@
   @keyframes rareGlow { 50% { box-shadow: 0 0 14px rgba(255,230,120,0.7), 0 4px 0 #15122b; } }
   .rainbow { background: linear-gradient(90deg, #ff4d6d, #ff9a2e, #ffe04a, #5fdc7a, #4aa8ff, #b06aff); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
   .bworld.rares h3 .rcount { font-size: 15px; }
+  .bcard .tally { font-size: 13px; color: var(--gold); line-height: 1; }
+  .bcard .tbar { width: 80%; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.15); overflow: hidden; }
+  .bcard .tbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb020, #ffe066); }
+  .bcard.golden { border-color: #ffd23f; box-shadow: 0 0 10px rgba(255,210,63,0.55), 0 4px 0 #15122b; }
   .bcard .nm { line-height: 1.15; min-height: 2.3em; display: flex; align-items: center; text-align: center; }
   .page { display: none; position: fixed; inset: 0; z-index: 16; background: rgba(12,10,30,0.97); flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
   .page.show { display: flex; }
@@ -550,9 +554,20 @@
     const g = c.getContext("2d");
     sp.rows.forEach((row, y) => [...row].forEach((ch, x) => {
       if (ch === "." || !pal[ch]) return;
-      g.fillStyle = white === "shadow" ? "#0b0920" : white ? "#ffffff" : pal[ch]; g.fillRect(x, y, 1, 1);
+      g.fillStyle = white === "shadow" ? "#0b0920" : white === "gold" ? "#ffd23f" : white ? "#ffffff" : pal[ch]; g.fillRect(x, y, 1, 1);
     }));
     return (spriteCache[key] = c);
+  }
+  // GOLDEN variants: beat a monster 10 times and its golden version unlocks (its own colors, with a golden glow).
+  const GOLD_AT = 10;
+  const isRareName = n => RARES.some(r => r.name === n);
+  const goldenOpen = (h, name) => !isRareName(name) && ((h && h.book && h.book[name]) || 0) >= GOLD_AT;
+  // draws a monster with a soft golden outline glow (for Monster Book pictures)
+  function drawGolden(g2, m, x, y, size) {
+    const gold = sprite(m.sprite, m.pal, "gold"), o = Math.max(2, size / 20);
+    g2.save(); g2.globalAlpha = 0.55;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) g2.drawImage(gold, x + dx * o, y + dy * o, size, size);
+    g2.restore(); g2.drawImage(sprite(m.sprite, m.pal), x, y, size, size);
   }
   function spriteThumb(name, size = 16 * 6) {
     const c = document.createElement("canvas"); c.width = size; c.height = size; c.className = "px";
@@ -788,6 +803,11 @@
       mon = { ...v, sp: v.sprite, boss: false, hp: mon.hp, world: mon.world, inWorld: mon.inWorld, visitor: true };
       setTimeout(() => banner("🎄 A holiday visitor appeared! 🎄", 2200), 350);
     }
+    // a GOLDEN version sometimes shows up once it's unlocked (not instead of a Super Rare)
+    if (!mon.rare && goldenOpen(hero, mon.name) && Math.random() < 0.33) {
+      mon = { ...mon, golden: true, hp: mon.hp + 1 };
+      setTimeout(() => { sfx.power(); banner("🏅 A GOLDEN monster! 🏅", 2200); }, 350);
+    }
     mon.maxHp = mon.hp;
     MUSIC.play(mon.final ? "villain" : mon.boss ? "boss" : mon.rare ? "rare" : mon.visitor ? "holiday" : mon.world.tune, getAudio());
     if (mon.final) { // the Bad Guy makes an entrance
@@ -802,7 +822,7 @@
 
   function updateHud() {
     $("heroHearts").textContent = "❤️".repeat(hearts) + "🤍".repeat(MAX_HEARTS - hearts);
-    $("monName").textContent = mon.rare ? "✨ " + mon.name + " ✨" : (mon.boss ? "👑 " : "") + mon.name;
+    $("monName").textContent = mon.rare ? "✨ " + mon.name + " ✨" : (mon.boss ? "👑 " : "") + (mon.golden ? "🏅 Golden " : "") + mon.name;
     $("monHp").style.width = (100 * mon.hp / mon.maxHp) + "%";
   }
 
@@ -994,9 +1014,10 @@
       const firstTime = !hero.book[mon.name];
       hero.book[mon.name] = (hero.book[mon.name] || 0) + 1;
       if (mon.rare) hero.pendingRare = null;
+      const goldNow = !mon.rare && hero.book[mon.name] === GOLD_AT;
       saveSlots();
       const worldDone = mon.boss;
-      $("winTitle").textContent = mon.final ? "👑 YOU DEFEATED THE BAD GUY!" : worldDone ? "🏆 World cleared!" : mon.rare ? "✨ SUPER RARE CAUGHT! ✨" : "🎉 Victory!";
+      $("winTitle").textContent = mon.final ? "👑 YOU DEFEATED THE BAD GUY!" : worldDone ? "🏆 World cleared!" : mon.rare ? "✨ SUPER RARE CAUGHT! ✨" : goldNow ? "🏅 GOLDEN UNLOCKED! 🏅" : mon.golden ? "🏅 Golden victory!" : "🎉 Victory!";
       let txt = mon.final ? "The land is safe again! You are a true Number Knight! Now every world is open. Pick one and go find every monster!" : `You beat ${mon.name}!`;
       if (mon.final) { hero.badGuyWins = (hero.badGuyWins || 0) + 1; saveSlots(); }
       if (worldDone && !mon.final) txt += ` Next stop: ${WORLDS[Math.floor(hero.at / 10) % WORLDS.length].name}!`;
@@ -1004,6 +1025,7 @@
       if (firstTime && mon.rare) txt += RARES.filter(r => hero.book[r.name]).length === 1
         ? " 📖 A brand-new !!!SUPER RARES!!! page just opened in your Monster Book!" : " 📖 New Super Rare in your Monster Book!";
       else if (firstTime) txt += " 📖 New monster in your Monster Book!";
+      if (goldNow) { txt += ` 🏅 That's ${GOLD_AT} wins! You unlocked GOLDEN ${mon.name}! Watch for it in battle.`; setTimeout(sfx.rare, 600); }
       $("winText").textContent = txt;
       $("nextBtn").textContent = hero.at >= ADVENTURE ? "Choose a world 🗺️" : "Next monster ➜";
       $("winBox").classList.add("show");
@@ -1224,6 +1246,22 @@
         if (on > 0.35) { px(sx, sy - 2, 1, 5, col); px(sx - 2, sy, 5, 1, col); px(sx, sy, 1, 1, "#ffffff"); }
       }
     }
+    if (mon.golden && alpha > 0) {
+      // golden glow: a pulsing gold outline around the monster, and little gold sparks drifting up
+      const gold = sprite(mon.sp, mon.pal, "gold"), o = Math.max(2, Math.round(ms * 0.7)), pulse = 0.45 + 0.3 * Math.sin(t / 260);
+      g.save(); g.globalAlpha = alpha * pulse;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+        g.save();
+        if (mon.sp !== "dragon") { g.translate(Math.round(mx + dx * o) + msz, 0); g.scale(-1, 1); g.drawImage(gold, 0, Math.round(my + dy * o), msz, msz); }
+        else g.drawImage(gold, Math.round(mx + dx * o), Math.round(my + dy * o), msz, msz);
+        g.restore();
+      }
+      g.restore();
+      for (let i = 0; i < 8; i++) {
+        const life = (t / 1600 + i / 8) % 1, sx = mx + ((i * 37 + 11) % msz), sy = my + msz - life * msz * 1.15;
+        px(Math.round(sx + Math.sin(t / 300 + i) * 3), Math.round(sy), 2, 2, `rgba(255,215,80,${((1 - life) * 0.9 * alpha).toFixed(2)})`);
+      }
+    }
     g.save();
     if (mon.sp !== "dragon") { g.translate(Math.round(mx) + msz, 0); g.scale(-1, 1); g.drawImage(img, 0, Math.round(my), msz, msz); }
     else g.drawImage(img, Math.round(mx), Math.round(my), msz, msz);
@@ -1352,10 +1390,15 @@
         total++; if (seen) found++;
         const c = document.createElement("button"); c.className = "bcard" + (isBoss ? " boss" : "") + (seen ? "" : " locked");
         const art = document.createElement("canvas"); art.width = art.height = 64; art.className = "px";
-        const g2 = art.getContext("2d"); g2.imageSmoothingEnabled = false; g2.drawImage(sprite(m.sprite, m.pal, seen ? false : "shadow"), 0, 0, 64, 64);
+        const g2 = art.getContext("2d"); g2.imageSmoothingEnabled = false;
+        const wins = book[m.name] || 0, gold = wins >= GOLD_AT;
+        if (gold) { c.classList.add("golden"); drawGolden(g2, m, 4, 4, 56); }
+        else g2.drawImage(sprite(m.sprite, m.pal, seen ? false : "shadow"), 0, 0, 64, 64);
         c.appendChild(art);
-        const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = seen ? (isBoss ? "👑 " : "") + m.name : (isBoss ? "👑 ???" : "???");
+        const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = seen ? (isBoss ? "👑 " : "") + (gold ? "🏅 " : "") + m.name : (isBoss ? "👑 ???" : "???");
         c.appendChild(nm);
+        if (seen) c.insertAdjacentHTML("beforeend", gold ? `<div class="tally">🏅 ×${wins}</div>`
+          : `<div class="tally">×${wins}</div><div class="tbar"><i style="width:${wins / GOLD_AT * 100}%"></i></div>`);
         c.onclick = () => openPage(m, w, isBoss, seen ? book[m.name] : 0);
         grid.appendChild(c);
       });
@@ -1387,11 +1430,13 @@
     sfx.tap();
     const art = $("pageArt"), g2 = art.getContext("2d");
     g2.clearRect(0, 0, 160, 160); g2.imageSmoothingEnabled = false;
-    g2.drawImage(sprite(m.sprite, m.pal, times ? false : "shadow"), isRare ? 8 : 16, isRare ? 8 : 16, isRare ? 144 : 128, isRare ? 144 : 128);
-    $("pageName").textContent = times ? (isBoss ? "👑 " : "") + m.name : "???";
+    if (!isRare && times >= GOLD_AT) drawGolden(g2, m, 20, 20, 120);
+    else g2.drawImage(sprite(m.sprite, m.pal, times ? false : "shadow"), isRare ? 8 : 16, isRare ? 8 : 16, isRare ? 144 : 128, isRare ? 144 : 128);
+    $("pageName").textContent = times ? (isBoss ? "👑 " : "") + (!isRare && times >= GOLD_AT ? "🏅 Golden " : "") + m.name : "???";
     $("pageWorld").textContent = isRare ? `✨ SUPER RARE ✨ · most often seen in ${w.name}` : `${w.name}${isBoss ? " · Boss" : ""}`;
     $("pageBlurb").textContent = times ? m.blurb : isRare ? "Not found yet. Super Rares are hard to find. Keep battling!" : "Not found yet. Keep exploring to meet this monster!";
-    $("pageCount").textContent = times ? `Beaten ${times} time${times === 1 ? "" : "s"}` : "";
+    $("pageCount").textContent = !times ? "" : `Beaten ${times} time${times === 1 ? "" : "s"}` +
+      (isRare ? "" : times >= GOLD_AT ? " · 🏅 GOLDEN unlocked!" : ` · ${GOLD_AT - times} more to unlock GOLDEN 🏅`);
     $("pageSay").onclick = () => say(times ? `${m.name}. ${m.blurb}` : "Not found yet. Keep exploring!");
     $("bookPage").classList.add("show");
   }
