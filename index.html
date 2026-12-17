@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a2550">
+<meta name="description" content="Free family games for iPad: math adventures, word puzzles and brain teasers. No ads, no accounts, nothing collected.">
+<link rel="icon" href="number-knights/icon-192.png">
+<link rel="apple-touch-icon" href="number-knights/icon-180.png">
+<title>Kimzee Games</title>
+<style>
+  :root { --text: #fff8ec; --gold: #ffd23f; --card: rgba(255,255,255,0.1); }
+  * { box-sizing: border-box; }
+  html { background: #1d1840; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text);
+    font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #4a3f9a 0%, transparent 45%), radial-gradient(circle at 90% 20%, #2f6b8a 0%, transparent 40%), linear-gradient(180deg, #2a2550, #1d1840);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 34px 20px 40px; }
+  header { text-align: center; margin-bottom: 28px; }
+  h1 { margin: 0; font-size: clamp(36px, 7vw, 60px); letter-spacing: 1px; text-shadow: 0 4px 0 rgba(0,0,0,0.3); }
+  h1 span { color: var(--gold); }
+  .tag { font-size: clamp(17px, 2.6vw, 22px); opacity: 0.9; margin: 10px auto 0; max-width: 640px; line-height: 1.4; }
+  .promise { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+  .promise span { background: rgba(255,255,255,0.12); border-radius: 999px; padding: 6px 14px; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+  .game { display: flex; flex-direction: column; background: var(--card); border: 2px solid rgba(255,255,255,0.14); border-radius: 24px; padding: 20px;
+    color: inherit; text-decoration: none; transition: transform 0.15s, border-color 0.15s, background 0.15s; box-shadow: 0 8px 20px rgba(0,0,0,0.25); }
+  .game:hover, .game:focus-visible { transform: translateY(-4px); border-color: var(--gold); background: rgba(255,255,255,0.14); outline: none; }
+  .top { display: flex; align-items: center; gap: 16px; }
+  .top img { width: 84px; height: 84px; border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.35); flex: none; }
+  .top h2 { margin: 0; font-size: 26px; }
+  .top .kind { font-size: 15px; color: var(--gold); margin-top: 4px; }
+  .game p { font-size: 17px; line-height: 1.45; opacity: 0.92; margin: 14px 0 16px; flex: 1; }
+  .play { align-self: flex-start; background: var(--gold); color: #3b2400; font-weight: 800; font-size: 19px; border-radius: 14px; padding: 10px 22px; }
+  .how { margin-top: 34px; background: rgba(0,0,0,0.22); border-radius: 22px; padding: 20px 24px; font-size: 17px; line-height: 1.5; }
+  .how h3 { margin: 0 0 8px; font-size: 22px; }
+  .how ol { margin: 0; padding-left: 22px; }
+  footer { text-align: center; opacity: 0.6; font-size: 14px; margin-top: 26px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎮 Kimzee <span>Games</span></h1>
+    <p class="tag">Free games for kids, made with love for our family. Math adventures, word puzzles and brain teasers for iPad, tablet or computer.</p>
+    <div class="promise"><span>🚫 No ads</span><span>🙈 No accounts</span><span>🔒 Nothing collected</span><span>✈️ Works offline</span></div>
+  </header>
+
+  <main class="grid">
+    <a class="game" href="number-knights/">
+      <div class="top"><img src="number-knights/icon-192.png" alt=""><div><h2>Number Knights</h2><div class="kind">Math adventure · ages 4–9</div></div></div>
+      <p>Battle silly monsters by solving math problems, from counting all the way to multiplication. Collect them all in your Monster Book, and hunt for Golden and Super Rare monsters!</p>
+      <span class="play">Play ▶</span>
+    </a>
+    <a class="game" href="word-garden/">
+      <div class="top"><img src="word-garden/icon-192.png" alt=""><div><h2>Word Garden</h2><div class="kind">Word puzzle · ages 6+</div></div></div>
+      <p>Swipe or tap the letters on a flower to spell words and fill in the crossword. Find bonus words, earn stars and grow a garden full of flowers.</p>
+      <span class="play">Play ▶</span>
+    </a>
+    <a class="game" href="garage-getaway/">
+      <div class="top"><img src="garage-getaway/icon-192.png" alt=""><div><h2>Garage Getaway</h2><div class="kind">Sliding puzzle · ages 5+</div></div></div>
+      <p>Slide cars and trucks to clear a path so every colored ride can escape the garage and pick up its passengers. 200 puzzles, from easy to tricky.</p>
+      <span class="play">Play ▶</span>
+    </a>
+    <a class="game" href="potion-pour/">
+      <div class="top"><img src="potion-pour/icon-192.png" alt=""><div><h2>Potion Pour</h2><div class="kind">Color sorting · ages 5+</div></div></div>
+      <p>Pour bubbling potions between bottles until each one holds a single color. Earn stars, find the secret star, and unlock magical themes.</p>
+      <span class="play">Play ▶</span>
+    </a>
+    <a class="game" href="color-pipes/">
+      <div class="top"><img src="color-pipes/icon-192.png" alt=""><div><h2>Color Pipes</h2><div class="kind">Connect puzzle · ages 5+</div></div></div>
+      <p>Connect matching dots with pipes and fill every square of the board. Simple to start, with sneaky traps that make you think!</p>
+      <span class="play">Play ▶</span>
+    </a>
+  </main>
+
+  <section class="how">
+    <h3>📲 Put a game on your iPad's Home Screen</h3>
+    <ol>
+      <li>Open the game in Safari.</li>
+      <li>Tap the Share button (the square with an arrow).</li>
+      <li>Choose <b>Add to Home Screen</b>. It opens like a regular app and works offline.</li>
+    </ol>
+  </section>
+  <footer>Progress is saved only on your own device.</footer>
+</div>
+</body>
+</html>

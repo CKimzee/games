@@ -4,6 +4,8 @@ iPad Games
 Simple family puzzle games that run in Safari and can be added to the Home Screen.
 
 ## Games
+The homepage (`index.html`) shows a tile for each game. Add a tile there for every new game.
+
 - [Potion Pour](https://ckimzee.github.io/games/potion-pour/) — sort the colored potions so each vial holds one color.
 - [Number Knights](https://ckimzee.github.io/games/number-knights/) — beat pixel-art monsters by answering math questions; gets harder as you improve.
 - [Color Pipes](https://ckimzee.github.io/games/color-pipes/) — connect matching dots with pipes and fill every square.
