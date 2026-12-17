@@ -212,25 +212,33 @@
   // ---------- sound ----------
   let soundOn = store.get("sound", true), audio = null;
 
-  // iPad sound: iOS puts a page's sound "on hold" after the iPad sleeps, you switch apps, or another app plays sound.
-  // Wake it on every tap (iOS only allows that during a tap), so sound always works from the first touch.
-  function wakeAudio() {
+  // iPad sound. Safari only lets a page start sound when a finger LIFTS (or on a click or key press), and it puts
+  // sound "on hold" after sleep, app switching, other apps' sounds or a reload, sometimes for good. So: create the
+  // sound system only when a finger lifts, wake it on every tap, and if it's still stuck on the next tap, replace it.
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let wakeTries = 0, lastWake = 0;
+  function blip() { try { const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(0); } catch {} }
+  function wakeAudio(e) {
+    if (!AC || (e && (e.type === "pointerdown" || e.type === "mousedown") && e.pointerType !== "mouse")) return; // a finger landing doesn't count
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state !== "running") {
-        audio.resume().catch(() => {});
-        const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); // a silent blip, which older iPads need
-        s.buffer = b; s.connect(audio.destination); s.start(0);
-      }
+      if (!audio) { audio = new AC(); wakeTries = 0; blip(); audioReady(false); }
+      if (audio.state === "running") { wakeTries = 0; return; }
+      const now = performance.now();
+      if (now - lastWake < 300) return; // one tap fires pointerup, touchend and click: count it once
+      lastWake = now;
+      if (wakeTries >= 1) { try { audio.close(); } catch {} audio = new AC(); wakeTries = 0; blip(); audioReady(true); } // still stuck: start fresh
+      else wakeTries++;
+      audio.resume().catch(() => {}); blip();
     } catch {}
   }
-  // the finger LIFTING is what iPad counts as permission (a finger landing doesn't), so slides and drags wake it too
   ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
   document.addEventListener("visibilitychange", () => { if (!document.hidden && audio) audio.resume().catch(() => {}); });
+  window.addEventListener("pageshow", ev => { if (ev.persisted) wakeTries = 1; }); // a page restored from memory: replace its sound on the next tap if it's stuck
+  function audioReady() {}
   function beep(freq, dur = 0.12, type = "sine", vol = 0.12, delay = 0) {
     if (!soundOn) return;
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (!audio) return;
       const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, t);
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
@@ -247,7 +255,7 @@
     star: i => beep(700 + i * 180, 0.18, "sine", 0.12),
     secret: () => [1047, 1319, 1568, 2093, 1568, 2093].forEach((f, i) => beep(f, 0.16, "sine", 0.1, i * 0.08)),
     win: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.22, "sine", 0.12, i * 0.12)),
-    vroom: () => { if (!soundOn) return; try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); vroomSound(audio, audio.destination, audio.currentTime); } catch {} }
+    vroom: () => { if (!soundOn) return; try { if (!audio) return; vroomSound(audio, audio.destination, audio.currentTime); } catch {} }
   };
 
   // A cartoon "vrrroom": an engine that starts high and drops low with a strong "brrr" pulse, fading as the car drives away.

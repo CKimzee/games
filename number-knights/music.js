@@ -395,6 +395,7 @@ const MUSIC = (() => {
     if (!enabled) { current = { name, waiting: true }; return; }
     if (current && current.name === name && !current.waiting) return;
     stop();
+    if (!audioCtx && !ctx) { current = { name, waiting: true }; return; } // no sound system yet (before the first tap)
     if (!ensure(audioCtx)) return;
     if (ctx.state === "suspended") ctx.resume().catch(() => {});
     const tune = TUNES[name];
@@ -424,6 +425,12 @@ const MUSIC = (() => {
     if (!on) { const name = current && current.name; stop(); if (name) current = { name, waiting: true }; }
     else if (current && current.waiting) { const name = current.name; current = null; play(name, audioCtx); }
   }
+  // A fresh sound system replaced a stuck one: move the music over and keep playing the same tune.
+  function useContext(c) {
+    const name = current && current.name;
+    stop(); ctx = null; bus = null;
+    if (name && c) play(name, c);
+  }
   function setVolume(v) {
     volume = v;
     if (bus && ctx) { bus.gain.cancelScheduledValues(ctx.currentTime); bus.gain.setTargetAtTime(v, ctx.currentTime, 0.05); }
@@ -442,5 +449,5 @@ const MUSIC = (() => {
     return off.startRendering();
   }
 
-  return { play, stop, setEnabled, setVolume, render, TUNES, lengthOf, get context() { return ctx; }, get playing() { return current && !current.waiting ? current.name : null; } };
+  return { play, stop, setEnabled, setVolume, useContext, render, TUNES, lengthOf, get context() { return ctx; }, get playing() { return current && !current.waiting ? current.name : null; } };
 })();

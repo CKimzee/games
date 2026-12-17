@@ -1,5 +1,5 @@
 // Keeps Word Garden working offline. Bump VERSION whenever you upload new files.
-const VERSION = "word-garden-v3";
+const VERSION = "word-garden-v4";
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "levels.js", "music.js"];
 
 self.addEventListener("install", e => {

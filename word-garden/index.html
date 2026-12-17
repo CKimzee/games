@@ -192,25 +192,36 @@
   function beep(freq, dur = 0.12, type = "sine", vol = 0.1, delay = 0) {
     if (!soundOn) return;
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      if (!audio) return;
       const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, t);
       g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
     } catch {}
   }
-  // iPad sound: wake it on every touch (a finger lifting counts as permission; a finger landing doesn't)
-  function wakeAudio() {
+  // iPad sound. Safari only lets a page start sound when a finger LIFTS (or on a click or key press), and it puts
+  // sound "on hold" after sleep, app switching, other apps' sounds or a reload, sometimes for good. So: create the
+  // sound system only when a finger lifts, wake it on every tap, and if it's still stuck on the next tap, replace it.
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let wakeTries = 0, lastWake = 0;
+  function blip() { try { const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(0); } catch {} }
+  function wakeAudio(e) {
+    if (!AC || (e && (e.type === "pointerdown" || e.type === "mousedown") && e.pointerType !== "mouse")) return; // a finger landing doesn't count
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state !== "running") {
-        audio.resume().catch(() => {});
-        const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(0);
-      }
+      if (!audio) { audio = new AC(); wakeTries = 0; blip(); audioReady(false); }
+      if (audio.state === "running") { wakeTries = 0; return; }
+      const now = performance.now();
+      if (now - lastWake < 300) return; // one tap fires pointerup, touchend and click: count it once
+      lastWake = now;
+      if (wakeTries >= 1) { try { audio.close(); } catch {} audio = new AC(); wakeTries = 0; blip(); audioReady(true); } // still stuck: start fresh
+      else wakeTries++;
+      audio.resume().catch(() => {}); blip();
     } catch {}
   }
   ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
   document.addEventListener("visibilitychange", () => { if (!document.hidden && audio) audio.resume().catch(() => {}); });
+  window.addEventListener("pageshow", ev => { if (ev.persisted) wakeTries = 1; }); // a page restored from memory: replace its sound on the next tap if it's stuck
+  function audioReady(replaced) { if (replaced) MUSIC.useContext(audio); startMusic(); } // music moves to the new sound system
   // Music: a calm tune for each kind of garden. It can only start after the first touch (an iPad rule).
   let musicOn = store.get("music", true);
   const TUNE_FOR = ["garden", "sunny", "dusk", "garden", "sunny", "dusk"];
