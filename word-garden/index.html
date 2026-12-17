@@ -193,9 +193,37 @@
     shuffle: () => [392, 494, 587].forEach((f, i) => beep(f, 0.06, "triangle", 0.07, i * 0.04)),
     win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, 0.22, "sine", 0.1, i * 0.12))
   };
+  // Reading aloud uses the iPad's built-in voices (web pages can't use Siri or downloaded voices).
+  // Pick the most natural-sounding English one available, and skip the novelty voices.
+  let bestVoice = null;
+  function pickVoice() {
+    try {
+      const novelty = /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy)\b/i;
+      const good = /^(ava|samantha|allison|susan|zoe|nicky|evan|nathan|joelle|noelle|tom|alex|karen|daniel|moira|tessa|serena|kate|oliver|lee|catherine|gordon|google us english|microsoft (aria|jenny|guy))/i;
+      const score = v => {
+        if (!/^en/i.test(v.lang)) return -1000;
+        let s = /^en[-_]us/i.test(v.lang) ? 30 : /^en[-_](gb|au|ie|ca|nz)/i.test(v.lang) ? 18 : 8;
+        if (/enhanced|premium|natural|neural/i.test(v.name)) s += 40;
+        if (good.test(v.name)) s += 25;
+        if (novelty.test(v.name)) s -= 200;
+        if (v.localService) s += 5;
+        return s;
+      };
+      const list = speechSynthesis.getVoices().filter(v => score(v) > 0).sort((a, b) => score(b) - score(a));
+      bestVoice = list[0] || null;
+    } catch {}
+  }
+  if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", pickVoice); }
+  function voiced(text, rate) {
+    const u = new SpeechSynthesisUtterance(text);
+    if (!bestVoice) pickVoice();
+    if (bestVoice) { u.voice = bestVoice; u.lang = bestVoice.lang; } else u.lang = "en-US";
+    u.rate = rate; u.pitch = 1; // a natural pitch sounds less robotic than a raised one
+    return u;
+  }
   function speak(text) {
     if (!soundOn || !("speechSynthesis" in window)) return;
-    try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 0.85; u.pitch = 1.1; speechSynthesis.speak(u); } catch {}
+    try { speechSynthesis.cancel(); speechSynthesis.speak(voiced(text, 0.85)); } catch {}
   }
 
   // ---------- level state ----------
