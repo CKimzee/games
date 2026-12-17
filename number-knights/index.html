@@ -326,6 +326,12 @@
   .bcard canvas { width: 64px; height: 64px; }
   .bcard.boss { border-color: var(--gold); }
   .bcard.locked { opacity: 0.75; }
+  .bcard.rare { border: 3px solid transparent; background: linear-gradient(var(--panel), var(--panel)) padding-box,
+    linear-gradient(135deg, #ff4d6d, #ff9a2e, #ffe04a, #5fdc7a, #4aa8ff, #b06aff) border-box; animation: rareGlow 2.4s ease-in-out infinite; }
+  .bcard.rare canvas { width: 72px; height: 72px; }
+  @keyframes rareGlow { 50% { box-shadow: 0 0 14px rgba(255,230,120,0.7), 0 4px 0 #15122b; } }
+  .rainbow { background: linear-gradient(90deg, #ff4d6d, #ff9a2e, #ffe04a, #5fdc7a, #4aa8ff, #b06aff); -webkit-background-clip: text; background-clip: text; color: transparent !important; }
+  .bworld.rares h3 .rcount { font-size: 15px; }
   .bcard .nm { line-height: 1.15; min-height: 2.3em; display: flex; align-items: center; text-align: center; }
   .page { display: none; position: fixed; inset: 0; z-index: 16; background: rgba(12,10,30,0.97); flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
   .page.show { display: flex; }
@@ -540,7 +546,7 @@
     if (spriteCache[key]) return spriteCache[key];
     const sp = SPRITES[name];
     const pal = { k: "#1b1b2f", w: "#ffffff", e: "#1b1b2f", ...sp.pal, ...(palOverride || {}) };
-    const c = document.createElement("canvas"); c.width = 16; c.height = 16;
+    const c = document.createElement("canvas"); c.width = sp.rows[0].length; c.height = sp.rows.length;
     const g = c.getContext("2d");
     sp.rows.forEach((row, y) => [...row].forEach((ch, x) => {
       if (ch === "." || !pal[ch]) return;
@@ -593,7 +599,12 @@
     wrong: () => { beep(330, 0.12, "triangle", 0.12); beep(247, 0.18, "triangle", 0.12, 0.12); },
     win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => beep(f, 0.14, "square", 0.06, i * 0.11)),
     thunder: () => { beep(70, 0.6, "sawtooth", 0.12); beep(55, 0.8, "square", 0.08, 0.1); beep(110, 0.3, "sawtooth", 0.06, 0.05); },
-    power: () => [440, 554, 659, 880, 1109].forEach((f, i) => beep(f, 0.12, "square", 0.05, i * 0.07))
+    power: () => [440, 554, 659, 880, 1109].forEach((f, i) => beep(f, 0.12, "square", 0.05, i * 0.07)),
+    rare: () => { // a sparkly fanfare: a quick rising shimmer, then a bright chord
+      [1047, 1319, 1568, 2093, 2637, 3136].forEach((f, i) => beep(f, 0.1, "sine", 0.06, i * 0.05));
+      [523, 659, 784, 1047].forEach(f => beep(f, 0.7, "triangle", 0.07, 0.36));
+      [1568, 2093, 2637].forEach((f, i) => beep(f, 0.25, "sine", 0.05, 0.5 + i * 0.12));
+    }
   };
   function say(text) {
     try {
@@ -679,6 +690,41 @@
   }
   const worldsOpen = h => Math.min(WORLDS.length, Math.floor(h.far / 10) + 1); // reached = open to visit
 
+  // Who you meet: the boss on the 10th battle; otherwise a random monster from the world's 12,
+  // with ones this hero hasn't found yet much more likely (and never the same one twice in a row).
+  let lastMonName = null;
+  function pickMonster(n) {
+    const w = WORLDS[Math.floor(n / 10) % WORLDS.length], inWorld = n % 10;
+    if (inWorld === 9) return monsterFor(n);
+    const book = hero.book || {};
+    let m;
+    if (inWorld === 0 && !book[w.monsters[0].name]) m = w.monsters[0]; // first visit opens with the headline monster
+    else {
+      const pool = w.monsters.filter(x => x.name !== lastMonName);
+      const wt = pool.map(x => (book[x.name] ? 1 : 4));
+      let r = Math.random() * wt.reduce((a, b) => a + b, 0), i = 0;
+      while (r >= wt[i]) r -= wt[i++];
+      m = pool[i];
+    }
+    lastMonName = m.name;
+    return { ...m, sp: m.sprite, boss: false, hp: 3 + Math.floor(inWorld / 4), world: w, inWorld };
+  }
+
+  // !!!SUPER RARES!!!: about once every 3 worlds on average. A hidden lucky streak makes one more likely the longer
+  // it's been, and guarantees one by about 60 battles. Its home world is the likeliest place; ones not found yet come first.
+  const rareChance = n => n >= 60 ? 1 : n <= 22 ? 1 / 55 : 1 / 55 + (1 - 1 / 55) * Math.pow((n - 22) / 38, 2);
+  function rollRare(w) {
+    if (hero.pendingRare) return RARES.find(r => r.name === hero.pendingRare); // one that appeared but wasn't beaten yet comes back
+    hero.rareWait = (hero.rareWait || 0) + 1;
+    if (Math.random() >= rareChance(hero.rareWait)) return null;
+    const book = hero.book || {};
+    const wt = RARES.map(r => (book[r.name] ? 1 : 4) * (r.home === w.name ? 6 : 1));
+    let x = Math.random() * wt.reduce((a, b) => a + b, 0), i = 0;
+    while (x >= wt[i]) x -= wt[i++];
+    hero.rareWait = 0; hero.pendingRare = RARES[i].name;
+    return RARES[i];
+  }
+
   // Monster Book: each hero remembers which monsters they've beaten (and how many times).
   function ensureBook(h) {
     if (h.book) return h.book;
@@ -700,9 +746,16 @@
 
   let lastVisitor = null;
   function newMonster() {
-    mon = monsterFor(hero.at);
-    // a holiday visitor sometimes drops in: never instead of a boss, or a monster this hero hasn't found yet
-    if (holiday && !mon.boss && hero.book[mon.name] && Math.random() < 0.25) {
+    mon = pickMonster(hero.at);
+    const rare = mon.boss ? null : rollRare(mon.world);
+    if (rare) {
+      mon = { ...rare, sp: rare.sprite, boss: false, rare: true, hp: 5, world: mon.world, inWorld: mon.inWorld };
+      anim.rareIn = performance.now();
+      setTimeout(() => { sfx.rare(); banner("✨ !!!SUPER RARE!!! ✨", 2600); }, 300);
+    }
+    saveSlots();
+    // a holiday visitor sometimes drops in (never instead of a boss or a Super Rare)
+    if (holiday && !mon.boss && !mon.rare && Math.random() < 0.25) {
       const pool = HOLIDAY.monsters.filter(m => m.name !== lastVisitor);
       const v = pool[Math.floor(Math.random() * pool.length)];
       lastVisitor = v.name;
@@ -710,20 +763,20 @@
       setTimeout(() => banner("🎄 A holiday visitor appeared! 🎄", 2200), 350);
     }
     mon.maxHp = mon.hp;
-    MUSIC.play(mon.final ? "villain" : mon.boss ? "boss" : mon.visitor ? "holiday" : mon.world.tune, getAudio());
+    MUSIC.play(mon.final ? "villain" : mon.boss ? "boss" : mon.rare ? "rare" : mon.visitor ? "holiday" : mon.world.tune, getAudio());
     if (mon.final) { // the Bad Guy makes an entrance
       anim.shake = performance.now() + 300;
       setTimeout(() => { sfx.thunder(); banner("⚡ THE BAD GUY appears! He is VERY powerful! ⚡", 3000); }, 350);
     }
     anim.monX = 0; anim.monAlpha = 1; anim.monIn = performance.now();
-    $("where").textContent = `${mon.world.name} · ${mon.final ? "FINAL BOSS!" : mon.boss ? "BOSS!" : "Monster " + (mon.inWorld + 1) + " of 10"}`;
+    $("where").textContent = `${mon.world.name} · ${mon.final ? "FINAL BOSS!" : mon.boss ? "BOSS!" : mon.rare ? "✨ SUPER RARE! ✨" : "Monster " + (mon.inWorld + 1) + " of 10"}`;
     updateHud();
     nextQuestion();
   }
 
   function updateHud() {
     $("heroHearts").textContent = "❤️".repeat(hearts) + "🤍".repeat(MAX_HEARTS - hearts);
-    $("monName").textContent = (mon.boss ? "👑 " : "") + mon.name;
+    $("monName").textContent = mon.rare ? "✨ " + mon.name + " ✨" : (mon.boss ? "👑 " : "") + mon.name;
     $("monHp").style.width = (100 * mon.hp / mon.maxHp) + "%";
   }
 
@@ -914,14 +967,17 @@
       hero.beaten++; hero.at++; hero.far = Math.max(hero.far, hero.at);
       const firstTime = !hero.book[mon.name];
       hero.book[mon.name] = (hero.book[mon.name] || 0) + 1;
+      if (mon.rare) hero.pendingRare = null;
       saveSlots();
       const worldDone = mon.boss;
-      $("winTitle").textContent = mon.final ? "👑 YOU DEFEATED THE BAD GUY!" : worldDone ? "🏆 World cleared!" : "🎉 Victory!";
+      $("winTitle").textContent = mon.final ? "👑 YOU DEFEATED THE BAD GUY!" : worldDone ? "🏆 World cleared!" : mon.rare ? "✨ SUPER RARE CAUGHT! ✨" : "🎉 Victory!";
       let txt = mon.final ? "The land is safe again! You are a true Number Knight! Now every world is open. Pick one and go find every monster!" : `You beat ${mon.name}!`;
       if (mon.final) { hero.badGuyWins = (hero.badGuyWins || 0) + 1; saveSlots(); }
       if (worldDone && !mon.final) txt += ` Next stop: ${WORLDS[Math.floor(hero.at / 10) % WORLDS.length].name}!`;
       if (change === "up") txt += ` ⚡ New power: ${MATH.SKILLS[hero.level].name}!`;
-      if (firstTime) txt += " 📖 New monster in your Monster Book!";
+      if (firstTime && mon.rare) txt += RARES.filter(r => hero.book[r.name]).length === 1
+        ? " 📖 A brand-new !!!SUPER RARES!!! page just opened in your Monster Book!" : " 📖 New Super Rare in your Monster Book!";
+      else if (firstTime) txt += " 📖 New monster in your Monster Book!";
       $("winText").textContent = txt;
       $("nextBtn").textContent = hero.at >= ADVENTURE ? "Choose a world 🗺️" : "Next monster ➜";
       $("winBox").classList.add("show");
@@ -939,6 +995,8 @@
     grid.innerHTML = "";
     WORLDS.forEach((w, i) => {
       const all = [...w.monsters, w.boss], found = all.filter(m => book[m.name] > 0).length, bossDone = book[w.boss.name] > 0;
+      const homeRares = RARES.filter(r => r.home === w.name), rareFound = homeRares.filter(r => book[r.name] > 0).length;
+      const showRares = RARES.some(r => book[r.name] > 0);
       const c = document.createElement("button");
       c.className = "wcard" + (i >= open ? " locked" : "") + (i === here && !forced ? " here" : "") + (found === all.length ? " all" : "");
       const art = document.createElement("canvas"); art.width = art.height = 72; art.className = "px";
@@ -947,7 +1005,7 @@
       c.appendChild(art);
       c.insertAdjacentHTML("beforeend", i >= open
         ? `<div class="wn">🔒 ${w.name}</div><div>Keep going to unlock!</div>`
-        : `<div class="wn">${w.name}</div><div class="wf">📖 ${found} of ${all.length} found${found === all.length ? " ✨" : ""}</div><div>${bossDone ? "👑 Boss beaten" : "👑 Boss waiting…"}</div>`);
+        : `<div class="wn">${w.name}</div><div class="wf">📖 ${found} of ${all.length} found${found === all.length ? " ✨" : ""}</div><div>${bossDone ? "👑 Boss beaten" : "👑 Boss waiting…"}</div>${showRares ? `<div>✨ ${rareFound} of ${homeRares.length} Super Rares</div>` : ""}`);
       if (i < open) c.onclick = () => goWorld(i);
       grid.appendChild(c);
     });
@@ -1003,7 +1061,8 @@
   // ---------- Scene drawing (240 x 135 pixels, scaled up) ----------
   const cv = $("scene"), g = cv.getContext("2d");
   g.imageSmoothingEnabled = false;
-  const anim = { heroX: 0, monX: 0, heroFlash: 0, monFlash: 0, slash: 0, defeat: 0, monIn: 0, monAlpha: 1, pops: [] };
+  const anim = { heroX: 0, monX: 0, heroFlash: 0, monFlash: 0, slash: 0, defeat: 0, monIn: 0, monAlpha: 1, pops: [], rareIn: 0 };
+  let rareShine = null;
   const GROUND = 112;
 
   function heroAttack(done) {
@@ -1090,6 +1149,7 @@
     const shaking = anim.shake && t < anim.shake;
     g.save(); if (shaking) g.translate(Math.round(Math.sin(t / 20) * 3), Math.round(Math.cos(t / 27) * 2));
     drawBackground(mon.world, t);
+    if (mon.rare && t - anim.rareIn < 700) { g.fillStyle = `rgba(255,255,255,${0.8 * (1 - (t - anim.rareIn) / 700)})`; g.fillRect(-10, -10, 260, 160); }
     if (holiday) for (let i = 0; i < 36; i++) { // gentle falling snow
       const sp = 14 + (i % 5) * 4, y = (i * 37 + t / sp) % 140 - 4, x = ((i * 53 + Math.sin(t / 900 + i) * 5) % 240 + 240) % 240;
       px(Math.round(x), Math.round(y), i % 4 ? 1 : 2, i % 4 ? 1 : 2, "rgba(255,255,255,0.85)");
@@ -1104,7 +1164,7 @@
     g.drawImage(sprite(heroSp(hero.cls), null, heroWhite), Math.round(hx), Math.round(hy), hsz, hsz);
 
     // monster
-    const ms = mon.final ? 6 : mon.boss ? 5 : 3, msz = 16 * ms;
+    const ms = mon.final ? 6 : mon.boss ? 5 : 3, msz = SPRITES[mon.sp].rows.length * ms;
     let mx = 238 - msz - 14 + anim.monX, my = GROUND - msz + 6 + (mon.float ? -18 + Math.sin(t / 300) * 4 : (1 - bob));
     const inP = Math.min(1, (t - anim.monIn) / 500); mx += (1 - inP) * 120;
     let alpha = 1;
@@ -1114,7 +1174,30 @@
     g.globalAlpha = alpha;
     px(mx + 8, GROUND + 4, msz - 16, 3, "rgba(0,0,0,0.25)");
     const monWhite = t - anim.monFlash < 300 && Math.floor((t - anim.monFlash) / 60) % 2 === 0;
-    const img = sprite(mon.sp, mon.pal, monWhite);
+    let img = sprite(mon.sp, mon.pal, monWhite);
+    if (mon.rare && alpha > 0) {
+      // rainbow glow that slowly changes color
+      const hue = (t / 12) % 360, cx = mx + msz / 2, cy = my + msz / 2;
+      const glow = g.createRadialGradient(cx, cy, msz * 0.15, cx, cy, msz * 0.75);
+      glow.addColorStop(0, `hsla(${hue}, 100%, 70%, 0.55)`); glow.addColorStop(0.6, `hsla(${(hue + 60) % 360}, 100%, 65%, 0.25)`); glow.addColorStop(1, "hsla(0,0%,100%,0)");
+      g.fillStyle = glow; g.fillRect(cx - msz, cy - msz, msz * 2, msz * 2);
+      // a shiny band sweeping across it
+      if (!monWhite) {
+        const sh = rareShine || (rareShine = document.createElement("canvas")); sh.width = img.width; sh.height = img.height;
+        const sg = sh.getContext("2d"); sg.drawImage(img, 0, 0);
+        sg.globalCompositeOperation = "source-atop";
+        const sw = (t / 18) % (img.width * 3) - img.width;
+        sg.fillStyle = "rgba(255,255,255,0.55)"; sg.beginPath(); sg.moveTo(sw, 0); sg.lineTo(sw + 4, 0); sg.lineTo(sw + 4 - img.height * 0.6, img.height); sg.lineTo(sw - img.height * 0.6, img.height); sg.fill();
+        img = sh;
+      }
+      // twinkling sparkles around it
+      for (let i = 0; i < 9; i++) {
+        const a = i * 0.7 + t / 900, r = msz * (0.55 + 0.12 * Math.sin(i * 2.3 + t / 400));
+        const sx = Math.round(cx + Math.cos(a) * r), sy = Math.round(cy + Math.sin(a) * r * 0.8);
+        const on = (Math.sin(t / 160 + i * 1.7) + 1) / 2, col = `hsl(${(hue + i * 40) % 360}, 100%, 80%)`;
+        if (on > 0.35) { px(sx, sy - 2, 1, 5, col); px(sx - 2, sy, 5, 1, col); px(sx, sy, 1, 1, "#ffffff"); }
+      }
+    }
     g.save();
     if (mon.sp !== "dragon") { g.translate(Math.round(mx) + msz, 0); g.scale(-1, 1); g.drawImage(img, 0, Math.round(my), msz, msz); }
     else g.drawImage(img, Math.round(mx), Math.round(my), msz, msz);
@@ -1252,17 +1335,36 @@
       });
       sec.appendChild(grid); list.appendChild(sec);
     });
-    $("bookCount").textContent = `Found ${found} of ${total}`;
+    // !!!SUPER RARES!!! page: hidden until the first one is caught
+    const rareFound = RARES.filter(r => book[r.name] > 0).length;
+    if (rareFound) {
+      const sec = document.createElement("div"); sec.className = "bworld rares";
+      sec.innerHTML = `<h3 class="rainbow">✨ !!!SUPER RARES!!! ✨ <span class="rcount">${rareFound} of ${RARES.length}</span></h3>`;
+      const grid = document.createElement("div"); grid.className = "bgrid";
+      RARES.forEach(m => {
+        const seen = book[m.name] > 0;
+        const c = document.createElement("button"); c.className = "bcard rare" + (seen ? "" : " locked");
+        const art = document.createElement("canvas"); art.width = art.height = 72; art.className = "px";
+        const g2 = art.getContext("2d"); g2.imageSmoothingEnabled = false; g2.drawImage(sprite(m.sprite, m.pal, seen ? false : "shadow"), 0, 0, 72, 72);
+        c.appendChild(art);
+        const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = seen ? "✨ " + m.name : "✨ ???";
+        c.appendChild(nm);
+        c.onclick = () => openPage(m, { name: m.home }, false, seen ? book[m.name] : 0, true);
+        grid.appendChild(c);
+      });
+      sec.appendChild(grid); list.appendChild(sec);
+    }
+    $("bookCount").textContent = `Found ${found} of ${total}` + (rareFound ? ` · ✨ ${rareFound} of ${RARES.length} Super Rares` : "");
     $("bookBox").classList.add("show"); $("bookBox").scrollTop = 0;
   }
-  function openPage(m, w, isBoss, times) {
+  function openPage(m, w, isBoss, times, isRare) {
     sfx.tap();
     const art = $("pageArt"), g2 = art.getContext("2d");
     g2.clearRect(0, 0, 160, 160); g2.imageSmoothingEnabled = false;
-    g2.drawImage(sprite(m.sprite, m.pal, times ? false : "shadow"), 16, 16, 128, 128);
+    g2.drawImage(sprite(m.sprite, m.pal, times ? false : "shadow"), isRare ? 8 : 16, isRare ? 8 : 16, isRare ? 144 : 128, isRare ? 144 : 128);
     $("pageName").textContent = times ? (isBoss ? "👑 " : "") + m.name : "???";
-    $("pageWorld").textContent = `${w.name}${isBoss ? " · Boss" : ""}`;
-    $("pageBlurb").textContent = times ? m.blurb : "Not found yet. Keep exploring to meet this monster!";
+    $("pageWorld").textContent = isRare ? `✨ SUPER RARE ✨ · most often seen in ${w.name}` : `${w.name}${isBoss ? " · Boss" : ""}`;
+    $("pageBlurb").textContent = times ? m.blurb : isRare ? "Not found yet. Super Rares are hard to find. Keep battling!" : "Not found yet. Keep exploring to meet this monster!";
     $("pageCount").textContent = times ? `Beaten ${times} time${times === 1 ? "" : "s"}` : "";
     $("pageSay").onclick = () => say(times ? `${m.name}. ${m.blurb}` : "Not found yet. Keep exploring!");
     $("bookPage").classList.add("show");
