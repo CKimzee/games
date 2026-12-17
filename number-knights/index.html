@@ -759,15 +759,17 @@
     return { ...m, sp: m.sprite, boss: false, hp: 3 + Math.floor(inWorld / 4), world: w, inWorld };
   }
 
-  // !!!SUPER RARES!!!: about once every 3 worlds on average. A hidden lucky streak makes one more likely the longer
-  // it's been, and guarantees one by about 60 battles. Its home world is the likeliest place; ones not found yet come first.
-  const rareChance = n => n >= 60 ? 1 : n <= 22 ? 1 / 55 : 1 / 55 + (1 - 1 / 55) * Math.pow((n - 22) / 38, 2);
+  // !!!SUPER RARES!!!: about once every 2 worlds on average (a little over). A hidden lucky streak makes one more likely
+  // the longer it's been, and guarantees one by 42 battles. No repeats until all 12 are caught (about 4-5 playthroughs),
+  // and its home world is the likeliest place to meet it.
+  const rareChance = n => n >= 42 ? 1 : n <= 15 ? 1 / 42 : 1 / 42 + (1 - 1 / 42) * Math.pow((n - 15) / 27, 2);
   function rollRare(w) {
     if (hero.pendingRare) return RARES.find(r => r.name === hero.pendingRare); // one that appeared but wasn't beaten yet comes back
     hero.rareWait = (hero.rareWait || 0) + 1;
     if (Math.random() >= rareChance(hero.rareWait)) return null;
     const book = hero.book || {};
-    const wt = RARES.map(r => (book[r.name] ? 1 : 4) * (r.home === w.name ? 6 : 1));
+    const allFound = RARES.every(r => book[r.name]);
+    const wt = RARES.map(r => (allFound || !book[r.name] ? 1 : 0) * (r.home === w.name ? 6 : 1));
     let x = Math.random() * wt.reduce((a, b) => a + b, 0), i = 0;
     while (x >= wt[i]) x -= wt[i++];
     hero.rareWait = 0; hero.pendingRare = RARES[i].name;
@@ -775,7 +777,10 @@
   }
 
   // Monster Book: each hero remembers which monsters they've beaten (and how many times).
+  // Monsters that were renamed keep their wins under the new name.
+  const RENAMED = { "Stomp Stego": "Stompy Stego" };
   function ensureBook(h) {
+    if (h.book) for (const [from, to] of Object.entries(RENAMED)) if (h.book[from]) { h.book[to] = (h.book[to] || 0) + h.book[from]; delete h.book[from]; }
     if (h.book) return h.book;
     h.book = {};
     for (let n = 0; n < h.beaten; n++) { const m = monsterFor(n); h.book[m.name] = (h.book[m.name] || 0) + 1; }

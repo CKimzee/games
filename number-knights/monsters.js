@@ -45,7 +45,7 @@ const WORLDS = [
       { sprite: "shardy", name: "Shardy", blurb: "Made of sparkle. Mostly." },
       { sprite: "spider", name: "Webster", blurb: "Spins webs AND tall tales." },
       { sprite: "glowworm", name: "Glowy", blurb: "Brings its own night-light." },
-      { sprite: "stego", name: "Stomp Stego", blurb: "Plates on its back, snacks on its mind." },
+      { sprite: "stego", name: "Stompy Stego", blurb: "Plates on its back, snacks on its mind." },
       { sprite: "troll", name: "Grumble Troll", blurb: "Lives under a rock. Likes it there." }
     ],
     boss: { sprite: "dragon", name: "Pebble Dragon", pal: { a: "#8a96b0", b: "#5c6680", c: "#9ff0ff" }, blurb: "Made of stone. Sneezes gravel. Achoo!" } },
