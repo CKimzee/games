@@ -296,10 +296,26 @@
     .fixGo { font-size: 20px; padding: 8px 26px; }
   }
 
+  /* ---------- World map ---------- */
+  #mapBox { z-index: 14; background: rgba(12,10,30,0.96); justify-content: flex-start; padding: 16px 12px; overflow-y: auto; }
+  .map { width: min(820px, 100%); display: flex; flex-direction: column; align-items: center; gap: 14px; margin: auto 0; }
+  .map p { font-size: 19px; text-align: center; }
+  .mgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; width: 100%; }
+  .wcard { background: var(--panel); border: 3px solid #5a50a0; border-radius: 16px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    color: inherit; font: inherit; font-size: 15px; cursor: pointer; box-shadow: 0 4px 0 #15122b; }
+  .wcard canvas { width: 72px; height: 72px; }
+  .wcard .wn { font-size: 20px; color: var(--gold); }
+  .wcard.here { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255,210,63,0.35), 0 4px 0 #15122b; }
+  .wcard.locked { opacity: 0.45; cursor: default; }
+  .wcard.all .wf { color: #7dff9a; }
+  .map-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
   /* ---------- Monster Book ---------- */
   #bookBox { z-index: 15; background: rgba(12,10,30,0.96); justify-content: flex-start; padding: 16px 12px; }
   .book { width: min(860px, 100%); display: flex; flex-direction: column; align-items: center; gap: 12px; }
-  .book-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .book-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
+    position: sticky; top: -16px; z-index: 2; width: 100%; padding: 10px 56px; background: rgba(12,10,30,0.97); } /* stays at the top while scrolling */
+  .book-head .xbtn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
   .book-head h2 { margin: 0; }
   #bookCount { font-size: 18px; opacity: 0.9; }
   #bookList { width: 100%; }
@@ -385,6 +401,7 @@
     <button class="icon-btn" id="homeBtn" aria-label="Back to heroes">🏠</button>
     <div class="where" id="where"></div>
     <div style="display:flex;gap:8px">
+      <button class="icon-btn" id="mapBtn" aria-label="World map">🗺️</button>
       <button class="icon-btn" id="bookBtn" aria-label="Monster Book">📖</button>
       <button class="icon-btn soundOpen" aria-label="Sound settings">🔊</button>
     </div>
@@ -440,10 +457,20 @@
   </div>
 </section>
 
+<!-- World map -->
+<div class="overlay" id="mapBox">
+  <div class="map">
+    <h2>🗺️ Pick a world</h2>
+    <p id="mapNote">Go back to any world you've reached. Find every monster!</p>
+    <div class="mgrid" id="mapGrid"></div>
+    <div class="map-btns"><button class="btn" id="mapHome">🏠 Heroes</button><button class="btn gold" id="mapClose">Keep going ➜</button></div>
+  </div>
+</div>
+
 <!-- Monster Book -->
 <div class="overlay" id="bookBox">
   <div class="book">
-    <div class="book-head"><h2>📖 Monster Book</h2><div id="bookCount"></div></div>
+    <div class="book-head"><h2>📖 Monster Book</h2><div id="bookCount"></div><button class="icon-btn xbtn" id="bookX" aria-label="Close the Monster Book">✕</button></div>
     <div id="bookList"></div>
     <button class="btn gold" id="bookClose">Close</button>
   </div>
@@ -643,6 +670,15 @@
     return { ...m, sp: m.sprite, boss: false, hp: 3 + Math.floor(inWorld / 4), world: w, inWorld };
   }
 
+  // Where the hero is in the adventure (at: 0-59, world = at / 10) and the furthest they've ever reached (far).
+  // beaten stays the total number of wins. Older heroes only had beaten, so start them from that.
+  const ADVENTURE = WORLDS.length * 10;
+  function ensureProgress(h) {
+    if (h.at === undefined) { h.at = h.beaten % ADVENTURE; h.far = h.beaten; }
+    return h;
+  }
+  const worldsOpen = h => Math.min(WORLDS.length, Math.floor(h.far / 10) + 1); // reached = open to visit
+
   // Monster Book: each hero remembers which monsters they've beaten (and how many times).
   function ensureBook(h) {
     if (h.book) return h.book;
@@ -652,19 +688,21 @@
   }
 
   function startBattle(slot) {
-    cur = slot; hero = slots[slot]; ensureBook(hero); saveSlots();
+    cur = slot; hero = slots[slot]; ensureBook(hero); ensureProgress(hero); saveSlots();
     getAudio(); // created during the tap, so iPads allow sound
     MUSIC.setVolume(musicGain()); MUSIC.setEnabled(musicVol > 0, audio);
     show("battle");
     hearts = MAX_HEARTS;
-    newMonster();
     resizeStage();
+    if (hero.at >= ADVENTURE) openMap(true); // beat THE BAD GUY last time: pick where to go next
+    else newMonster();
   }
 
   let lastVisitor = null;
   function newMonster() {
-    mon = monsterFor(hero.beaten);
-    if (holiday && !mon.boss && Math.random() < 0.25) { // a holiday visitor drops in (never instead of a boss)
+    mon = monsterFor(hero.at);
+    // a holiday visitor sometimes drops in: never instead of a boss, or a monster this hero hasn't found yet
+    if (holiday && !mon.boss && hero.book[mon.name] && Math.random() < 0.25) {
       const pool = HOLIDAY.monsters.filter(m => m.name !== lastVisitor);
       const v = pool[Math.floor(Math.random() * pool.length)];
       lastVisitor = v.name;
@@ -873,23 +911,61 @@
     if (mon.final) anim.shake = performance.now() + 900;
     setTimeout(() => {
       sfx.win();
-      hero.beaten++;
+      hero.beaten++; hero.at++; hero.far = Math.max(hero.far, hero.at);
       const firstTime = !hero.book[mon.name];
       hero.book[mon.name] = (hero.book[mon.name] || 0) + 1;
       saveSlots();
       const worldDone = mon.boss;
       $("winTitle").textContent = mon.final ? "👑 YOU DEFEATED THE BAD GUY!" : worldDone ? "🏆 World cleared!" : "🎉 Victory!";
-      let txt = mon.final ? "The land is safe again! You are a true Number Knight! Now the adventure starts over, with brand-new math powers." : `You beat ${mon.name}!`;
+      let txt = mon.final ? "The land is safe again! You are a true Number Knight! Now every world is open. Pick one and go find every monster!" : `You beat ${mon.name}!`;
       if (mon.final) { hero.badGuyWins = (hero.badGuyWins || 0) + 1; saveSlots(); }
-      if (worldDone && !mon.final) txt += ` Next stop: ${WORLDS[Math.floor(hero.beaten / 10) % WORLDS.length].name}!`;
+      if (worldDone && !mon.final) txt += ` Next stop: ${WORLDS[Math.floor(hero.at / 10) % WORLDS.length].name}!`;
       if (change === "up") txt += ` ⚡ New power: ${MATH.SKILLS[hero.level].name}!`;
       if (firstTime) txt += " 📖 New monster in your Monster Book!";
       $("winText").textContent = txt;
+      $("nextBtn").textContent = hero.at >= ADVENTURE ? "Choose a world 🗺️" : "Next monster ➜";
       $("winBox").classList.add("show");
     }, 900);
   }
 
-  $("nextBtn").onclick = () => { sfx.tap(); $("winBox").classList.remove("show"); newMonster(); };
+  $("nextBtn").onclick = () => { sfx.tap(); $("winBox").classList.remove("show"); if (hero.at >= ADVENTURE) openMap(true); else newMonster(); };
+
+  // ---------- World map: go back to any world you've reached ----------
+  let mapForced = false;
+  function openMap(forced) {
+    if (!hero) return;
+    mapForced = !!forced; ensureProgress(hero);
+    const book = ensureBook(hero), grid = $("mapGrid"), open = worldsOpen(hero), here = Math.floor(hero.at / 10);
+    grid.innerHTML = "";
+    WORLDS.forEach((w, i) => {
+      const all = [...w.monsters, w.boss], found = all.filter(m => book[m.name] > 0).length, bossDone = book[w.boss.name] > 0;
+      const c = document.createElement("button");
+      c.className = "wcard" + (i >= open ? " locked" : "") + (i === here && !forced ? " here" : "") + (found === all.length ? " all" : "");
+      const art = document.createElement("canvas"); art.width = art.height = 72; art.className = "px";
+      const g2 = art.getContext("2d"); g2.imageSmoothingEnabled = false;
+      const face = w.monsters[0]; g2.drawImage(sprite(face.sprite, face.pal, i >= open ? "shadow" : false), 0, 0, 72, 72);
+      c.appendChild(art);
+      c.insertAdjacentHTML("beforeend", i >= open
+        ? `<div class="wn">🔒 ${w.name}</div><div>Keep going to unlock!</div>`
+        : `<div class="wn">${w.name}</div><div class="wf">📖 ${found} of ${all.length} found${found === all.length ? " ✨" : ""}</div><div>${bossDone ? "👑 Boss beaten" : "👑 Boss waiting…"}</div>`);
+      if (i < open) c.onclick = () => goWorld(i);
+      grid.appendChild(c);
+    });
+    $("mapNote").textContent = forced ? "You saved the land! Every world is open now. Where to next?" : "Go back to any world you've reached. Find every monster!";
+    $("mapClose").style.display = forced ? "none" : "";
+    $("mapBox").classList.add("show"); $("mapBox").scrollTop = 0;
+  }
+  function goWorld(i) {
+    sfx.tap();
+    $("mapBox").classList.remove("show"); $("winBox").classList.remove("show"); $("restBox").classList.remove("show");
+    hero.at = i * 10; saveSlots(); // start at the world's first monster; from there it carries on as usual
+    hearts = MAX_HEARTS;
+    newMonster();
+    banner(`🗺️ Off to ${WORLDS[i].name}!`, 1800);
+  }
+  $("mapBtn").onclick = () => { sfx.tap(); openMap(false); };
+  $("mapClose").onclick = () => { sfx.tap(); $("mapBox").classList.remove("show"); };
+  $("mapHome").onclick = () => { $("mapBox").classList.remove("show"); $("homeBtn").onclick(); };
   $("retryBtn").onclick = () => { sfx.tap(); $("restBox").classList.remove("show"); hearts = MAX_HEARTS; mon.hp = mon.maxHp; updateHud(); nextQuestion(); };
   $("homeBtn").onclick = () => { sfx.tap(); MUSIC.play(titleTune(), getAudio()); $("winBox").classList.remove("show"); $("restBox").classList.remove("show"); show("title"); renderSlots(); };
   $("sayBtn").onclick = () => { if (q) say(q.say); };
@@ -1192,7 +1268,7 @@
     $("bookPage").classList.add("show");
   }
   $("bookBtn").onclick = openBook;
-  $("bookClose").onclick = () => { sfx.tap(); $("bookBox").classList.remove("show"); };
+  $("bookClose").onclick = $("bookX").onclick = () => { sfx.tap(); $("bookBox").classList.remove("show"); };
   $("pageBack").onclick = () => { sfx.tap(); $("bookPage").classList.remove("show"); };
 
   // read-only peek at the current question (used by automated tests)
