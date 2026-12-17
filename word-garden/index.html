@@ -78,6 +78,22 @@
   #levelGrid button.cur { background: rgba(255,213,74,0.45); }
   #bonusList { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; font-size: 20px; }
   #bonusList span { background: rgba(255,255,255,0.15); border-radius: 10px; padding: 4px 10px; text-transform: uppercase; }
+  #winStars { font-size: 54px; letter-spacing: 6px; height: 80px; display: flex; align-items: center; }
+  #winStars span { display: inline-block; animation: popIn 0.4s ease-out backwards; }
+  #winStars span.off { filter: grayscale(1) brightness(0.6); opacity: 0.5; }
+  #winStars span.secret { font-size: 70px; animation: secretPop 0.9s ease-out backwards, sparkle 1.2s ease-in-out 2.4s infinite; filter: drop-shadow(0 0 14px #fff3a0); }
+  @keyframes popIn { from { transform: scale(0); } 70% { transform: scale(1.3); } }
+  @keyframes secretPop { from { transform: scale(0) rotate(-180deg); } 70% { transform: scale(1.5) rotate(20deg); } to { transform: scale(1) rotate(0); } }
+  @keyframes sparkle { 50% { transform: scale(1.12); filter: drop-shadow(0 0 26px #fff3a0); } }
+  #winFlower svg { width: 120px; height: 150px; transform-origin: 50% 100%; animation: grow 1s ease-out 0.4s backwards; }
+  @keyframes grow { from { transform: scaleY(0) scaleX(0.4); } 70% { transform: scaleY(1.08); } }
+  .how { font-size: 17px !important; opacity: 0.85; }
+  #gardenPlot { width: 100%; border-radius: 22px; padding: 16px 10px 10px; background: linear-gradient(180deg, #8fd3f4 0%, #c8ecff 30%, #7ccf6a 31%, #4a9a44 100%);
+    display: grid; grid-template-columns: repeat(auto-fill, 86px); gap: 4px 6px; justify-content: center; box-shadow: inset 0 -6px 0 rgba(0,0,0,0.12); }
+  .plant { display: flex; flex-direction: column; align-items: center; font-size: 12px; color: #1f4a34; font-weight: 800; }
+  .plant svg { width: 78px; height: 98px; }
+  .plant.empty svg { opacity: 0.5; }
+  #levelGrid .mini { display: block; font-size: 13px; color: var(--gold); letter-spacing: 1px; }
   .petal { position: fixed; top: -24px; font-size: 26px; z-index: 13; pointer-events: none; animation: fall linear forwards; }
   @keyframes fall { to { transform: translateY(110vh) rotate(540deg); } }
 
@@ -88,6 +104,8 @@
     #word span { font-size: 22px; min-width: 30px; height: 34px; } #word { min-height: 36px; }
     .side-btn { width: 46px; height: 46px; font-size: 21px; }
     #say { font-size: 14px; min-height: 18px; }
+    #gardenPlot { grid-template-columns: repeat(auto-fill, 60px); }
+    .plant svg { width: 54px; height: 68px; }
   }
   @media (max-height: 430px) {
     header { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top); z-index: 3; pointer-events: none; }
@@ -98,13 +116,14 @@
 </head>
 <body>
 <header>
-  <button class="icon-btn" id="soundBtn" aria-label="Sound on or off">🔊</button>
+  <div style="display:flex;gap:8px"><button class="icon-btn" id="soundBtn" aria-label="Sound effects on or off">🔊</button><button class="icon-btn" id="musicBtn" aria-label="Music on or off">🎵</button></div>
   <h1>🌻 Word Garden</h1>
-  <button class="icon-btn" id="levelsBtn" aria-label="Pick a level">☰</button>
+  <div style="display:flex;gap:8px;justify-content:flex-end;min-width:96px"><button class="icon-btn" id="levelsBtn" aria-label="Pick a level">☰</button></div>
 </header>
 <div class="status">
   <div id="levelLabel">Level 1</div>
   <button id="bonusBtn" aria-label="Bonus words">⭐ <span id="bonusCount">0</span></button>
+  <button id="gardenBtn" aria-label="My garden">🌱 Garden</button>
 </div>
 <main id="main">
   <div id="gridBox"></div>
@@ -121,7 +140,10 @@
 
 <div class="overlay" id="win"><div class="ov-in">
   <h2 id="winTitle">Wonderful! 🌷</h2>
+  <div id="winStars"></div>
+  <div id="winFlower"></div>
   <p id="winMsg"></p>
+  <p id="winHow" class="how"></p>
   <button class="btn big" id="nextBtn">Next level ➜</button>
 </div></div>
 <div class="overlay" id="levels"><div class="ov-in">
@@ -135,6 +157,12 @@
   <div id="bonusList"></div>
   <button class="btn" id="closeBonus">Close</button>
 </div></div>
+<div class="overlay" id="garden"><div class="ov-in">
+  <h2>🌱 My Garden</h2>
+  <p id="gardenNote"></p>
+  <div id="gardenPlot"></div>
+  <button class="btn" id="closeGarden">Close</button>
+</div></div>
 <div class="overlay" id="tip"><div class="ov-in"><div class="card">
   <h2 id="tipTitle"></h2>
   <p id="tipText"></p>
@@ -142,6 +170,7 @@
 </div></div></div>
 
 <script src="levels.js"></script>
+<script src="music.js"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -182,6 +211,15 @@
   }
   ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
   document.addEventListener("visibilitychange", () => { if (!document.hidden && audio) audio.resume().catch(() => {}); });
+  // Music: a calm tune for each kind of garden. It can only start after the first touch (an iPad rule).
+  let musicOn = store.get("music", true);
+  const TUNE_FOR = ["garden", "sunny", "dusk", "garden", "sunny", "dusk"];
+  const tuneFor = n => TUNE_FOR[Math.floor((n - 1) / 10) % TUNE_FOR.length];
+  function startMusic() {
+    if (!musicOn || !audio || typeof MUSIC === "undefined") return;
+    MUSIC.setVolume(0.36); MUSIC.setEnabled(true, audio); MUSIC.play(tuneFor(level), audio);
+  }
+  ["pointerup", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, () => { if (musicOn && !MUSIC.playing) startMusic(); }, true));
   const NOTES = [523, 587, 659, 698, 784, 880, 988, 1047];
   const sfx = {
     letter: n => beep(NOTES[Math.min(n, 7)], 0.09, "sine", 0.09),
@@ -193,58 +231,27 @@
     shuffle: () => [392, 494, 587].forEach((f, i) => beep(f, 0.06, "triangle", 0.07, i * 0.04)),
     win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, 0.22, "sine", 0.1, i * 0.12))
   };
-  // Reading aloud uses the iPad's built-in voices (web pages can't use Siri or downloaded voices).
-  // Pick the most natural-sounding English one available, and skip the novelty voices.
-  let bestVoice = null;
-  function pickVoice() {
-    try {
-      const novelty = /^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy)\b/i;
-      const good = /^(ava|samantha|allison|susan|zoe|nicky|evan|nathan|joelle|noelle|tom|alex|karen|daniel|moira|tessa|serena|kate|oliver|lee|catherine|gordon|google us english|microsoft (aria|jenny|guy))/i;
-      const score = v => {
-        if (!/^en/i.test(v.lang)) return -1000;
-        let s = /^en[-_]us/i.test(v.lang) ? 30 : /^en[-_](gb|au|ie|ca|nz)/i.test(v.lang) ? 18 : 8;
-        if (/enhanced|premium|natural|neural/i.test(v.name)) s += 40;
-        if (good.test(v.name)) s += 25;
-        if (novelty.test(v.name)) s -= 200;
-        if (v.localService) s += 5;
-        return s;
-      };
-      const list = speechSynthesis.getVoices().filter(v => score(v) > 0).sort((a, b) => score(b) - score(a));
-      bestVoice = list[0] || null;
-    } catch {}
-  }
-  if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", pickVoice); }
-  function voiced(text, rate) {
-    const u = new SpeechSynthesisUtterance(text);
-    if (!bestVoice) pickVoice();
-    if (bestVoice) { u.voice = bestVoice; u.lang = bestVoice.lang; } else u.lang = "en-US";
-    u.rate = rate; u.pitch = 1; // a natural pitch sounds less robotic than a raised one
-    return u;
-  }
-  function speak(text) {
-    if (!soundOn || !("speechSynthesis" in window)) return;
-    try { speechSynthesis.cancel(); speechSynthesis.speak(voiced(text, 0.85)); } catch {}
-  }
-
   // ---------- level state ----------
-  let L, found, revealed, bonusFound, letters, done = false;
+  let L, found, revealed, bonusFound, letters, done = false, hintsUsed = 0;
   function startLevel(n) {
     level = n; store.set("level", level);
-    L = LEVELS[n - 1]; done = false;
+    L = LEVELS[n - 1]; done = false; chain = null; mode = null;
     const saved = store.get("progress", null);
     const mine = saved && saved.level === n;
     found = new Set(mine ? saved.found : []);
     revealed = new Set(mine ? saved.revealed : []);   // "row,col" cells shown by hints
     bonusFound = new Set(mine ? saved.bonus : []);
+    hintsUsed = mine ? (saved.hints || 0) : 0;
     letters = L.l.split("");
     const th = THEMES[Math.floor((n - 1) / 10) % THEMES.length];
     document.documentElement.style.setProperty("--bg1", th[0]); document.documentElement.style.setProperty("--bg2", th[1]); document.documentElement.style.setProperty("--bg3", th[2]);
     $("levelLabel").textContent = "Level " + n;
+    if (audio && musicOn) MUSIC.play(tuneFor(n), audio);
     say("");
     buildGrid(); buildWheel(); layout(); renderGrid(); updateCounts();
     showTip();
   }
-  function saveProgress() { store.set("progress", { level, found: [...found], revealed: [...revealed], bonus: [...bonusFound] }); }
+  function saveProgress() { store.set("progress", { level, found: [...found], revealed: [...revealed], bonus: [...bonusFound], hints: hintsUsed }); }
   function updateCounts() { $("bonusCount").textContent = bonusTotal; $("hintCount").textContent = hints; }
   function say(t) { $("say").textContent = t; }
   const cellsOf = ([w, r, c, d]) => [...w].map((ch, i) => [d === "h" ? r : r + i, d === "h" ? c + i : c, ch]);
@@ -296,41 +303,58 @@
     let line = "";
     if (path && path.length) line = `<polyline points="${path.map(p => p.join(",")).join(" ")}" fill="none" stroke="#ff7ab8" stroke-width="${S * 0.035}" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>`;
     $("wheelSvg").setAttribute("viewBox", `0 0 ${S} ${S}`);
-    $("wheelSvg").innerHTML = `<circle cx="${c}" cy="${c}" r="${S * 0.48}" fill="rgba(255,255,255,0.12)"/>${petals}<circle cx="${c}" cy="${c}" r="${S * 0.12}" fill="#ffb347" opacity="0.9"/>${line}`;
+    $("wheelSvg").innerHTML = `<circle cx="${c}" cy="${c}" r="${S * 0.48}" fill="rgba(255,255,255,0.12)"/>${petals}<circle cx="${c}" cy="${c}" r="${S * 0.12}" fill="${mode === "tap" ? "#5fdc7a" : "#ffb347"}" opacity="0.95"/>${line}${mode === "tap" ? `<text x="${c}" y="${c + S * 0.05}" font-size="${S * 0.15}" text-anchor="middle" fill="#ffffff" font-weight="bold" font-family="sans-serif">✓</text>` : ""}`;
   }
 
-  // ---------- swiping across letters ----------
-  let chain = null;   // indexes of letters in the word being made
+  // ---------- making a word: swipe across the letters, or tap them one at a time ----------
+  // Swipe: slide across letters and let go. Tap: tap letters one by one, tap the flower's middle (✓) to check,
+  // tap the last letter again to take it back.
+  let chain = null, mode = null, downI = -1, downXY = null;
   function wheelXY(e) { const r = $("wheel").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
   function letterUnder(x, y) {
     const S = $("wheel").offsetWidth, hit = S * 0.11;
     for (let i = 0; i < pos.length; i++) if (Math.hypot(pos[i][0] - x, pos[i][1] - y) < hit) return i;
     return -1;
   }
+  const onCenter = (x, y) => { const S = $("wheel").offsetWidth; return Math.hypot(x - S / 2, y - S / 2) < S * 0.14; };
+  function clearChain() { chain = null; mode = null; showChain(); }
   $("wheel").addEventListener("pointerdown", e => {
     if (done) return;
     const [x, y] = wheelXY(e), i = letterUnder(x, y);
+    if (mode === "tap" && i < 0 && onCenter(x, y)) { e.preventDefault(); const w = chain.map(k => letters[k]).join(""); clearChain(); submit(w); return; }
     if (i < 0) return;
     e.preventDefault(); $("wheel").setPointerCapture && $("wheel").setPointerCapture(e.pointerId);
-    chain = [i]; sfx.letter(0); showChain([x, y]);
+    downI = i; downXY = [x, y];
+    if (mode !== "tap") { chain = [i]; mode = "press"; sfx.letter(0); showChain([x, y]); }
   });
   $("wheel").addEventListener("pointermove", e => {
-    if (!chain) return;
+    if (mode !== "press" && mode !== "swipe") return;
     const [x, y] = wheelXY(e), i = letterUnder(x, y);
-    if (i >= 0) {
-      if (chain.length > 1 && chain[chain.length - 2] === i) { chain.pop(); }            // slid back: undo the last letter
+    if (i >= 0 && i !== chain[chain.length - 1]) {
+      mode = "swipe";
+      if (chain.length > 1 && chain[chain.length - 2] === i) chain.pop();            // slid back: undo the last letter
       else if (!chain.includes(i)) { chain.push(i); sfx.letter(chain.length - 1); }
     }
-    showChain([x, y]);
+    if (mode === "swipe") showChain([x, y]);
   });
-  const endSwipe = () => { if (!chain) return; const w = chain.map(i => letters[i]).join(""); chain = null; showChain(); submit(w); };
-  $("wheel").addEventListener("pointerup", endSwipe);
-  $("wheel").addEventListener("pointercancel", () => { chain = null; showChain(); });
+  $("wheel").addEventListener("pointerup", e => {
+    if (mode === "swipe") { const w = chain.map(k => letters[k]).join(""); clearChain(); submit(w); return; }
+    if (mode === "press") { mode = "tap"; showChain(); say("Tap more letters, then tap ✓ in the middle."); return; }   // a tap starts tap mode
+    if (mode === "tap" && downI >= 0) {
+      const last = chain[chain.length - 1];
+      if (downI === last) { chain.pop(); sfx.letter(Math.max(0, chain.length - 1)); if (!chain.length) { clearChain(); return; } }
+      else if (!chain.includes(downI)) { chain.push(downI); sfx.letter(chain.length - 1); }
+      showChain();
+    }
+    downI = -1;
+  });
+  $("wheel").addEventListener("pointercancel", () => { if (mode !== "tap") clearChain(); });
   function showChain(finger) {
     $("wheel").querySelectorAll(".letter").forEach(el => el.classList.toggle("sel", !!chain && chain.includes(+el.dataset.i)));
+    $("wheel").classList.toggle("tapping", mode === "tap");
     const w = $("word"); w.className = "";
     w.innerHTML = chain ? chain.map(i => `<span>${letters[i]}</span>`).join("") : "";
-    drawFlower(chain ? [...chain.map(i => pos[i]), ...(finger ? [finger] : [])] : null);
+    drawFlower(chain ? [...chain.map(i => pos[i]), ...(finger && mode === "swipe" ? [finger] : [])] : null);
   }
   function flashWord(word, cls, keep = 700) {
     const w = $("word"); w.innerHTML = [...word].map(ch => `<span>${ch}</span>`).join(""); w.className = ""; void w.offsetWidth; w.className = cls;
@@ -342,7 +366,7 @@
     if (w.length < 3) { if (w.length === 2) { flashWord(w, "bad"); say("Words need at least 3 letters."); } return; }
     const entry = L.w.find(e => e[0] === w);
     if (entry && !found.has(w)) {
-      found.add(w); saveProgress(); sfx.good(); flashWord(w, "good"); renderGrid(w); speak(w);
+      found.add(w); saveProgress(); sfx.good(); flashWord(w, "good"); renderGrid(w);
       say(["Great word!", "Nice!", "You got it!", "Super speller!", "Yes!"][found.size % 5]);
       if (found.size === L.w.length) finish();
       return;
@@ -350,7 +374,7 @@
     if (entry) { sfx.again(); flashWord(w, "good"); say("You already found that one!"); cellsOf(entry).forEach(([r, c]) => { const el = cellEls[r + "," + c]; el.classList.remove("again"); void el.offsetWidth; el.classList.add("again"); }); return; }
     if (L.b.includes(w)) {
       if (bonusFound.has(w)) { sfx.again(); flashWord(w, "bonus"); say("You already found that bonus word!"); return; }
-      bonusFound.add(w); bonusTotal++; store.set("bonusTotal", bonusTotal); saveProgress(); sfx.bonus(); flashWord(w, "bonus"); speak(w);
+      bonusFound.add(w); bonusTotal++; store.set("bonusTotal", bonusTotal); saveProgress(); sfx.bonus(); flashWord(w, "bonus");
       if (bonusTotal % 3 === 0) { hints++; store.set("hints", hints); say("⭐ Bonus word! You earned a free hint 💡"); }
       else say(`⭐ Bonus word! ${3 - (bonusTotal % 3)} more for a free hint.`);
       updateCounts();
@@ -367,7 +391,7 @@
     for (const e of todo) {
       const cell = cellsOf(e).find(([r, c]) => !revealed.has(r + "," + c) && !isShown(r, c));
       if (!cell) continue;
-      revealed.add(cell[0] + "," + cell[1]); hints--; store.set("hints", hints); sfx.hint(); updateCounts();
+      revealed.add(cell[0] + "," + cell[1]); hints--; hintsUsed++; store.set("hints", hints); sfx.hint(); updateCounts();
       // a word whose letters are all showing counts as found
       L.w.forEach(x => { if (!found.has(x[0]) && cellsOf(x).every(([r, c]) => revealed.has(r + "," + c) || isShown(r, c))) found.add(x[0]); });
       saveProgress(); renderGrid(); say("💡 Here's a letter!");
@@ -379,11 +403,44 @@
   function isShown(r, c) { return L.w.some(e => found.has(e[0]) && cellsOf(e).some(([rr, cc]) => rr === r && cc === c)); }
 
   $("shuffleBtn").onclick = () => {
-    if (chain) return;
+    if (mode === "swipe") return;
+    clearChain();
     const old = letters.join("");
     for (let k = 0; k < 10 && letters.join("") === old; k++) for (let i = letters.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [letters[i], letters[j]] = [letters[j], letters[i]]; }
     sfx.shuffle(); placeLetters();
   };
+
+  // ---------- flowers: what grows in the garden for each finished level ----------
+  // 1 star: daisy · 2 stars: tulip · 3 stars: sunflower · secret star: rainbow flower
+  function flowerSVG(rating) {
+    if (!rating) return `<svg viewBox="0 0 100 125"><ellipse cx="50" cy="116" rx="26" ry="7" fill="#6b4426"/><path d="M50 114 v-10" stroke="#5fae4a" stroke-width="5" stroke-linecap="round"/><ellipse cx="44" cy="104" rx="7" ry="4" fill="#7ad04a" transform="rotate(-30 44 104)"/></svg>`;
+    const kinds = {
+      1: { n: 7, len: 15, w: 7, cols: ["#ffffff"], center: "#ffd23f", r: 8, head: 44, stem: 70 },
+      2: { n: 6, len: 20, w: 10, cols: ["#ff7ab8"], center: "#ffd0e6", r: 7, head: 38, stem: 76 },
+      3: { n: 12, len: 22, w: 8, cols: ["#ffd23f"], center: "#7a4a1a", r: 14, head: 34, stem: 80 },
+      4: { n: 12, len: 24, w: 9, cols: ["#ff4d6d", "#ff9a2e", "#ffe04a", "#5fdc7a", "#4aa8ff", "#b06aff"], center: "#fff3a0", r: 13, head: 32, stem: 82 }
+    };
+    const k = kinds[rating], cy = k.head;
+    let petals = "";
+    for (let i = 0; i < k.n; i++) {
+      const a = (i / k.n) * 360, col = k.cols[i % k.cols.length];
+      petals += `<ellipse cx="50" cy="${cy - k.len / 2 - k.r * 0.6}" rx="${k.w}" ry="${k.len / 2 + 2}" fill="${col}" stroke="rgba(0,0,0,0.15)" stroke-width="1.5" transform="rotate(${a} 50 ${cy})"/>`;
+    }
+    const glow = rating === 4 ? `<circle cx="50" cy="${cy}" r="44" fill="url(#gl)"/><defs><radialGradient id="gl"><stop offset="0" stop-color="#fff7c0" stop-opacity="0.9"/><stop offset="1" stop-color="#fff7c0" stop-opacity="0"/></radialGradient></defs>` : "";
+    const sparkles = rating === 4 ? `<text x="14" y="20" font-size="14">✨</text><text x="78" y="16" font-size="12">✨</text>` : "";
+    const face = rating >= 3 ? `<circle cx="45" cy="${cy - 2}" r="2" fill="#2a1a08"/><circle cx="55" cy="${cy - 2}" r="2" fill="#2a1a08"/><path d="M45 ${cy + 4} q5 4 10 0" stroke="#2a1a08" stroke-width="2" fill="none" stroke-linecap="round"/>` : "";
+    return `<svg viewBox="0 0 100 125">${glow}<path d="M50 118 C48 100 52 ${cy + 30} 50 ${cy + 6}" stroke="#4f9e3a" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="40" cy="${cy + 44}" rx="11" ry="5" fill="#6ac04a" transform="rotate(-30 40 ${cy + 44})"/><ellipse cx="61" cy="${cy + 56}" rx="11" ry="5" fill="#6ac04a" transform="rotate(30 61 ${cy + 56})"/>
+      ${petals}<circle cx="50" cy="${cy}" r="${k.r}" fill="${k.center}" stroke="rgba(0,0,0,0.15)" stroke-width="1.5"/>${face}${sparkles}</svg>`;
+  }
+  const FLOWER_NAME = { 1: "a daisy 🌼", 2: "a tulip 🌷", 3: "a sunflower 🌻", 4: "a RAINBOW FLOWER 🌈" };
+  // Stars: no hints = 3, 1-2 hints = 2, more = 1. Secret star: no hints AND at least 3 bonus words (or all of them, if fewer).
+  function ratingFor() {
+    const stars = hintsUsed === 0 ? 3 : hintsUsed <= 2 ? 2 : 1;
+    const needBonus = Math.min(3, L.b.length);
+    return stars === 3 && bonusFound.size >= needBonus ? 4 : stars;
+  }
+  let garden = store.get("garden", {});   // level -> best rating
 
   // ---------- level done ----------
   const cheers = ["Wonderful! 🌷", "Amazing! 🌻", "Blooming great! 🌼", "Super speller! 🌸", "Fantastic! 🌺"];
@@ -394,8 +451,19 @@
     setTimeout(() => {
       sfx.win();
       $("winTitle").textContent = cheers[level % cheers.length];
-      const nb = bonusFound.size;
-      $("winMsg").textContent = `You found all ${L.w.length} words!` + (nb ? ` Plus ${nb} bonus word${nb === 1 ? "" : "s"} ⭐` : "");
+      const nb = bonusFound.size, rating = ratingFor(), stars = Math.min(rating, 3);
+      if ((garden[level] || 0) < rating) { garden[level] = rating; store.set("garden", garden); }
+      const box = $("winStars"); box.innerHTML = "";
+      for (let i = 0; i < 3; i++) {
+        const sp = document.createElement("span"); sp.textContent = "⭐"; if (i >= stars) sp.className = "off";
+        sp.style.animationDelay = (0.3 + i * 0.35) + "s"; box.appendChild(sp);
+        if (i < stars) setTimeout(() => beep(700 + i * 180, 0.18, "sine", 0.1), 300 + i * 350);
+      }
+      if (rating === 4) { const sp = document.createElement("span"); sp.textContent = "🌟"; sp.className = "secret"; sp.style.animationDelay = "1.5s"; box.appendChild(sp);
+        setTimeout(() => [1047, 1319, 1568, 2093, 1568, 2093].forEach((f, i) => beep(f, 0.16, "sine", 0.09, i * 0.08)), 1500); }
+      $("winFlower").innerHTML = flowerSVG(rating);
+      $("winMsg").textContent = (rating === 4 ? "✨ SECRET STAR! ✨ " : "") + `${FLOWER_NAME[rating][0].toUpperCase() + FLOWER_NAME[rating].slice(1)} grew in your garden!` + (nb ? ` You found ${nb} bonus word${nb === 1 ? "" : "s"} ⭐` : "");
+      $("winHow").textContent = rating === 4 ? "" : stars < 3 ? "Finish without hints 💡 for 3 stars." : "Find 3 bonus words without hints for a secret star 🌟!";
       $("nextBtn").style.display = level < LEVELS.length ? "" : "none";
       $("win").classList.add("show");
       if (!reduceMotion) for (let i = 0; i < 30; i++) {
@@ -409,7 +477,8 @@
 
   // ---------- tips ----------
   const TIPS = [
-    { at: 1, title: "Welcome to the Word Garden! 🌻", text: "Slide your finger across the letters on the flower to spell a word, then let go. Every word you find fills in the puzzle!" },
+    { at: 1, title: "Welcome to the Word Garden! 🌻", text: "Slide your finger across the letters on the flower to spell a word, then let go. Or tap the letters one at a time and tap ✓ in the middle. Every word you find fills in the puzzle!" },
+    { at: 2, title: "Grow a garden! 🌱", text: "Every level you finish grows a flower in your garden. Finish without hints 💡 for 3 stars and a sunflower 🌻. Find 3 bonus words too for a secret rainbow flower 🌈!" },
     { at: 4, title: "Bonus words ⭐", text: "Found a real word that isn't in the puzzle? That's a bonus word! Every 3 bonus words earns a free hint 💡." },
     { at: 7, title: "More letters! 🌼", text: "Now the flower has 5 letters. Stuck? Tap 🔀 to mix up the letters, or 💡 to show a letter." }
   ];
@@ -425,11 +494,19 @@
   // ---------- other buttons ----------
   $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
   $("soundBtn").onclick = () => { soundOn = !soundOn; store.set("sound", soundOn); $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
+  const showMusic = () => { $("musicBtn").textContent = "🎵"; $("musicBtn").style.opacity = musicOn ? 1 : 0.4; };
+  showMusic();
+  $("musicBtn").onclick = () => {
+    musicOn = !musicOn; store.set("music", musicOn); showMusic();
+    if (musicOn) startMusic(); else MUSIC.setEnabled(false, audio);
+  };
   $("levelsBtn").onclick = () => {
     const g = $("levelGrid"); g.innerHTML = "";
     for (let n = 1; n <= maxLevel; n++) {
       const b = document.createElement("button"); b.className = "btn" + (n < maxLevel ? " done" : "") + (n === level ? " cur" : "");
-      b.textContent = n; b.onclick = () => { $("levels").classList.remove("show"); startLevel(n); };
+      const r = garden[n] || 0;
+      b.innerHTML = `${n}<span class="mini">${r ? "★".repeat(Math.min(r, 3)) + (r === 4 ? "🌟" : "") : "&nbsp;"}</span>`;
+      b.onclick = () => { $("levels").classList.remove("show"); startLevel(n); };
       g.appendChild(b);
     }
     $("levels").classList.add("show");
@@ -441,6 +518,20 @@
     $("bonus").classList.add("show");
   };
   $("closeBonus").onclick = () => $("bonus").classList.remove("show");
+  $("gardenBtn").onclick = () => {
+    const plot = $("gardenPlot"); plot.innerHTML = "";
+    const done = Object.keys(garden).map(Number).sort((a, b) => a - b);
+    const last = Math.max(maxLevel, ...done, 1);
+    for (let n = 1; n <= last; n++) {
+      const d = document.createElement("div"); d.className = "plant" + (garden[n] ? "" : " empty");
+      d.innerHTML = flowerSVG(garden[n] || 0) + `<span>${n}</span>`; plot.appendChild(d);
+    }
+    const count = r => Object.values(garden).filter(x => x === r).length;
+    const total = done.length;
+    $("gardenNote").textContent = total ? `${total} flower${total === 1 ? "" : "s"}: ${count(4)} 🌈 · ${count(3)} 🌻 · ${count(2)} 🌷 · ${count(1)} 🌼` : "Finish a level to grow your first flower!";
+    $("garden").classList.add("show");
+  };
+  $("closeGarden").onclick = () => $("garden").classList.remove("show");
 
   // Buttons act the moment a finger lifts (iPad Safari can drop the "click" when something on screen changes).
   let press = null, skipClickUntil = 0;
@@ -480,7 +571,7 @@
     Object.values(cellEls).forEach(el => { el.style.left = el.dataset.c * cell + 2 + "px"; el.style.top = el.dataset.r * cell + 2 + "px"; });
     placeLetters();
   }
-  const onResize = () => { if (L && !chain) layout(); };
+  const onResize = () => { if (L && mode !== "swipe") layout(); };
   window.addEventListener("resize", onResize);
   if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
 

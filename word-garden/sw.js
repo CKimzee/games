@@ -1,6 +1,6 @@
 // Keeps Word Garden working offline. Bump VERSION whenever you upload new files.
-const VERSION = "word-garden-v2";
-const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "levels.js"];
+const VERSION = "word-garden-v3";
+const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "levels.js", "music.js"];
 
 self.addEventListener("install", e => {
   // cache: "reload" makes sure we save fresh copies from GitHub, not the iPad's short-term copies
