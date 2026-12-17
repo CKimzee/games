@@ -1,8 +1,13 @@
 // Keeps Color Pipes working offline. Bump VERSION whenever you upload new files.
-const VERSION = "color-pipes-v6";
+const VERSION = "color-pipes-v7";
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "puzzles.js", "levels.js"];
 
+// Moving to www.kimzeegames.com: a copy installed from the old github.io address deletes its offline copy and
+// steps aside, so the game loads from the web, where GitHub forwards it to the new address.
+const MOVED = self.location.hostname.endsWith("github.io");
+
 self.addEventListener("install", e => {
+  if (MOVED) { e.waitUntil(self.skipWaiting()); return; }
   // cache: "reload" makes sure we save fresh copies from GitHub, not the iPad's short-term copies
   e.waitUntil(
     caches.open(VERSION)
@@ -12,6 +17,13 @@ self.addEventListener("install", e => {
 });
 
 self.addEventListener("activate", e => {
+  if (MOVED) {
+    e.waitUntil(caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k))))
+      .then(() => self.registration.unregister())
+      .then(() => self.clients.matchAll({ type: "window" }))
+      .then(windows => windows.forEach(w => w.navigate(w.url))));
+    return;
+  }
   e.waitUntil(
     caches.keys()
       .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
@@ -21,6 +33,7 @@ self.addEventListener("activate", e => {
 
 // Use the saved copy first (works offline), and refresh it in the background when online.
 self.addEventListener("fetch", e => {
+  if (MOVED) return;
   if (e.request.method !== "GET") return;
   e.respondWith(
     caches.open(VERSION).then(cache =>
