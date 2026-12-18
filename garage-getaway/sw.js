@@ -1,5 +1,5 @@
 // Keeps Garage Getaway working offline. Bump VERSION whenever you upload new files.
-const VERSION = "garage-getaway-v18";
+const VERSION = "garage-getaway-v19";
 const PREFIX = "garage-getaway-v"; // all games share one site, so only clear this game's own old copies
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "engine.js", "levels.js"];
 

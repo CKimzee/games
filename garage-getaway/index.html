@@ -324,7 +324,7 @@
   const cellPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cell"));
   const padPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--pad"));
 
-  function endShow() { fxUntil = 0; clearTimeout(stopTimer); $("fx").innerHTML = ""; }
+  function endShow() { fxUntil = 0; laneFreeAt = 0; clearTimeout(stopTimer); $("fx").innerHTML = ""; }
   function startLevel(n) {
     endShow();
     level = n; store.set("level", level);
@@ -554,9 +554,9 @@
         const sp = document.querySelector(`#spots .spot[data-v="${j}"]`); if (sp) { sp.innerHTML = ""; sp.classList.remove("full"); }
       });
     }
-    // each ride's show starts right away (rides leaving together follow close behind each other)
+    // rides take turns in the pickup lane: each one waits until the ride ahead has its passengers and is pulling away
     let showEnd = 0;
-    res.departed.forEach((j, n) => { showEnd = Math.max(showEnd, board(j, people[L.v[j][0]] || [], spotAt[j], 350 + n * 650)); });
+    res.departed.forEach(j => { showEnd = Math.max(showEnd, board(j, people[L.v[j][0]] || [], spotAt[j], 350)); });
     if (res.departed.length) {
       fxUntil = Math.max(fxUntil, performance.now() + showEnd);
       const wait = fxUntil - performance.now();
@@ -570,9 +570,10 @@
   }
 
   // ---------- passengers boarding (a little show at the bus stop; doesn't block play) ----------
-  let fxUntil = 0, stopTimer = null;
+  let fxUntil = 0, stopTimer = null, laneFreeAt = 0;
   function board(j, rects, fromSpot, delay) {
-    if (reduceMotion || !rects.length) { setTimeout(sfx.board, delay); return delay + 300; }
+    delay = Math.max(delay, laneFreeAt - performance.now()); // wait for the lane to clear
+    if (reduceMotion || !rects.length) { setTimeout(sfx.board, delay); laneFreeAt = performance.now() + delay + 300; return delay + 300; }
     const fx = $("fx"), v = L.v[j], col = COLORS[v[0]][0];
     const lane = $("lane").getBoundingClientRect();
     const h = lane.height - 8, w = h * (v[1] >= 3 ? 2.6 : 1.9);
@@ -604,6 +605,7 @@
     });
     // full! a little bounce, a honk, and away it goes
     const full = delay + arrive + (rects.length - 1) * gap + hop;
+    laneFreeAt = performance.now() + full + 60 + 760; // the next ride pulls up once this one is driving off
     setTimeout(() => {
       beep(523, 0.12, "triangle", 0.1); beep(659, 0.12, "triangle", 0.09, 0.12);
       setTimeout(sfx.vroom, 220);
