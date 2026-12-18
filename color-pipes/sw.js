@@ -1,5 +1,5 @@
 // Keeps Color Pipes working offline. Bump VERSION whenever you upload new files.
-const VERSION = "color-pipes-v8";
+const VERSION = "color-pipes-v9";
 const PREFIX = "color-pipes-v"; // all games share one site, so only clear this game's own old copies
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "puzzles.js", "levels.js"];
 

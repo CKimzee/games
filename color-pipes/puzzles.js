@@ -12,6 +12,8 @@ const PUZZLES = (() => {
   }
 
   function spec(level) {
+    // levels 1-200 come from levels.js; their size and color count are read from there
+    if (typeof LEVELS !== "undefined" && LEVELS[level - 1]) return { n: LEVELS[level - 1][0], colors: LEVELS[level - 1][1].length };
     if (level <= 5) return { n: 4, colors: level <= 2 ? 3 : 4 };
     if (level <= 15) return { n: 5, colors: level <= 9 ? 4 : 5 };
     if (level <= 30) return { n: 6, colors: level <= 22 ? 5 : 6 };
