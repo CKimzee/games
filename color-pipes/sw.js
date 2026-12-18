@@ -1,5 +1,6 @@
 // Keeps Color Pipes working offline. Bump VERSION whenever you upload new files.
-const VERSION = "color-pipes-v7";
+const VERSION = "color-pipes-v8";
+const PREFIX = "color-pipes-v"; // all games share one site, so only clear this game's own old copies
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "puzzles.js", "levels.js"];
 
 // Moving to www.kimzeegames.com: a copy installed from the old github.io address deletes its offline copy and
@@ -26,7 +27,7 @@ self.addEventListener("activate", e => {
   }
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k !== VERSION && k.startsWith(PREFIX)).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
