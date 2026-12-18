@@ -16,9 +16,12 @@ The homepage (`index.html`) shows a tile for each game. Add a tile there for eve
 
 ## House rules (every game, every change)
 - No personal information anywhere in this repository.
-- No sign-ins, and no boxes asking anyone to type in information.
+- No sign-ins, and never ask for real personal information (real names, ages, schools, locations, email).
+- In-game text boxes are fine (naming a hero, pet or save file): labeled as part of the game, autofill off, kept on the device, shown with textContent.
+- Art is drawn in code or is family-made image files in the game's folder, with hidden metadata (such as GPS location) stripped. No photos of real people or places.
 - No ads, analytics, trackers or outside scripts.
 - No connections to the internet after a game loads; progress is saved only on the device.
 
 ## For whoever builds next
+- Contributing: work in your own fork and open a pull request; nothing is merged without the owner's approval. Ask the owner for the Design Bible and Contributor Guide.
 - [Music guide](MUSIC-GUIDE.md) — what this family likes in game music, how the music engine works, and the steps that work.
