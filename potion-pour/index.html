@@ -295,6 +295,14 @@
   <button class="btn" id="replayBtn">Play again</button>
 </div>
 
+<div class="overlay" id="tip" style="justify-content:flex-start">
+  <div style="margin:auto 0;display:flex;flex-direction:column;align-items:center;gap:18px;max-width:520px;text-align:center">
+    <h2 style="margin:0">Tight squeeze! 🧪</h2>
+    <p style="font-size:22px;margin:0">This level has only ONE spare vial, so one wrong pour can trap you. Think before you pour! If you get stuck, Restart or the Extra vial button can help.</p>
+    <button class="btn big" id="tipOk">Got it!</button>
+  </div>
+</div>
+
 <div class="overlay" id="levels">
   <h2 style="margin:0">Pick a level</h2>
   <div id="levelGrid"></div>
@@ -311,6 +319,7 @@
   </div>
 </div>
 
+<script src="levels.js"></script>
 <script>
 (() => {
   // ---------- Settings ----------
@@ -449,6 +458,8 @@
   }
 
   function makeLevel(n) {
+    // levels 1-200 are built ahead of time (levels.js), with their exact fewest pours
+    if (typeof LEVELS !== "undefined" && LEVELS[n - 1]) return LEVELS[n - 1][0].map(v => v.slice());
     const { colors, empty } = levelSpec(n);
     const r = rng(n * 7919 + 13);
     for (let attempt = 0; attempt < 200; attempt++) {
@@ -606,8 +617,10 @@
     level = n; store.set("level", level);
     state = makeLevel(level);
     history = []; selected = -1; extraUsed = false; moves = 0; busy = false;
-    par = parCache[level] || null;
-    $("levelLabel").textContent = "Level " + level;
+    par = (typeof LEVELS !== "undefined" && LEVELS[level - 1]) ? LEVELS[level - 1][1] : parCache[level] || null;
+    const spare = state.filter(v => !v.length).length;
+    $("levelLabel").textContent = "Level " + level + (spare === 1 ? " · 1 spare vial!" : "");
+    if (spare === 1 && !store.get("tipSqueeze", false)) showTip();
     render(); updateGoal();
     if (!par) setTimeout(() => {
       const p = computePar(state.map(v => v.slice())) || levelSpec(level).colors * 3;
@@ -615,6 +628,18 @@
       if (level === n) { par = p; updateGoal(); }
     }, 30);
   }
+
+  // read-only view for automated tests (no way to change anything from here)
+  window.__pp = { get state() { return state.map(v => v.slice()); }, get moves() { return moves; }, get par() { return par; }, get level() { return level; } };
+
+  // a tip that fades in after a moment and ignores taps for its first half second (iPad checklist)
+  let tipReadyAt = 0;
+  function showTip() {
+    const t = $("tip"); t.style.transition = "none"; t.style.opacity = "0"; t.classList.add("show");
+    tipReadyAt = performance.now() + 850;
+    setTimeout(() => { t.style.transition = "opacity 0.3s"; t.style.opacity = "1"; }, 350);
+  }
+  $("tipOk").onclick = () => { if (performance.now() < tipReadyAt) return; $("tip").classList.remove("show"); store.set("tipSqueeze", true); };
 
   function layout() {
     const count = state.length;
