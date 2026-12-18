@@ -1,5 +1,5 @@
 // Keeps Garage Getaway working offline. Bump VERSION whenever you upload new files.
-const VERSION = "garage-getaway-v16";
+const VERSION = "garage-getaway-v17";
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "engine.js", "levels.js"];
 
 // Moving to www.kimzeegames.com: a copy installed from the old github.io address deletes its offline copy and
