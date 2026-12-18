@@ -117,7 +117,8 @@ function build(sp, seed, budget) {
 // (Dec 2026: early stages combine the original gentle pool files with the harder ones, spread easiest to hardest.)
 // node tools/build-garage-levels.js fixgates                              rebuilds only levels with a gate no vehicle uses (same gates count, colors, rules and fewest moves)
 // node tools/build-garage-levels.js combine <pool files...>                 sorts each stage and writes garage-getaway/levels.js
-const [mode, ...args] = process.argv.slice(2);
+module.exports = { rng, randomLevel, mutate, addGray, unusedGates, TIERS, N };
+const [mode, ...args] = require.main === module ? process.argv.slice(2) : [];
 if (mode === "pool") {
   const t = +args[0], T = TIERS[t], from = +args[1], to = Math.min(+args[2], T.pool), out = [];
   for (let i = from; i < to; i++) {
