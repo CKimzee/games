@@ -44,12 +44,18 @@ function randomLevel(sp, R) {
     }
   }
   if (vs.length < sp.colors) return null;
+  if (unusedGates({ g: gates, v: vs }).length) return null; // every gate needs a vehicle that leaves through it (sliding and removing parked cars keep this true)
   // gray parked cars until the garage is fairly full
   const want = 6 + Math.floor(R() * 5);
   for (let tries = 0; tries < 200 && vs.length < sp.colors + want; tries++) addGray(vs, R);
   const L = { n: N, g: gates, v: vs, o: sp.order };
   if (sp.order) { L.q = palette.slice().sort(() => R() - 0.5); L.s = sp.spots; }
   return L;
+}
+// gates that no colored vehicle can ever leave through (its line doesn't match)
+function unusedGates(L) {
+  return L.g.filter(gt => { const s = gt[0], idx = +gt.slice(1);
+    return !L.v.some(v => v[0] >= 0 && ("LR".includes(s) ? (v[2] && v[3] === idx) : (!v[2] && v[4] === idx))); });
 }
 function addGray(vs, R) {
   const occ = occFor(vs), len = R() < 0.3 ? 3 : 2, h = R() < 0.5 ? 1 : 0;
@@ -109,6 +115,7 @@ function build(sp, seed, budget) {
 
 // node tools/build-garage-levels.js pool <tier 0-5> <from> <to> <out.json>   makes pool puzzles [from, to) of a stage
 // (Dec 2026: early stages combine the original gentle pool files with the harder ones, spread easiest to hardest.)
+// node tools/build-garage-levels.js fixgates                              rebuilds only levels with a gate no vehicle uses (same gates count, colors, rules and fewest moves)
 // node tools/build-garage-levels.js combine <pool files...>                 sorts each stage and writes garage-getaway/levels.js
 const [mode, ...args] = process.argv.slice(2);
 if (mode === "pool") {
@@ -119,6 +126,27 @@ if (mode === "pool") {
     console.log(`stage ${t + 1} #${i}: ${lv.p} moves (aim ${sp.target}) gates ${lv.g.join(" ")} colored ${sp.colors} ${lv.o ? "line, spots " + lv.s : "any order"}`);
   }
   fs.writeFileSync(args[3], JSON.stringify(out));
+} else if (mode === "fixgates") { // fixgates [part] [parts]: rebuilds every parts-th affected level, then writes a patch file; "fixgates apply" puts the patches into levels.js
+  const file = path.join(__dirname, "../garage-getaway/levels.js");
+  const LEVELS = eval(fs.readFileSync(file, "utf8").replace("const LEVELS = ", "(").replace(/;\s*$/, ")"));
+  if (args[0] === "apply") {
+    for (const f of args.slice(1)) for (const [n, lv] of JSON.parse(fs.readFileSync(f))) LEVELS[n] = lv;
+    if (LEVELS.some(l => unusedGates(l).length)) throw new Error("still a level with an unused gate");
+    fs.writeFileSync(file, "// Garage Getaway levels, made by tools/build-garage-levels.js. Every one is checked; p = fewest moves.\nconst LEVELS = [\n" + LEVELS.map(l => JSON.stringify(l)).join(",\n") + "\n];\n");
+  } else {
+    const part = +(args[0] || 0), parts = +(args[1] || 1), out = [];
+    const seen = new Set(LEVELS.map(l => JSON.stringify([l.g, l.v, l.q])));
+    LEVELS.map((L, n) => n).filter(n => unusedGates(LEVELS[n]).length).filter((n, j) => j % parts === part).forEach(n => {
+      const L = LEVELS[n], sp = { gates: L.g.length, colors: L.v.filter(v => v[0] >= 0).length, order: L.o, spots: L.s || 0, target: L.p };
+      for (let tryN = 0; ; tryN++) {
+        const lv = build(sp, 900000 + n * 7919 + tryN * 104729, 5000 + 1000 * Math.max(0, L.p - 10));
+        const k = JSON.stringify([lv.g, lv.v, lv.q]);
+        if (lv.p === L.p && !unusedGates(lv).length && !seen.has(k)) { seen.add(k); out.push([n, lv]); console.log(`L${n + 1}: rebuilt, ${lv.p} moves, gates ${lv.g.join(" ")}`); break; }
+        console.log(`L${n + 1}: try ${tryN} got ${lv.p}, want ${L.p}`);
+      }
+      fs.writeFileSync(`/tmp/ggfix-${part}.json`, JSON.stringify(out));
+    });
+  }
 } else if (mode === "combine") {
   const seenL = new Set();
   const all = args.flatMap(f => JSON.parse(fs.readFileSync(f))).filter(l => { const k = JSON.stringify([l.g, l.v, l.q]); if (seenL.has(k)) return false; seenL.add(k); return true; }); // no repeats
@@ -131,7 +159,7 @@ if (mode === "pool") {
     if (pool.length < need) throw new Error(`stage ${t + 1}: only ${pool.length} puzzles for ${need} levels`);
     const pick = T.spread ? Array.from({ length: need }, (_, j) => pool[Math.round(j * (pool.length - 1) / Math.max(1, need - 1))])
                           : pool.slice(pool.length - need); // the hardest ones, easiest first
-    pick.forEach(lv => { delete lv.tier; levels.push(lv); });
+    pick.forEach(lv => { if (unusedGates(lv).length) throw new Error("a level has a gate no vehicle uses"); delete lv.tier; levels.push(lv); });
   });
   levels.forEach((l, i) => console.log(`L${i + 1}: ${l.p} moves, gates ${l.g.length}, colored ${l.v.filter(v => v[0] >= 0).length}, ${l.o ? "line" : "any order"}`));
   fs.writeFileSync(path.join(__dirname, "../garage-getaway/levels.js"),
