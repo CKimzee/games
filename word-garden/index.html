@@ -445,10 +445,11 @@
       ${petals}<circle cx="50" cy="${cy}" r="${k.r}" fill="${k.center}" stroke="rgba(0,0,0,0.15)" stroke-width="1.5"/>${face}${sparkles}</svg>`;
   }
   const FLOWER_NAME = { 1: "a daisy 🌼", 2: "a tulip 🌷", 3: "a sunflower 🌻", 4: "a RAINBOW FLOWER 🌈" };
-  // Stars: no hints = 3, 1-2 hints = 2, more = 1. Secret star: no hints AND at least 3 bonus words (or all of them, if fewer).
+  // Stars: no hints = 3, 1-2 hints = 2, more = 1. Secret star: no hints AND at least 3 bonus words (or, if the level has
+  // fewer everyday bonus words, as many as it has: L.k counts the bonus words on the kid word list).
   function ratingFor() {
     const stars = hintsUsed === 0 ? 3 : hintsUsed <= 2 ? 2 : 1;
-    const needBonus = Math.min(3, L.b.length);
+    const needBonus = Math.min(3, L.k ?? L.b.length);
     return stars === 3 && bonusFound.size >= needBonus ? 4 : stars;
   }
   let garden = store.get("garden", {});   // level -> best rating
@@ -474,7 +475,7 @@
         setTimeout(() => [1047, 1319, 1568, 2093, 1568, 2093].forEach((f, i) => beep(f, 0.16, "sine", 0.09, i * 0.08)), 1500); }
       $("winFlower").innerHTML = flowerSVG(rating);
       $("winMsg").textContent = (rating === 4 ? "✨ SECRET STAR! ✨ " : "") + `${FLOWER_NAME[rating][0].toUpperCase() + FLOWER_NAME[rating].slice(1)} grew in your garden!` + (nb ? ` You found ${nb} bonus word${nb === 1 ? "" : "s"} ⭐` : "");
-      $("winHow").textContent = rating === 4 ? "" : stars < 3 ? "Finish without hints 💡 for 3 stars." : "Find 3 bonus words without hints for a secret star 🌟!";
+      $("winHow").textContent = rating === 4 ? "" : stars < 3 ? "Finish without hints 💡 for 3 stars." : (Math.min(3, L.k ?? L.b.length) === 1 ? "Find a bonus word" : `Find ${Math.min(3, L.k ?? L.b.length)} bonus words`) + " without hints for a secret star 🌟!";
       $("nextBtn").style.display = level < LEVELS.length ? "" : "none";
       $("win").classList.add("show");
       if (!reduceMotion) for (let i = 0; i < 30; i++) {
