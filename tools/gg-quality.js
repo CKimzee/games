@@ -75,18 +75,25 @@ function explore(L, limit = 600000) {
 // Measures one start arrangement (index a) in an explored map.
 function measure(L, X, a) {
   const { states, index, dist, succ, m } = X, d = dist[a];
-  let st = states[a], traps = 0, total = 0, firstGood = 0, firstAll = 0;
+  let st = states[a], traps = 0, total = 0, firstGood = 0, firstAll = 0, trapExits = 0, freeParks = 0, parks = 0;
+  // cars whose way out is already clear at the start
+  const start = { pos: Array.from(st.slice(0, m)), k: st[m] };
+  const clearAtStart = L.v.map((v, i) => { if (v[0] < 0) return false; const r = GG.range(L, start, i); return r.outLo || r.outHi; });
   const moved = new Array(m).fill(0), away = new Array(m).fill(false);
   const gates = L.v.map((v, i) => GG.gatesFor(L, i));
   for (let step = 0; step < d; step++) {
     let best = null, good = 0, all = 0;
     succ(st, (ns, i, to) => {
       const b = index.get(enc(ns, m)); all++;
-      if (dist[b] === dist[index.get(enc(st, m))] - 1) { good++; if (!best) best = [ns, i, to]; }
+      const isGood = dist[b] === dist[index.get(enc(st, m))] - 1;
+      const isPark = to < 0 && L.o && L.q[st[m]] !== L.v[i][0];
+      if (isGood) { good++; if (!best || (best.park && !isPark)) { best = [ns, i, to]; best.park = isPark; } } // prefer routes that don't park
+      else if (step === 0 && to < 0) trapExits++; // an exit available right away that is a wrong turn
     });
     total += all; traps += all - good;
     if (step === 0) { firstGood = good; firstAll = all; }
     const [ns, i, to] = best; moved[i]++;
+    if (to < 0 && L.o && L.q[st[m]] !== L.v[i][0]) { parks++; if (clearAtStart[i] && moved[i] === 1) freeParks++; } // parked in a waiting spot
     if (to >= 0 && L.v[i][0] >= 0) { // colored vehicle sliding: away from all its gates?
       const p = st[i], gt = gates[i];
       if ((gt.lo && !gt.hi && to > p) || (gt.hi && !gt.lo && to < p)) away[i] = true;
@@ -99,7 +106,10 @@ function measure(L, X, a) {
     firstGood, firstAll,                                    // good opening moves out of all opening moves
     layers: moved.filter(c => c >= 2).length,               // vehicles moved two or more times (counting leaving)
     movedCars: moved.filter((c, i) => c > 0 && L.v[i][0] < 0).length,
-    detours: away.filter(Boolean).length
+    detours: away.filter(Boolean).length,
+    trapExits,                                              // tempting exits at the start that are wrong turns
+    parks,                                                  // waiting-spot uses in the best route
+    freeParks                                               // ...of a car that was free from the start and never moved before (no puzzle to it)
   };
 }
 // Level with vehicles placed as in state st

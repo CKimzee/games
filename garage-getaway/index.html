@@ -404,7 +404,7 @@
         const g = document.createElement("div"); g.className = "group" + (j === st.k ? " front" : "") + (boarding.includes(ci) ? " board" : ""); g.dataset.c = ci;
         g.innerHTML = personHTML(ci).repeat(seatsFor(L.v[byColor[ci]][1])); line.appendChild(g);
       });
-      const spots = $("spots"); spots.innerHTML = `<span class="lbl">Waiting spots:</span>`;
+      const spots = $("spots"); spots.innerHTML = L.s ? `<span class="lbl">Waiting spots:</span>` : `<span class="lbl">No waiting spots: leave in line order!</span>`;
       const w = GG.waiting(L, st);
       for (let s = 0; s < L.s; s++) {
         const d = document.createElement("div"); d.className = "spot" + (w[s] !== undefined ? " full" : ""); if (w[s] !== undefined) d.dataset.v = w[s];
@@ -481,6 +481,7 @@
   function explainBlocked(i) {
     sfx.nope();
     if (L.v[i][0] < 0) say("Gray cars are parked for the day. They can't leave!");
+    else if (!L.s) say("No waiting spots here! Only the ride for the front of the line can leave.");
     else say("The waiting spots are full! Send the car whose passengers are first in line.");
   }
   function endDrag(e) {
@@ -651,9 +652,10 @@
     { at: 1, title: "Get out of the garage! 🚗", text: "Drag cars and trucks to slide them. They only move the way they point. Slide the colored car out through the gate with the green arrow, so its passengers can ride!" },
     { at: 7, title: "Two rides! 🚙🚕", text: "Now two colored cars need to get out. Every passenger at the bus stop needs their ride." },
     { at: 17, title: "More gates! 🚧", text: "This garage has two gates. Each colored car can only leave through a gate on its own row or column." },
-    { at: 29, title: "Wait in line! 🚏", text: "Now passengers wait in line. The ride for the FIRST group should leave first. If a car leaves too early, it waits in a waiting spot. When the spots are full, nobody else can leave until the right car comes!" },
-    { at: 48, title: "Bigger jams! 🚦", text: "Some garages have three gates now, and sometimes only one waiting spot. Plan ahead!" },
-    { at: 101, title: "Expert garages! 🏁", text: "From here on, these are real brain-busters, even for grown-ups. Take your time, and remember Undo and Restart are always there." }
+    { at: 29, title: "Wait in line! 🚏", text: "Now passengers wait in line, and the ride for the FIRST group should leave first. A car that leaves early waits in a waiting spot, but there are only a few spots. When they're full, only the right car can leave. Look at the whole line before you start!" },
+    { at: 48, title: "Bigger jams! 🚦", text: "Some garages have three gates now. Count the waiting spots before you start: sometimes there's only one!" },
+    { at: 101, title: "Expert garages! 🏁", text: "From here on, these are real brain-busters, even for grown-ups. Take your time, and remember Undo and Restart are always there." },
+    { at: 125, title: "No waiting spots! 🚫", text: "Some expert garages have no waiting spots at all. Every ride has to leave in exact line order, so plan the whole thing!" }
   ];
   function showTip() {
     const t = TIPS.find(t => t.at === level);

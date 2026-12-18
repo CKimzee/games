@@ -67,7 +67,7 @@ static uint64_t *hkeys; static int32_t *hval; static uint32_t hmask;
 static uint64_t *skeys; static int32_t *eFrom, *eTo, *rStart, *rList, *dist, *queue; static long ecap;
 static int64_t hfind(uint64_t k) { uint32_t h = (uint32_t)((k * 0x9E3779B97F4A7C15ULL) >> 40) & hmask; while (hkeys[h]) { if (hkeys[h] == k) return h; h = (h + 1) & hmask; } return -1 - (int64_t)h; }
 // returns hardest distance among start arrangements (all parked), and its state; -1 if too big or unsolvable
-static long nHard = 0, maxSeen = 0; static int startDist = -1;
+static long nHard = 0, maxSeen = 0; static int startDist = -1, lastGap = 0;
 static int hardest(const Level *L, St *best, int *nstates) {
   prepare(L); nHard++;
   memset(hkeys, 0, sizeof(uint64_t) * (hmask + 1));
@@ -102,6 +102,25 @@ static int hardest(const Level *L, St *best, int *nstates) {
   startDist = dist[0];
   dec(skeys[hi], best, nv); *nstates = S;
   return hb;
+}
+
+// Fewest moves from state s if the line order didn't matter (to measure how much the line adds)
+static uint64_t *nk; static uint32_t nmask; static uint64_t *nq;
+static int freeDist(const Level *L0, const St *s0) {
+  Level L = *L0; L.order = 0; prepare(&L);
+  memset(nk, 0, sizeof(uint64_t) * (nmask + 1));
+  int nv = L.nv; St cur, out[64]; uint64_t k0 = enc(s0, nv);
+  if (solvedSt(&L, s0)) return 0;
+  int head = 0, tail = 0, depth = 0, layerEnd;
+  #define NPUT(k) do { uint32_t h = (uint32_t)(((k) * 0x9E3779B97F4A7C15ULL) >> 40) & nmask; while (nk[h] && nk[h] != (k)) h = (h + 1) & nmask; if (nk[h]) break; nk[h] = (k); nq[tail++] = (k); } while (0)
+  NPUT(k0); layerEnd = tail;
+  while (head < tail) {
+    dec(nq[head++], &cur, nv);
+    int no = succ(&L, &cur, out);
+    for (int j = 0; j < no; j++) { if (solvedSt(&L, &out[j])) { prepare(L0); return depth + 1; } uint64_t k = enc(&out[j], nv); if (tail >= LIMIT) { prepare(L0); return -1; } NPUT(k); }
+    if (head == layerEnd) { depth++; layerEnd = tail; }
+  }
+  prepare(L0); return -1;
 }
 
 // ---------- making and changing garages (same ideas as the JS builder) ----------
@@ -181,15 +200,16 @@ static void printLevel(const Level *L, const St *s, int hmoves, int S) {
     printf("%s[%d,%d,%d,%d,%d]", i ? "," : "", v->col, v->len, v->h, r, c); }
   printf("],\"o\":%d", L->order);
   if (L->order) { printf(",\"q\":["); for (int i = 0; i < L->nq; i++) printf("%s%d", i ? "," : "", L->q[i]); printf("],\"s\":%d", L->spots); }
-  printf(",\"h\":%d,\"states\":%d}\n", hmoves, S); fflush(stdout);
+  printf(",\"h\":%d,\"gap\":%d,\"states\":%d}\n", hmoves, lastGap, S); fflush(stdout);
 }
 
 int main(int argc, char **argv) {
   if (argc < 9) { fprintf(stderr, "usage: gates colors order spots lo hi seconds seed\n"); return 1; }
   int ngates = atoi(argv[1]), ncol = atoi(argv[2]), order = atoi(argv[3]), spots = atoi(argv[4]), lo = atoi(argv[5]), hi = atoi(argv[6]);
-  double secs = atof(argv[7]); rs = 88172645463325252ULL ^ ((uint64_t)atoll(argv[8]) * 0x9E3779B97F4A7C15ULL); for (int i = 0; i < 10; i++) R();
+  double secs = atof(argv[7]); int minGap = argc > 9 ? atoi(argv[9]) : 0; double gapW = argc > 10 ? atof(argv[10]) : 0; rs = 88172645463325252ULL ^ ((uint64_t)atoll(argv[8]) * 0x9E3779B97F4A7C15ULL); for (int i = 0; i < 10; i++) R();
   hmask = (1u << 18) - 1; hkeys = calloc(hmask + 1, 8); hval = malloc(4 * (hmask + 1));
   skeys = malloc(8 * (LIMIT + 1)); ecap = 40L * LIMIT; eFrom = malloc(4 * ecap); eTo = malloc(4 * ecap); rList = malloc(4 * ecap);
+  nmask = (1u << 18) - 1; nk = calloc(nmask + 1, 8); nq = malloc(8 * (LIMIT + 1));
   rStart = malloc(4 * (LIMIT + 2)); dist = malloc(4 * (LIMIT + 1)); queue = malloc(4 * (LIMIT + 1));
   struct timespec t0, t; clock_gettime(CLOCK_MONOTONIC, &t0);
 #define ELAPSED() (clock_gettime(CLOCK_MONOTONIC, &t), (t.tv_sec - t0.tv_sec) + (t.tv_nsec - t0.tv_nsec) / 1e9)
@@ -198,16 +218,27 @@ int main(int argc, char **argv) {
     Level cur; if (!randomLevel(&cur, ngates, ncol, order, spots) || lockedLine(&cur)) continue;
     St best; int S; int h = hardest(&cur, &best, &S); if (h < 0) continue;
     if (h > cap) continue;
-    Level top = cur; St topSt = best; int topH = h, topS = S;   // best seen this restart
-    for (int stuck = 0; stuck < 1500 && topH < cap && ELAPSED() < secs; stuck++) {
+    int g = order && gapW > 0 ? h - freeDist(&cur, &best) : 0; if (g > h) g = 0;
+    double f = h + gapW * (g < 6 ? g : 6);
+    Level top = cur; St topSt = best; int topH = h, topS = S, topG = g; double topF = f;   // best seen this restart
+    for (int stuck = 0; stuck < (gapW > 0 ? 700 : 1500) && ELAPSED() < secs; stuck++) {
+      if (topH >= cap && (gapW == 0 || topG >= 3)) break;
       Level cand = cur; mutate(&cand); if (R() < 0.3) mutate(&cand); if (lockedLine(&cand)) continue;
       St b2; int S2; int h2 = hardest(&cand, &b2, &S2);
       if (h2 < 0 || h2 > cap) continue;
-      if (h2 >= h || (h2 == h - 1 && R() < 0.25) || (h2 == h - 2 && R() < 0.05)) { cur = cand; h = h2; best = b2; S = S2; }
-      if (h > topH) { top = cur; topSt = best; topH = h; topS = S; stuck = 0; }
+      int g2 = order && gapW > 0 ? h2 - freeDist(&cand, &b2) : 0; if (g2 > h2) g2 = 0;
+      double f2 = h2 + gapW * (g2 < 6 ? g2 : 6);
+      if (f2 >= f || (f2 >= f - 1 && R() < 0.25) || (f2 >= f - 2 && R() < 0.05)) { cur = cand; h = h2; best = b2; S = S2; g = g2; f = f2; }
+      if (f > topF) { top = cur; topSt = best; topH = h; topS = S; topG = g; topF = f; stuck = 0; }
     }
-    cur = top; best = topSt; h = topH; S = topS;
-    if (h >= lo) { placeAt(&cur, &best); makeMinimal(&cur, h); for (int i = 0; i < cur.nv; i++) best.p[i] = (int8_t)(cur.v[i].h ? cur.v[i].c : cur.v[i].r); best.p[cur.nv] = 0; hardest(&cur, &best, &S); }
+    cur = top; best = topSt; h = topH; S = topS; g = topG;
+    if (h < lo || g < minGap) continue;
+    placeAt(&cur, &best); makeMinimal(&cur, h);
+    for (int i = 0; i < cur.nv; i++) best.p[i] = (int8_t)(cur.v[i].h ? cur.v[i].c : cur.v[i].r); best.p[cur.nv] = 0;
+    hardest(&cur, &best, &S);
+    if (order) { int fd = freeDist(&cur, &best); g = fd >= 0 ? h - fd : 0; }
+    if (g < minGap) continue;
+    lastGap = g;
     if (h > maxSeen) maxSeen = h;
     if (getenv("GGDEBUG")) fprintf(stderr, "restart end h=%d cap=%d maps=%ld t=%.0f best=%ld\n", h, cap, nHard, ELAPSED(), maxSeen);
     if (h >= lo) printLevel(&cur, &best, h, S);
