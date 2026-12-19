@@ -12,7 +12,7 @@ The homepage (`index.html`) shows a tile for each game. Add a tile there for eve
 - [Number Knights](https://www.kimzeegames.com/number-knights/) — beat pixel-art monsters by answering math questions; gets harder as you improve.
 - [Color Pipes](https://www.kimzeegames.com/color-pipes/) — connect matching dots with pipes and fill every square.
 - [Garage Getaway](https://www.kimzeegames.com/garage-getaway/) — slide cars and trucks to get each colored ride out through a gate and pick up its passengers.
-- [Word Garden](https://www.kimzeegames.com/word-garden/) — swipe across the letters on a flower to spell words and fill in the crossword. Bonus words earn hints.
+- [Word Garden](https://www.kimzeegames.com/word-garden/) — swipe across the letters on a flower to spell words and fill in the crossword. Five flower sizes (3 to 7 letters, 50 puzzles each): kid words on the small ones, everyday grown-up words on the big ones. Bonus words earn hints.
 
 ## House rules (every game, every change)
 - No personal information anywhere in this repository.
