@@ -37,7 +37,7 @@
   canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; }
 
   /* ---------- Title / heroes ---------- */
-  #title { align-items: center; justify-content: flex-start; gap: 18px; padding: 20px; overflow-y: auto; }
+  #title { align-items: center; justify-content: flex-start; gap: 18px; padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); overflow-y: auto; }
   #title h1 { margin-top: auto !important; } #grownups { margin-bottom: auto; } /* centered when there's room, scrolls (never cut off) when there isn't */
   #title h1 { margin: 0; font-size: clamp(34px, 7vw, 58px); color: var(--gold); text-shadow: 0 4px 0 #8a4b00, 0 8px 0 rgba(0,0,0,0.3); letter-spacing: 1px; text-align: center; }
   #title .tag { margin: 0; font-size: 20px; opacity: 0.9; text-align: center; }
@@ -51,7 +51,7 @@
   #grownups .fill { position: absolute; left: 0; bottom: 0; height: 4px; width: 0; background: var(--gold); border-radius: 4px; }
 
   /* ---------- Make a hero ---------- */
-  #create { align-items: center; justify-content: center; gap: 16px; padding: 20px; overflow-y: auto; }
+  #create { align-items: center; justify-content: center; gap: 16px; padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); overflow-y: auto; }
   #create h2 { margin: 0; font-size: 30px; text-align: center; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 180px)); gap: 14px; width: 100%; max-width: 800px; justify-content: center; }
   .card { background: var(--panel); border: 3px solid #5a50a0; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 20px; box-shadow: 0 5px 0 #15122b; }
@@ -60,7 +60,7 @@
   .card .sub { font-size: 15px; opacity: 0.8; }
 
   /* ---------- Battle ---------- */
-  #battle { padding: 0; overflow: hidden; }
+  #battle { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow: hidden; } /* keep the top buttons clear of the iPhone clock and camera */
   .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px 4px; }
   .topbar .where { font-size: 18px; text-align: center; flex: 1; }
   .icon-btn { background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.25); border-radius: 12px; width: 46px; height: 46px; font-size: 20px; }
@@ -73,7 +73,7 @@
   .hpbar { width: clamp(90px, 22vw, 180px); height: 12px; background: rgba(0,0,0,0.5); border: 2px solid #fff; border-radius: 8px; overflow: hidden; margin-left: auto; margin-top: 3px; }
   .hpbar div { height: 100%; background: linear-gradient(#ff7a7a, #e23b3b); transition: width 0.3s; }
   /* announcements stay until someone taps OK (they used to vanish before little readers could read them) */
-  .bannerWrap { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(12,10,30,0.45); z-index: 30; }
+  .bannerWrap { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); background: rgba(12,10,30,0.45); z-index: 30; }
   .bannerWrap.show { display: flex; }
   .banner { background: rgba(20,16,45,0.96); border: 3px solid var(--gold); border-radius: 16px; padding: 14px 22px; font-size: clamp(18px, 3.4vw, 28px);
     text-align: center; max-width: 560px; display: flex; flex-direction: column; gap: 12px; align-items: center; animation: pop 0.35s ease-out; }
@@ -322,7 +322,7 @@
   .map-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 
   /* ---------- Monster Book ---------- */
-  #bookBox { z-index: 15; background: rgba(12,10,30,0.96); justify-content: flex-start; padding: 16px 12px; }
+  #bookBox { z-index: 15; background: rgba(12,10,30,0.96); justify-content: flex-start; padding: calc(16px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left)); }
   .book { width: min(860px, 100%); display: flex; flex-direction: column; align-items: center; gap: 12px; }
   .book-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: center;
     position: sticky; top: -16px; z-index: 2; width: 100%; padding: 10px 56px; background: rgba(12,10,30,0.97); } /* stays at the top while scrolling */
@@ -348,7 +348,7 @@
   .bcard .tbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb020, #ffe066); }
   .bcard.golden { border-color: #ffd23f; box-shadow: 0 0 10px rgba(255,210,63,0.55), 0 4px 0 #15122b; }
   .bcard .nm { line-height: 1.15; min-height: 2.3em; display: flex; align-items: center; text-align: center; }
-  .page { display: none; position: fixed; inset: 0; z-index: 16; background: rgba(12,10,30,0.97); flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center; }
+  .page { display: none; position: fixed; inset: 0; z-index: 16; background: rgba(12,10,30,0.97); flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); text-align: center; }
   .page.show { display: flex; }
   .page canvas { width: min(240px, 50vw, 40vh); height: min(240px, 50vw, 40vh); background: radial-gradient(circle, #3a3270, #241f4a 70%); border-radius: 20px; border: 4px solid var(--gold); }
   .page-name { font-size: clamp(28px, 6vw, 44px); font-weight: 800; color: var(--gold); }
@@ -377,7 +377,7 @@
 
   /* ---------- Overlays ---------- */
   .overlay { position: absolute; inset: 0; background: rgba(12,10,30,0.86); display: none; z-index: 10;
-    flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; overflow-y: auto; }
+    flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left)); text-align: center; overflow-y: auto; }
   .overlay.show { display: flex; }
   .overlay h2 { margin: 0; font-size: clamp(30px, 6vw, 46px); color: var(--gold); }
   .overlay p { margin: 0; font-size: 22px; max-width: 560px; }
