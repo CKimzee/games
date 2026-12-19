@@ -27,6 +27,9 @@ for line in open("/usr/share/hunspell/en_US.dic", encoding="utf-8", errors="igno
     if "S" in flags:
         p = plural(w)
         if len(p) <= 7: DICT.add(p)
+# Real words the dictionary is missing (the family reports these). They count as bonus words.
+EXTRA_WORDS = ["gamer", "gamers"]
+DICT.update(w for w in EXTRA_WORDS if 3 <= len(w) <= 7)
 DICT = {w for w in DICT if not blocked(w) and not blocked(w.rstrip("s"))}
 
 # Drop abbreviations and other non-words the dictionary lists in lowercase (amt, atm, avg, stdio ...).
