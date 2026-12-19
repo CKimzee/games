@@ -343,7 +343,8 @@
         g.fillStyle = "rgba(0,0,0,0.12)"; g.fillRect(x, y + cell - Math.max(2, cell * 0.08), cell, Math.max(2, cell * 0.08));
         if (flag[c]) {
           if (state === "won") moleAt(x, y, cell, false);
-          else { g.font = `${Math.round(cell * 0.62)}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🚩", x + cell / 2, y + cell * 0.55); }
+          // solid color first: the emoji takes on the see-through color used for the grass shading
+          else { g.fillStyle = "#000"; g.font = `${Math.round(cell * 0.7)}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🚩", x + cell / 2, y + cell * 0.55); }
         }
       }
       if (c === hintCell) {
