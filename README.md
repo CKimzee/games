@@ -13,6 +13,8 @@ The homepage (`index.html`) shows a tile for each game. Add a tile there for eve
 - [Color Pipes](https://www.kimzeegames.com/color-pipes/) — connect matching dots with pipes and fill every square.
 - [Garage Getaway](https://www.kimzeegames.com/garage-getaway/) — slide cars and trucks to get each colored ride out through a gate and pick up its passengers.
 - [Word Garden](https://www.kimzeegames.com/word-garden/) — swipe across the letters on a flower to spell words and fill in the crossword. Five flower sizes (3 to 7 letters, 50 puzzles each): kid words on the small ones, everyday grown-up words on the big ones. Bonus words earn hints.
+- [Treasure Dig](https://www.kimzeegames.com/treasure-dig/) — dig up the garden without waking the moles (a Minesweeper-style logic game). Every board can be solved without guessing; four sizes and a hint button.
+- [Solitaire Garden](https://www.kimzeegames.com/solitaire-garden/) — classic Klondike solitaire with big cards, tap or drag, Draw 1 or Draw 3, unlimited undo. Every deal was checked by a solver to make sure it can be won.
 
 ## House rules (every game, every change)
 - No personal information anywhere in this repository.

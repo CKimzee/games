@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treasure Dig">
+<meta name="theme-color" content="#2d5a27">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Treasure Dig</title>
+<style>
+  :root { --text: #fbfff4; --gold: #ffcf4a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: #1f3d1b; }
+  html, body {
+    margin: 0; height: 100%; color: var(--text);
+    font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; overflow: hidden; -webkit-touch-callout: none;
+  }
+  body {
+    position: fixed; inset: 0; height: auto; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: radial-gradient(circle at 50% 10%, #4f8f3f, #1f3d1b 75%);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 0; gap: 10px; }
+  h1 { margin: 0; font-size: 26px; text-shadow: 0 2px 0 rgba(0,0,0,0.3); }
+  .icon-btn { background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.28); border-radius: 14px; width: 48px; height: 48px; font-size: 22px; }
+  .status { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  .status > div { background: rgba(0,0,0,0.25); border-radius: 12px; padding: 2px 14px; font-size: 20px; }
+  #msg { text-align: center; font-size: 17px; min-height: 1.4em; margin-top: 4px; }
+  main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; }
+  #board { touch-action: none; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+  footer { display: flex; justify-content: center; gap: 12px; padding: 0 12px 18px; flex-wrap: nowrap; }
+  .btn { background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.3); border-radius: 18px; font-size: 21px; padding: 12px 22px; min-width: 120px; }
+  .btn.on { background: #e8574a; border-color: #ffb3a8; }
+  .btn.big { background: var(--gold); color: #3b2400; border: none; font-size: 26px; padding: 14px 36px; }
+  .overlay { position: fixed; inset: 0; display: none; z-index: 10; background: rgba(12,24,10,0.9);
+    flex-direction: column; align-items: center; justify-content: flex-start; padding: 24px 20px; text-align: center; overflow-y: auto; }
+  .overlay.show { display: flex; }
+  .ov-in { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 560px; width: 100%; }
+  .overlay h2 { margin: 0; font-size: 40px; }
+  .overlay p { margin: 0; font-size: 21px; }
+  .sizes { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 440px; }
+  .sizes button { display: flex; align-items: center; gap: 14px; text-align: left; padding: 10px 16px; font-size: 19px; }
+  .sizes button .big { font-size: 32px; min-width: 42px; text-align: center; }
+  .sizes button small { display: block; font-size: 14px; opacity: 0.85; }
+  .sizes button.cur { outline: 3px solid var(--gold); }
+  .howto { text-align: left; font-size: 18px; line-height: 1.45; }
+  .confetti { position: fixed; top: -24px; font-size: 26px; z-index: 11; animation: drop linear forwards; pointer-events: none; }
+  @keyframes drop { to { transform: translateY(110vh) rotate(540deg); } }
+  @media (max-width: 520px), (max-height: 560px) {
+    header { padding: 6px 10px 0; } h1 { font-size: 20px; }
+    .icon-btn { width: 40px; height: 40px; font-size: 18px; }
+    .status > div { font-size: 16px; } #msg { font-size: 14px; }
+    footer { padding: 0 8px 8px; gap: 8px; }
+    .btn { font-size: 16px; padding: 9px 12px; min-width: 0; }
+  }
+  /* phones held sideways: status on the left, buttons on the right, board gets the full height */
+  @media (max-height: 500px) and (orientation: landscape) {
+    header { position: absolute; top: env(safe-area-inset-top); left: env(safe-area-inset-left); right: env(safe-area-inset-right); padding: 8px 10px; pointer-events: none; }
+    header > * { pointer-events: auto; }
+    header h1 { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: 56px; font-size: 17px; width: 150px; text-align: left; }
+    .status { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: 88px; width: 150px; flex-direction: column; align-items: flex-start; }
+    #msg { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: 200px; width: 150px; text-align: left; }
+    main { padding: 6px 170px; }
+    footer { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: 64px; flex-direction: column; padding: 0; width: 140px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) and (max-width: 700px) {
+    header h1 { width: 104px; font-size: 15px; } .status, #msg { width: 104px; } .status > div { font-size: 14px; padding: 2px 8px; }
+    #msg { top: 186px; font-size: 13px; }
+    main { padding: 6px 116px; } footer { width: 100px; } .btn { font-size: 14px; padding: 8px 6px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button class="icon-btn" id="soundBtn" aria-label="Sound on or off">🔊</button>
+  <h1>💎 Treasure Dig</h1>
+  <button class="icon-btn" id="menuBtn" aria-label="Pick a size">☰</button>
+</header>
+<div class="status">
+  <div id="sizeLabel">Small</div>
+  <div id="moleCount">🐹 10</div>
+  <div id="clock">⏱ 0:00</div>
+</div>
+<div id="msg">Tap any square to start digging!</div>
+<main><canvas id="board"></canvas></main>
+<footer>
+  <button class="btn" id="modeBtn">⛏️ Dig</button>
+  <button class="btn" id="hintBtn">💡 Hint</button>
+  <button class="btn" id="newBtn">🌱 New</button>
+</footer>
+
+<div class="overlay" id="win"><div class="ov-in">
+  <h2>Treasure found! 💎</h2>
+  <p id="winMsg"></p>
+  <button class="btn big" id="againBtn">Dig again ➜</button>
+  <button class="btn" id="winMenu">Pick a size</button>
+</div></div>
+<div class="overlay" id="lose"><div class="ov-in">
+  <h2>Oops! 🐹</h2>
+  <p>You woke up a sleepy mole! It yawns and goes back to sleep.</p>
+  <button class="btn big" id="takeBack">↩︎ Take it back</button>
+  <button class="btn" id="retryBtn">⟲ Start this plot over</button>
+  <button class="btn" id="loseNew">🌱 New plot</button>
+</div></div>
+<div class="overlay" id="menu"><div class="ov-in">
+  <h2 style="font-size:30px">Pick a garden size</h2>
+  <div class="sizes" id="sizes"></div>
+  <button class="btn" id="howBtn">❓ How to play</button>
+  <button class="btn" id="closeMenu">Close</button>
+</div></div>
+<div class="overlay" id="tip"><div class="ov-in">
+  <h2 style="font-size:30px">How to play 💎</h2>
+  <div class="howto">
+    <p>Sleepy moles 🐹 are hiding under some of the grass. Dig up every other square to find the treasure!</p>
+    <p>⛏️ <b>Tap</b> a square to dig it. A number tells you how many moles are in the 8 squares around it.</p>
+    <p>🚩 <b>Press and hold</b> (or switch to 🚩 Flag) to mark where you think a mole is sleeping.</p>
+    <p>👆 Tap a number when its moles are all flagged to dig around it fast.</p>
+    <p>🧠 Every garden can be solved by thinking, never by guessing. Stuck? Tap 💡.</p>
+  </div>
+  <button class="btn big" id="tipOk">Let's dig!</button>
+</div></div>
+
+<script src="logic.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const SIZES = {
+    tiny:   { name: "Tiny",   icon: "🌱", W: 6,  H: 6,  M: 4,  note: "6×6 · 4 moles · great for starting" },
+    small:  { name: "Small",  icon: "🌼", W: 9,  H: 9,  M: 10, note: "9×9 · 10 moles" },
+    medium: { name: "Medium", icon: "🌻", W: 16, H: 16, M: 40, note: "16×16 · 40 moles" },
+    big:    { name: "Big",    icon: "🌳", W: 30, H: 16, M: 99, note: "30×16 · 99 moles · expert" }
+  };
+
+  // ---------- saved progress (on this device only) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("dig:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("dig:" + k, JSON.stringify(v)); } catch {} }
+  };
+  let sizeId = store.get("size", "small"); if (!SIZES[sizeId]) sizeId = "small";
+  let best = store.get("best", {}), wins = store.get("wins", {});
+
+  // ---------- sound (soft and short) ----------
+  let soundOn = store.get("sound", true), audio = null;
+  function beep(freq, dur = 0.12, type = "sine", vol = 0.1, delay = 0) {
+    if (!soundOn) return;
+    try {
+      if (!audio) return;
+      const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+    } catch {}
+  }
+  // iPad sound. Safari only lets a page start sound when a finger LIFTS (or on a click or key press), and it puts
+  // sound "on hold" after sleep, app switching, other apps' sounds or a reload, sometimes for good. So: create the
+  // sound system only when a finger lifts, wake it on every tap, and if it's still stuck on the next tap, replace it.
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let wakeTries = 0, lastWake = 0;
+  function blip() { try { const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(0); } catch {} }
+  function wakeAudio(e) {
+    if (!AC || (e && (e.type === "pointerdown" || e.type === "mousedown") && e.pointerType !== "mouse")) return; // a finger landing doesn't count
+    try {
+      if (!audio) { audio = new AC(); wakeTries = 0; blip(); }
+      if (audio.state === "running") { wakeTries = 0; return; }
+      const now = performance.now();
+      if (now - lastWake < 300) return; // one tap fires pointerup, touchend and click: count it once
+      lastWake = now;
+      if (wakeTries >= 1) { try { audio.close(); } catch {} audio = new AC(); wakeTries = 0; blip(); } // still stuck: start fresh
+      else wakeTries++;
+      audio.resume().catch(() => {}); blip();
+    } catch {}
+  }
+  ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && audio) audio.resume().catch(() => {}); });
+  window.addEventListener("pageshow", ev => { if (ev.persisted) wakeTries = 1; });
+  const sfx = {
+    dig: () => beep(520, 0.05, "triangle", 0.07),
+    open: n => [440, 554, 659].slice(0, Math.min(3, 1 + Math.floor(n / 8))).forEach((f, i) => beep(f, 0.09, "sine", 0.07, i * 0.05)),
+    flag: () => { beep(880, 0.06, "square", 0.04); beep(1175, 0.08, "square", 0.04, 0.05); },
+    unflag: () => beep(440, 0.07, "triangle", 0.06),
+    mole: () => { beep(330, 0.15, "triangle", 0.1); beep(262, 0.25, "triangle", 0.09, 0.14); },
+    hint: () => beep(880, 0.2, "sine", 0.08),
+    win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, 0.22, "sine", 0.1, i * 0.12))
+  };
+
+  // ---------- game state ----------
+  // W×H board as the game stores it. The Big garden is turned on its side on tall screens (see layout()).
+  let S, W, H, M, mine = null, num = null, open, flag, state = "ready", startTime = 0, elapsed = 0, timer = null;
+  let hintCell = -1, hintKind = "", hintsUsed = 0, tookBack = false, lastBoom = -1, mode = "dig", flips = false;
+  function newGame(keepBoard) {
+    S = SIZES[sizeId]; W = S.W; H = S.H; M = S.M;
+    const n = W * H;
+    if (!keepBoard) { mine = null; num = null; }
+    open = new Uint8Array(n); flag = new Uint8Array(n);
+    state = keepBoard && mine ? "playing" : "ready"; elapsed = 0; startTime = 0; clearInterval(timer); timer = null;
+    hintCell = -1; hintsUsed = 0; tookBack = false; lastBoom = -1;
+    $("sizeLabel").textContent = `${S.icon} ${S.name}`;
+    say(keepBoard ? "Same garden, fresh start. You can do it!" : "Tap any square to start digging!");
+    updateStatus(); layout(); draw();
+  }
+  function say(t) { $("msg").textContent = t; }
+  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  function updateStatus() {
+    let f = 0; for (let c = 0; c < W * H; c++) f += flag[c];
+    $("moleCount").textContent = `🐹 ${M - f}`;
+    $("clock").textContent = `⏱ ${fmt(elapsed)}`;
+  }
+  function startClock() {
+    startTime = performance.now() - elapsed * 1000; clearInterval(timer);
+    timer = setInterval(() => { elapsed = (performance.now() - startTime) / 1000; $("clock").textContent = `⏱ ${fmt(elapsed)}`; }, 250);
+  }
+  function stopClock() { clearInterval(timer); timer = null; if (startTime) elapsed = (performance.now() - startTime) / 1000; }
+
+  // ---------- digging ----------
+  function firstDig(c) {
+    let r = null;
+    for (let tries = 0; !r && tries < 50; tries++) r = DIG.make(W, H, M, c, Math.random, 200); // almost always the first batch
+    mine = r ? r.mine : DIG.make(W, H, M, c, Math.random, 5000).mine;
+    num = DIG.counts(W, H, mine);
+    state = "playing"; startClock();
+  }
+  function dig(c) {
+    if (open[c] || flag[c]) return;
+    if (state === "ready") firstDig(c);
+    if (mine[c]) return boom(c);
+    const opened = DIG.flood(W, H, num, mine, open, c);
+    opened.forEach(d => { flag[d] = 0; });
+    if (opened.length > 1) sfx.open(opened.length); else sfx.dig();
+    afterMove();
+  }
+  function chord(c) {
+    const around = DIG.neighbors(W, H, c), flags = around.filter(d => flag[d]).length;
+    if (flags !== num[c]) { say(`This ${num[c]} needs ${num[c]} flag${num[c] === 1 ? "" : "s"} around it first.`); return; }
+    const toDig = around.filter(d => !open[d] && !flag[d]);
+    if (!toDig.length) return;
+    const bad = toDig.find(d => mine[d]);
+    if (bad !== undefined) return boom(bad);
+    toDig.forEach(d => DIG.flood(W, H, num, mine, open, d));
+    sfx.open(toDig.length * 3); afterMove();
+  }
+  function toggleFlag(c) {
+    if (open[c] || state === "won" || state === "lost") return;
+    flag[c] ^= 1; flag[c] ? sfx.flag() : sfx.unflag();
+    if (hintCell === c) hintCell = -1;
+    updateStatus(); draw();
+  }
+  function afterMove() {
+    hintCell = -1;
+    let left = 0; for (let c = 0; c < W * H; c++) if (!mine[c] && !open[c]) left++;
+    updateStatus();
+    if (left === 0) return win();
+    if (state === "playing") say(left < 6 ? `Only ${left} safe square${left === 1 ? "" : "s"} left!` : "Keep digging!");
+    draw();
+  }
+  function boom(c) {
+    state = "lost"; lastBoom = c; stopClock(); sfx.mole(); draw();
+    setTimeout(() => { $("lose").classList.add("show"); popAt = performance.now(); }, 900);
+  }
+  function win() {
+    state = "won"; stopClock();
+    for (let c = 0; c < W * H; c++) if (mine[c]) flag[c] = 1;
+    updateStatus(); draw(); sfx.win();
+    wins[sizeId] = (wins[sizeId] || 0) + 1; store.set("wins", wins);
+    const clean = !hintsUsed && !tookBack;
+    let msg = `You dug up the whole ${S.name.toLowerCase()} garden in ${fmt(elapsed)}!`;
+    if (clean && (!best[sizeId] || elapsed < best[sizeId])) { const had = best[sizeId]; best[sizeId] = elapsed; store.set("best", best); msg += had ? " 🏆 New best time!" : " 🏆 That's your first best time!"; }
+    else if (clean && best[sizeId]) msg += ` Your best is ${fmt(best[sizeId])}.`;
+    else msg += " (Best times count when you finish without hints or take-backs.)";
+    setTimeout(() => {
+      $("winMsg").textContent = msg; $("win").classList.add("show"); popAt = performance.now();
+      if (!reduceMotion) for (let i = 0; i < 26; i++) {
+        const p = document.createElement("div"); p.className = "confetti"; p.textContent = ["💎", "🪙", "✨", "💰", "🌼"][i % 5];
+        p.style.left = Math.random() * 100 + "vw"; p.style.animationDuration = 2 + Math.random() * 2 + "s"; p.style.animationDelay = Math.random() * 0.7 + "s";
+        document.body.appendChild(p); setTimeout(() => p.remove(), 5000);
+      }
+    }, 700);
+  }
+  // ---------- 💡 hint: a careful-player step from what's already dug ----------
+  $("hintBtn").onclick = () => {
+    if (state !== "playing") { say(state === "ready" ? "Tap any square to start. The first one is always safe!" : ""); return; }
+    const wrong = []; for (let c = 0; c < W * H; c++) if (flag[c] && !mine[c]) wrong.push(c);
+    if (wrong.length) { hintCell = wrong[0]; hintKind = "flag"; hintsUsed++; sfx.hint(); say("💡 This flag is on a safe square. Take it off!"); draw(); return; }
+    const known = new Uint8Array(W * H);
+    // repeat the reasoning until it finds a safe square (it may need to work out some moles first)
+    for (let g = 0; g < W * H; g++) {
+      const r = DIG.deduce(W, H, num, open, known, M);
+      if (r.safe.length) {
+        const pick = r.safe.find(c => !flag[c]) ?? r.safe[0];
+        hintCell = pick; hintKind = "safe"; hintsUsed++; sfx.hint(); say("💡 The glowing square is safe to dig. Can you see why?"); draw(); return;
+      }
+      if (!r.moles.length) break;
+      r.moles.forEach(c => { known[c] = 1; });
+    }
+    say("💡 Hmm, look for a number that's almost finished.");
+  };
+
+  // ---------- drawing ----------
+  const cv = $("board"), g = cv.getContext("2d");
+  let cell = 40, dpr = 1, cols = W, rows = H;
+  function layout() {
+    const main = document.querySelector("main"), r = main.getBoundingClientRect();
+    const cs = getComputedStyle(main), aw = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ah = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    flips = (W > H) !== (aw > ah) && W !== H; // turn a wide garden sideways on a tall screen (and back)
+    cols = flips ? H : W; rows = flips ? W : H;
+    cell = Math.max(9, Math.min(64, Math.floor(Math.min(aw / cols, ah / rows))));
+    dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.width = cols * cell * dpr; cv.height = rows * cell * dpr; cv.style.width = cols * cell + "px"; cv.style.height = rows * cell + "px";
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  const toCell = (dx, dy) => (flips ? dx * W + dy : dy * W + dx);   // screen square -> board square
+  const NUMCOL = ["", "#1f5fd6", "#1f8a2e", "#d6312b", "#26238a", "#8a2323", "#13807d", "#222", "#666"];
+  function moleAt(x, y, s, awake) {
+    const cx = x + s / 2, cy = y + s * 0.56, r = s * 0.32;
+    g.fillStyle = "#6b4a32"; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#8a6446"; g.beginPath(); g.ellipse(cx, cy + r * 0.35, r * 0.6, r * 0.45, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#ff9fb0"; g.beginPath(); g.arc(cx, cy + r * 0.1, r * 0.2, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#2a1a10"; g.lineWidth = Math.max(1, s / 22); g.lineCap = "round";
+    if (awake) { g.fillStyle = "#2a1a10"; [-1, 1].forEach(k => { g.beginPath(); g.arc(cx + k * r * 0.42, cy - r * 0.3, r * 0.12, 0, Math.PI * 2); g.fill(); }); }
+    else [-1, 1].forEach(k => { g.beginPath(); g.arc(cx + k * r * 0.42, cy - r * 0.32, r * 0.14, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); });
+    if (!awake && s >= 26) { g.fillStyle = "rgba(255,255,255,0.85)"; g.font = `bold ${Math.round(s * 0.22)}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("z", x + s * 0.82, y + s * 0.2); }
+  }
+  function draw(t = performance.now()) {
+    g.clearRect(0, 0, cols * cell, rows * cell);
+    for (let dy = 0; dy < rows; dy++) for (let dx = 0; dx < cols; dx++) {
+      const c = toCell(dx, dy), x = dx * cell, y = dy * cell, alt = (dx + dy) % 2;
+      const showMole = mine && mine[c] && (state === "lost" || state === "won");
+      if (open[c] || (showMole && state === "lost")) {
+        g.fillStyle = c === lastBoom ? "#ff8a7a" : alt ? "#e6c79b" : "#dcbb8a"; g.fillRect(x, y, cell, cell);
+        if (open[c] && num[c]) { g.fillStyle = NUMCOL[num[c]]; g.font = `bold ${Math.round(cell * 0.62)}px ui-rounded, system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(num[c], x + cell / 2, y + cell * 0.54); }
+        if (showMole) moleAt(x, y, cell, c === lastBoom);
+        if (state === "lost" && flag[c] && !mine[c]) { g.strokeStyle = "#c0392b"; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 6, y + 6); g.lineTo(x + cell - 6, y + cell - 6); g.moveTo(x + cell - 6, y + 6); g.lineTo(x + 6, y + cell - 6); g.stroke(); }
+      } else {
+        g.fillStyle = alt ? "#79c75a" : "#6aba4a"; g.fillRect(x, y, cell, cell);
+        g.fillStyle = "rgba(255,255,255,0.12)"; g.fillRect(x, y, cell, Math.max(2, cell * 0.08));
+        g.fillStyle = "rgba(0,0,0,0.12)"; g.fillRect(x, y + cell - Math.max(2, cell * 0.08), cell, Math.max(2, cell * 0.08));
+        if (flag[c]) {
+          if (state === "won") moleAt(x, y, cell, false);
+          else { g.font = `${Math.round(cell * 0.62)}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("🚩", x + cell / 2, y + cell * 0.55); }
+        }
+      }
+      if (c === hintCell) {
+        const pulse = 0.55 + 0.45 * Math.sin(t / 180);
+        g.strokeStyle = hintKind === "flag" ? `rgba(255,80,80,${pulse})` : `rgba(255,225,80,${pulse})`; g.lineWidth = Math.max(3, cell * 0.12);
+        g.strokeRect(x + 2, y + 2, cell - 4, cell - 4);
+      }
+    }
+    g.strokeStyle = "rgba(0,0,0,0.08)"; g.lineWidth = 1;
+    for (let i = 1; i < cols; i++) { g.beginPath(); g.moveTo(i * cell + 0.5, 0); g.lineTo(i * cell + 0.5, rows * cell); g.stroke(); }
+    for (let i = 1; i < rows; i++) { g.beginPath(); g.moveTo(0, i * cell + 0.5); g.lineTo(cols * cell, i * cell + 0.5); g.stroke(); }
+    if (hintCell >= 0) requestAnimationFrame(draw);
+  }
+
+  // ---------- touch: tap to dig (or flag), press and hold to flag ----------
+  let press = null;
+  function cellAt(e) {
+    const r = cv.getBoundingClientRect(), dx = Math.floor((e.clientX - r.left) / (r.width / cols)), dy = Math.floor((e.clientY - r.top) / (r.height / rows));
+    return dx < 0 || dy < 0 || dx >= cols || dy >= rows ? -1 : toCell(dx, dy);
+  }
+  cv.addEventListener("pointerdown", e => {
+    if (state === "won" || state === "lost") return;
+    const c = cellAt(e); if (c < 0) return;
+    try { cv.setPointerCapture(e.pointerId); } catch {}
+    press = { id: e.pointerId, c, x: e.clientX, y: e.clientY, held: false };
+    press.timer = setTimeout(() => { if (!press || !mine && state === "ready") return; press.held = true; if (!open[press.c]) toggleFlag(press.c); }, 420);
+  });
+  cv.addEventListener("pointermove", e => { if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 14) { clearTimeout(press.timer); press = null; } });
+  function release(e, cancel) {
+    if (!press || e.pointerId !== press.id) return;
+    clearTimeout(press.timer); const p = press; press = null;
+    if (cancel || p.held) return;
+    const c = p.c;
+    if (open[c]) { if (num[c]) chord(c); return; }
+    if (mode === "flag" && state !== "ready") toggleFlag(c); else dig(c);
+  }
+  cv.addEventListener("pointerup", e => release(e, false));
+  cv.addEventListener("pointercancel", e => release(e, true));
+  cv.addEventListener("contextmenu", e => e.preventDefault());
+
+  // ---------- buttons ----------
+  let popAt = 0;
+  const popReady = () => performance.now() - popAt > 500;   // ignore taps for the first half second of a pop-up
+  $("modeBtn").onclick = () => { mode = mode === "dig" ? "flag" : "dig"; $("modeBtn").textContent = mode === "dig" ? "⛏️ Dig" : "🚩 Flag"; $("modeBtn").classList.toggle("on", mode === "flag"); say(mode === "flag" ? "Flag mode: tap where you think a mole is sleeping." : "Dig mode: tap to dig."); };
+  $("newBtn").onclick = () => newGame(false);
+  $("againBtn").onclick = () => { if (!popReady()) return; $("win").classList.remove("show"); newGame(false); };
+  $("winMenu").onclick = () => { if (!popReady()) return; $("win").classList.remove("show"); openMenu(); };
+  // take back the last dig: the mole goes back to sleep under a flag, and the game carries on (no best time for this one)
+  $("takeBack").onclick = () => { if (!popReady()) return; $("lose").classList.remove("show"); state = "playing"; tookBack = true; flag[lastBoom] = 1; lastBoom = -1; startClock(); say("Phew! A flag now marks that mole. Keep digging!"); updateStatus(); draw(); };
+  $("retryBtn").onclick = () => { if (!popReady()) return; $("lose").classList.remove("show"); newGame(true); startClock(); };
+  $("loseNew").onclick = () => { if (!popReady()) return; $("lose").classList.remove("show"); newGame(false); };
+  $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+  $("soundBtn").onclick = () => { soundOn = !soundOn; store.set("sound", soundOn); $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
+  function openMenu() {
+    const box = $("sizes"); box.innerHTML = "";
+    for (const [id, s] of Object.entries(SIZES)) {
+      const b = document.createElement("button"); b.className = "btn" + (id === sizeId ? " cur" : "");
+      const bt = best[id] ? ` · best ${fmt(best[id])}` : "", w = wins[id] ? ` · ${wins[id]} win${wins[id] === 1 ? "" : "s"}` : "";
+      b.innerHTML = `<span class="big">${s.icon}</span><span><b>${s.name}</b><small>${s.note}${bt}${w}</small></span>`;
+      b.onclick = () => { $("menu").classList.remove("show"); sizeId = id; store.set("size", id); newGame(false); };
+      box.appendChild(b);
+    }
+    $("menu").classList.add("show");
+  }
+  $("menuBtn").onclick = openMenu;
+  $("closeMenu").onclick = () => $("menu").classList.remove("show");
+  $("howBtn").onclick = () => { $("menu").classList.remove("show"); showTip(); };
+  function showTip() { setTimeout(() => { $("tip").classList.add("show"); popAt = performance.now(); }, 350); }
+  $("tipOk").onclick = () => { if (!popReady()) return; $("tip").classList.remove("show"); store.set("tipSeen", true); };
+
+  // Buttons act the moment a finger lifts (iPad Safari can drop the "click" when something on screen changes).
+  let bpress = null, skipClickUntil = 0;
+  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("button"); bpress = b && !b.disabled ? { b, id: e.pointerId, x: e.clientX, y: e.clientY } : null; }, true);
+  document.addEventListener("pointerup", e => {
+    if (!bpress || e.pointerId !== bpress.id) return;
+    const { b, x, y } = bpress; bpress = null;
+    const r = b.getBoundingClientRect();
+    if (Math.hypot(e.clientX - x, e.clientY - y) > 12 || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    if (b.disabled || !b.onclick) return;
+    skipClickUntil = performance.now() + 700; b.onclick(e);
+  }, true);
+  document.addEventListener("pointercancel", () => { bpress = null; }, true);
+  document.addEventListener("click", e => { if (performance.now() < skipClickUntil && e.target.closest && e.target.closest("button")) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  const onResize = () => { layout(); draw(); };
+  window.addEventListener("resize", onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+
+  // read-only peek for automated tests
+  window.__td = { get W() { return W; }, get H() { return H; }, get M() { return M; }, get state() { return state; }, get mine() { return mine && [...mine]; },
+    get open() { return [...open]; }, get flag() { return [...flag]; }, get num() { return num && [...num]; }, get flips() { return flips; }, get cols() { return cols; }, get rows() { return rows; }, get hint() { return hintCell; } };
+
+  newGame(false);
+  if (!store.get("tipSeen", false)) showTip();
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+})();
+</script>
+</body>
+</html>

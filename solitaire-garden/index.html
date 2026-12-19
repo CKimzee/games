@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Solitaire">
+<meta name="theme-color" content="#1d5a3a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Solitaire Garden</title>
+<style>
+  :root { --text: #f4fff8; --gold: #ffcf4a; --cw: 80px; --ch: 112px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: #143f29; }
+  html, body {
+    margin: 0; height: 100%; color: var(--text);
+    font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; overflow: hidden; -webkit-touch-callout: none;
+  }
+  body {
+    position: fixed; inset: 0; height: auto; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: radial-gradient(circle at 50% 20%, #2f8a57, #143f29 80%);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 0; gap: 10px; }
+  h1 { margin: 0; font-size: 24px; text-shadow: 0 2px 0 rgba(0,0,0,0.3); }
+  .icon-btn { background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.28); border-radius: 14px; width: 46px; height: 46px; font-size: 21px; }
+  .status { display: flex; justify-content: center; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
+  .status > div { background: rgba(0,0,0,0.22); border-radius: 12px; padding: 2px 12px; font-size: 18px; }
+  #table { flex: 1; min-height: 0; position: relative; isolation: isolate; margin: 8px 10px 4px; touch-action: none; }
+  .slot { position: absolute; width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * 0.1); border: 2px dashed rgba(255,255,255,0.28);
+    display: flex; align-items: center; justify-content: center; font-size: calc(var(--cw) * 0.42); color: rgba(255,255,255,0.3); }
+  .slot.stock { border-style: solid; cursor: pointer; }
+  .card { position: absolute; left: 0; top: 0; width: var(--cw); height: var(--ch); border-radius: calc(var(--cw) * 0.1);
+    background: #fffdf6; box-shadow: 0 1px 3px rgba(0,0,0,0.35); transition: transform 0.18s ease-out; will-change: transform; color: #1d1d1d; overflow: hidden; }
+  .card.red { color: #d42f2f; }
+  .card .tl { position: absolute; left: 6%; top: 3%; font-weight: 800; font-size: calc(var(--cw) * 0.3); line-height: 0.95; text-align: center; }
+  .card .tl small { display: block; font-size: calc(var(--cw) * 0.24); }
+  .card .mid { position: absolute; inset: 30% 0 0 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cw) * 0.56); }
+  .card .mid.face { font-weight: 900; font-size: calc(var(--cw) * 0.5); }
+  .card .tr { position: absolute; right: 7%; top: 4%; font-size: calc(var(--cw) * 0.24); }
+  .card.back { background: repeating-linear-gradient(45deg, #2f8a57 0 6px, #287a4c 6px 12px); border: 3px solid #fffdf6; }
+  .card.back::after { content: "🌼"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cw) * 0.42); }
+  .card.back > * { display: none; }
+  .card.drag { transition: none; box-shadow: 0 10px 22px rgba(0,0,0,0.45); }
+  .card.hint { box-shadow: 0 0 0 4px var(--gold), 0 0 18px var(--gold); }
+  .slot.hint { border-color: var(--gold); box-shadow: 0 0 14px var(--gold); }
+  .card.shake { animation: shake 0.3s; }
+  @keyframes shake { 25% { margin-left: -6px; } 75% { margin-left: 6px; } }
+  footer { display: flex; justify-content: center; gap: 10px; padding: 0 12px 14px; }
+  .btn { background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.3); border-radius: 18px; font-size: 20px; padding: 10px 18px; min-width: 104px; }
+  .btn:disabled { opacity: 0.35; }
+  .btn.big { background: var(--gold); color: #3b2400; border: none; font-size: 26px; padding: 14px 34px; }
+  #finishBtn { display: none; background: var(--gold); color: #3b2400; border: none; }
+  .overlay { position: fixed; inset: 0; display: none; z-index: 50; background: rgba(8,28,16,0.9);
+    flex-direction: column; align-items: center; justify-content: flex-start; padding: 24px 20px; text-align: center; overflow-y: auto; }
+  .overlay.show { display: flex; }
+  .ov-in { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 560px; width: 100%; }
+  .overlay h2 { margin: 0; font-size: 38px; }
+  .overlay p { margin: 0; font-size: 20px; }
+  .modes { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 440px; }
+  .modes button { text-align: left; padding: 10px 16px; font-size: 19px; }
+  .modes button small { display: block; font-size: 14px; opacity: 0.85; }
+  .modes button.cur { outline: 3px solid var(--gold); }
+  .howto { text-align: left; font-size: 18px; line-height: 1.45; }
+  .confetti { position: fixed; top: -24px; font-size: 26px; z-index: 60; animation: drop linear forwards; pointer-events: none; }
+  @keyframes drop { to { transform: translateY(110vh) rotate(540deg); } }
+  @media (max-width: 520px), (max-height: 560px) {
+    header { padding: 6px 10px 0; } h1 { font-size: 19px; }
+    .icon-btn { width: 40px; height: 40px; font-size: 18px; }
+    .status > div { font-size: 15px; }
+    footer { padding: 0 8px 8px; gap: 6px; }
+    .btn { font-size: 15px; padding: 8px 10px; min-width: 0; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    header { position: absolute; top: env(safe-area-inset-top); left: env(safe-area-inset-left); right: env(safe-area-inset-right); padding: 6px 10px; pointer-events: none; }
+    header > * { pointer-events: auto; } header h1 { display: none; }
+    .status { position: absolute; left: calc(8px + env(safe-area-inset-left)); top: 56px; width: 120px; flex-direction: column; align-items: flex-start; }
+    .status > div { font-size: 13px; white-space: nowrap; padding: 2px 8px; }
+    #table { margin: 6px 136px 6px 136px; }
+    footer { position: absolute; right: calc(8px + env(safe-area-inset-right)); top: 56px; flex-direction: column; padding: 0; width: 120px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <button class="icon-btn" id="soundBtn" aria-label="Sound on or off">🔊</button>
+  <h1>🌼 Solitaire Garden</h1>
+  <button class="icon-btn" id="menuBtn" aria-label="Menu">☰</button>
+</header>
+<div class="status">
+  <div id="dealLabel">Deal 1</div>
+  <div id="moveLabel">Moves 0</div>
+  <div id="clock">⏱ 0:00</div>
+</div>
+<div id="table"></div>
+<footer>
+  <button class="btn" id="undoBtn">↩︎ Undo</button>
+  <button class="btn" id="hintBtn">💡 Hint</button>
+  <button class="btn" id="finishBtn">✨ Finish</button>
+  <button class="btn" id="newBtn">🌱 New</button>
+</footer>
+
+<div class="overlay" id="win"><div class="ov-in">
+  <h2>You won! 🌼</h2>
+  <p id="winMsg"></p>
+  <button class="btn big" id="againBtn">New deal ➜</button>
+</div></div>
+<div class="overlay" id="menu"><div class="ov-in">
+  <h2 style="font-size:30px">Solitaire Garden</h2>
+  <div class="modes" id="modes"></div>
+  <button class="btn" id="replayBtn">⟲ Start this deal over</button>
+  <button class="btn" id="howBtn">❓ How to play</button>
+  <button class="btn" id="closeMenu">Close</button>
+</div></div>
+<div class="overlay" id="tip"><div class="ov-in">
+  <h2 style="font-size:30px">How to play 🌼</h2>
+  <div class="howto">
+    <p>🏁 Goal: build four piles at the top, one for each suit, from A up to K.</p>
+    <p>🃏 On the table, put cards on top of a card one higher, in the other color: a red 6 goes on a black 7.</p>
+    <p>👆 <b>Tap</b> a card to move it to the best spot, or <b>drag</b> it where you want.</p>
+    <p>🌼 Tap the deck to turn over new cards. Only a King (or a run starting with a King) can go in an empty space.</p>
+    <p>✅ Every deal here can be won. Stuck? Try 💡 or ↩︎ Undo.</p>
+  </div>
+  <button class="btn big" id="tipOk">Let's play!</button>
+</div></div>
+
+<script src="klondike.js"></script>
+<script src="deals.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const K = KLONDIKE, SUITS = ["♠", "♥", "♦", "♣"], RANKS = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+  const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- saved progress (on this device only) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("sol:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("sol:" + k, JSON.stringify(v)); } catch {} }
+  };
+  let draw = store.get("draw", 1) === 3 ? 3 : 1;
+  let stats = store.get("stats", { 1: { played: 0, won: 0 }, 3: { played: 0, won: 0 } });
+
+  // ---------- sound (soft and short) ----------
+  let soundOn = store.get("sound", true), audio = null;
+  function beep(freq, dur = 0.1, type = "sine", vol = 0.08, delay = 0) {
+    if (!soundOn) return;
+    try {
+      if (!audio) return;
+      const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+    } catch {}
+  }
+  // iPad sound. Safari only lets a page start sound when a finger LIFTS (or on a click or key press), and it puts
+  // sound "on hold" after sleep, app switching, other apps' sounds or a reload, sometimes for good. So: create the
+  // sound system only when a finger lifts, wake it on every tap, and if it's still stuck on the next tap, replace it.
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let wakeTries = 0, lastWake = 0;
+  function blip() { try { const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(0); } catch {} }
+  function wakeAudio(e) {
+    if (!AC || (e && (e.type === "pointerdown" || e.type === "mousedown") && e.pointerType !== "mouse")) return; // a finger landing doesn't count
+    try {
+      if (!audio) { audio = new AC(); wakeTries = 0; blip(); }
+      if (audio.state === "running") { wakeTries = 0; return; }
+      const now = performance.now();
+      if (now - lastWake < 300) return; // one tap fires pointerup, touchend and click: count it once
+      lastWake = now;
+      if (wakeTries >= 1) { try { audio.close(); } catch {} audio = new AC(); wakeTries = 0; blip(); } // still stuck: start fresh
+      else wakeTries++;
+      audio.resume().catch(() => {}); blip();
+    } catch {}
+  }
+  ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && audio) audio.resume().catch(() => {}); });
+  window.addEventListener("pageshow", ev => { if (ev.persisted) wakeTries = 1; });
+  const sfx = {
+    place: () => beep(420, 0.05, "triangle", 0.07),
+    flip: () => beep(660, 0.04, "triangle", 0.05),
+    up: n => beep(523 * Math.pow(2, (n - 1) / 12), 0.12, "sine", 0.08),
+    draw: () => { beep(300, 0.04, "triangle", 0.05); beep(360, 0.04, "triangle", 0.05, 0.04); },
+    nope: () => beep(180, 0.12, "triangle", 0.07),
+    hint: () => beep(880, 0.18, "sine", 0.07),
+    win: () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => beep(f, 0.2, "sine", 0.09, i * 0.11))
+  };
+
+  // ---------- game state ----------
+  let s, dealIdx, dealNo, moves = 0, history = [], elapsed = 0, startTime = 0, timer = null, done = false;
+  const DEALS = () => (draw === 3 ? SOLITAIRE_DEALS.draw3 : SOLITAIRE_DEALS.draw1);
+  function newDeal(idx) {
+    const list = DEALS(); dealIdx = ((idx % list.length) + list.length) % list.length; dealNo = list[dealIdx];
+    s = K.deal(dealNo); moves = 0; history = []; elapsed = 0; startTime = 0; done = false; clearInterval(timer); timer = null;
+    store.set("idx" + draw, dealIdx);
+    stats[draw].played++; store.set("stats", stats);
+    clearHint(); save(); render(true); sfx.draw();
+  }
+  function save() { store.set("game", { draw, dealIdx, dealNo, s, moves, elapsed: currentTime() }); }
+  function currentTime() { return startTime ? (performance.now() - startTime) / 1000 : elapsed; }
+  const fmt = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, "0")}`;
+  function tick() { $("clock").textContent = `⏱ ${fmt(currentTime())}`; }
+  function startClock() { if (timer || done) return; startTime = performance.now() - elapsed * 1000; timer = setInterval(tick, 500); }
+  function stopClock() { elapsed = currentTime(); startTime = 0; clearInterval(timer); timer = null; tick(); }
+  function commit(next, sound) {
+    history.push(K.clone(s)); if (history.length > 400) history.shift();
+    const flips = s.t.reduce((a, p) => a + p.down.length, 0);
+    s = next; moves++; startClock(); clearHint();
+    if (s.t.reduce((a, p) => a + p.down.length, 0) < flips) setTimeout(sfx.flip, 120);
+    if (sound) sound();
+    save(); render();
+    if (K.won(s)) return win();
+  }
+
+  // ---------- moves the player can make ----------
+  // where a card (and everything on top of it) can go: the best spot first
+  function targetsFor(from, card, run) {
+    const out = [];
+    if (run === 1 && K.canFound(card, s.f) && from.kind !== "f") out.push({ kind: "f", suit: K.suit(card) });
+    const tableau = [];
+    s.t.forEach((p, d) => {
+      if (from.kind === "t" && from.i === d) return;
+      const top = p.up[p.up.length - 1];
+      if (top === undefined ? (p.down.length === 0 && K.rank(card) === 13) : K.canStack(card, top)) tableau.push(d);
+    });
+    // prefer a pile with cards over an empty space, and nearer piles
+    tableau.sort((a, b) => (s.t[a].up.length ? 0 : 1) - (s.t[b].up.length ? 0 : 1) || Math.abs(a - (from.i ?? 3)) - Math.abs(b - (from.i ?? 3)));
+    tableau.forEach(d => out.push({ kind: "t", i: d }));
+    return out;
+  }
+  function moveTo(from, to) {
+    const n = K.clone(s);
+    let cards;
+    if (from.kind === "w") cards = [n.waste.pop()];
+    else if (from.kind === "t") cards = n.t[from.i].up.splice(from.j);
+    else if (from.kind === "f") { const u = from.suit; cards = [u * 13 + n.f[u] - 1]; n.f[u]--; }
+    if (to.kind === "f") { n.f[K.suit(cards[0])]++; }
+    else n.t[to.i].up.push(...cards);
+    K.flip(n);
+    commit(n, to.kind === "f" ? () => sfx.up(n.f[K.suit(cards[0])]) : sfx.place);
+  }
+  function drawCards() {
+    if (!s.stock.length && !s.waste.length) return;
+    commit(K.apply(s, { k: "draw" }, draw), sfx.draw);
+  }
+  function tapCard(from) {
+    const card = cardAt(from), run = from.kind === "t" ? s.t[from.i].up.length - from.j : 1;
+    const ts = targetsFor(from, card, run);
+    if (ts.length) moveTo(from, ts[0]);
+    else { sfx.nope(); const el = cardEls[card]; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+  }
+  const cardAt = from => (from.kind === "w" ? s.waste[s.waste.length - 1] : from.kind === "t" ? s.t[from.i].up[from.j] : from.suit * 13 + s.f[from.suit] - 1);
+  const canFinish = () => !s.stock.length && !s.waste.length && s.t.every(p => !p.down.length) && !K.won(s);
+
+  // ---------- 💡 hint ----------
+  let hintEls = [];
+  function clearHint() { hintEls.forEach(e => e.classList.remove("hint")); hintEls = []; }
+  $("hintBtn").onclick = () => {
+    if (done) return;
+    clearHint();
+    // useful moves first (the same order the deal checker tries them), then the deck
+    const ms = K.moves(s, draw).filter(m => m.k !== "ft");
+    const m = ms.find(m => m.k !== "draw");
+    if (m) {
+      let src, dst;
+      if (m.k === "tf") { src = cardEls[s.t[m.i].up[s.t[m.i].up.length - 1]]; dst = slotEls["f" + K.suit(s.t[m.i].up[s.t[m.i].up.length - 1])]; }
+      else if (m.k === "wf") { src = cardEls[s.waste[s.waste.length - 1]]; dst = slotEls["f" + K.suit(s.waste[s.waste.length - 1])]; }
+      else if (m.k === "tt") { src = cardEls[s.t[m.i].up[m.j]]; const p = s.t[m.d]; dst = p.up.length ? cardEls[p.up[p.up.length - 1]] : slotEls["t" + m.d]; }
+      else if (m.k === "wt") { src = cardEls[s.waste[s.waste.length - 1]]; const p = s.t[m.d]; dst = p.up.length ? cardEls[p.up[p.up.length - 1]] : slotEls["t" + m.d]; }
+      hintEls = [src, dst].filter(Boolean); hintEls.forEach(e => e.classList.add("hint")); sfx.hint(); return;
+    }
+    if (s.stock.length || s.waste.length) { const top = s.stock[s.stock.length - 1]; const e = top !== undefined ? cardEls[top] : slotEls.stock; hintEls = [e]; e.classList.add("hint"); sfx.hint(); return; }
+    sfx.nope();
+  };
+
+  // ---------- drawing the table ----------
+  const table = $("table"), cardEls = [], slotEls = {};
+  let L = {};   // layout: card size and pile positions
+  function makeCard(c) {
+    const el = document.createElement("div"); el.className = "card" + (K.red(c) ? " red" : "");
+    const r = K.rank(c), su = SUITS[K.suit(c)];
+    el.innerHTML = `<div class="tl">${RANKS[r]}<small>${su}</small></div><div class="tr">${su}</div><div class="mid${r > 10 ? " face" : ""}">${r > 10 ? RANKS[r] + su : su}</div>`;
+    el.dataset.c = c; table.appendChild(el); return el;
+  }
+  function makeSlot(key, cls, label) { const el = document.createElement("div"); el.className = "slot " + cls; el.textContent = label; table.appendChild(el); slotEls[key] = el; return el; }
+  function build() {
+    makeSlot("stock", "stock", "⟲");
+    makeSlot("waste", "waste", "");
+    for (let u = 0; u < 4; u++) makeSlot("f" + u, "found", SUITS[u]);
+    for (let i = 0; i < 7; i++) makeSlot("t" + i, "tab", "K");
+    for (let c = 0; c < 52; c++) cardEls[c] = makeCard(c);
+  }
+  function layout() {
+    const w = table.clientWidth, h = table.clientHeight;
+    const gap = Math.max(4, Math.min(14, w * 0.012));
+    let cw = Math.min((w - gap * 6) / 7, 120);
+    // tall enough for the top row plus a reasonable tableau
+    cw = Math.min(cw, (h - gap) / (1.4 * 1 + 1.4 * 2.6));
+    cw = Math.max(34, Math.floor(cw));
+    const ch = Math.round(cw * 1.4);
+    const total = cw * 7 + gap * 6, left = Math.max(0, (w - total) / 2);
+    document.documentElement.style.setProperty("--cw", cw + "px"); document.documentElement.style.setProperty("--ch", ch + "px");
+    const x = i => left + i * (cw + gap);
+    L = { cw, ch, gap, x, topY: 0, tabY: ch + gap * 1.5, h };
+    const place = (el, X, Y) => { el.style.left = X + "px"; el.style.top = Y + "px"; };
+    place(slotEls.stock, x(0), 0); place(slotEls.waste, x(1), 0);
+    for (let u = 0; u < 4; u++) place(slotEls["f" + u], x(3 + u), 0);
+    for (let i = 0; i < 7; i++) place(slotEls["t" + i], x(i), L.tabY);
+  }
+  // where each card sits; also returns hit areas for drag-and-drop
+  function positions() {
+    const pos = [], { cw, ch, x, tabY, h } = L;
+    let z = 1;
+    s.stock.forEach(c => { pos[c] = { X: x(0), Y: 0, up: false, z: z++ }; });
+    const fan = draw === 3 ? Math.round(cw * 0.28) : 0, wn = s.waste.length, show = Math.min(draw === 3 ? 3 : 1, wn);
+    s.waste.forEach((c, k) => { const vis = k - (wn - show); pos[c] = { X: x(1) + Math.max(0, vis) * fan, Y: 0, up: true, z: z++ }; });
+    for (let u = 0; u < 4; u++) for (let r = 1; r <= s.f[u]; r++) pos[u * 13 + r - 1] = { X: x(3 + u), Y: 0, up: true, z: 100 + r };
+    s.t.forEach((p, i) => {
+      const n = p.down.length, m = p.up.length, avail = h - tabY - ch - 4;
+      let dDown = ch * 0.13, dUp = ch * 0.3;
+      const need = n * dDown + Math.max(0, m - 1) * dUp;
+      if (need > avail && need > 0) { const k = avail / need; dDown *= k; dUp *= k; }
+      let Y = tabY;
+      p.down.forEach(c => { pos[c] = { X: x(i), Y, up: false, z: 200 + z++ }; Y += dDown; });
+      p.up.forEach((c, j) => { pos[c] = { X: x(i), Y, up: true, z: 200 + z++, t: i, j }; Y += dUp; });
+    });
+    return pos;
+  }
+  let lastPos = [];
+  function render(instant) {
+    const pos = positions(); lastPos = pos;
+    for (let c = 0; c < 52; c++) {
+      const el = cardEls[c], p = pos[c];
+      if (instant) el.style.transition = "none";
+      el.style.transform = `translate(${p.X}px, ${p.Y}px)`; el.style.zIndex = p.z;
+      el.classList.toggle("back", !p.up);
+      if (instant) { void el.offsetWidth; el.style.transition = ""; }
+    }
+    slotEls.stock.textContent = s.stock.length ? "" : s.waste.length ? "⟲" : "";
+    $("dealLabel").textContent = `Draw ${draw} · Deal ${dealIdx + 1}`;
+    $("moveLabel").textContent = `Moves ${moves}`; tick();
+    $("undoBtn").disabled = !history.length;
+    $("finishBtn").style.display = canFinish() ? "inline-block" : "none";
+    $("hintBtn").style.display = canFinish() ? "none" : "";
+  }
+
+  // ---------- touch: tap or drag ----------
+  let drag = null;
+  function sourceOf(c) {
+    if (s.waste[s.waste.length - 1] === c) return { kind: "w" };
+    for (let u = 0; u < 4; u++) if (s.f[u] && u * 13 + s.f[u] - 1 === c) return { kind: "f", suit: u };
+    const p = lastPos[c]; if (p && p.t !== undefined) return { kind: "t", i: p.t, j: p.j };
+    return null;
+  }
+  table.addEventListener("pointerdown", e => {
+    if (done) return;
+    // the deck goes by position: a quick second tap can land on the card still sliding off it
+    const sr = slotEls.stock.getBoundingClientRect();
+    if (e.clientX >= sr.left && e.clientX <= sr.right && e.clientY >= sr.top && e.clientY <= sr.bottom) { drag = { stock: true, id: e.pointerId }; return; }
+    const el = e.target.closest(".card, .slot"); if (!el) return;
+    const c = el.classList.contains("card") ? +el.dataset.c : -1;
+    if (c >= 0 && s.stock.includes(c)) { drag = { stock: true, id: e.pointerId }; return; }
+    if (c < 0) return;
+    const from = sourceOf(c); if (!from) return;
+    const run = from.kind === "t" ? s.t[from.i].up.slice(from.j) : [c];
+    try { table.setPointerCapture(e.pointerId); } catch {}
+    drag = { id: e.pointerId, from, run, x0: e.clientX, y0: e.clientY, moved: false, base: run.map(k => ({ ...lastPos[k] })) };
+  });
+  table.addEventListener("pointermove", e => {
+    if (!drag || drag.stock || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    if (!drag.moved && Math.hypot(dx, dy) < 8) return;
+    drag.moved = true; clearHint();
+    drag.run.forEach((k, n) => { const el = cardEls[k], b = drag.base[n]; el.classList.add("drag"); el.style.zIndex = 1000 + n; el.style.transform = `translate(${b.X + dx}px, ${b.Y + dy}px)`; });
+  });
+  function dropTarget(dx, dy) {
+    const b = drag.base[0], cx = b.X + dx + L.cw / 2, cy = b.Y + dy + L.ch / 2, card = drag.run[0];
+    const options = targetsFor(drag.from, card, drag.run.length);
+    let best = null, bd = 1e9;
+    for (const t of options) {
+      let X, Y;
+      if (t.kind === "f") { X = L.x(3 + t.suit) + L.cw / 2; Y = L.ch / 2; }
+      else { const p = s.t[t.i], top = p.up[p.up.length - 1]; X = L.x(t.i) + L.cw / 2; Y = top !== undefined ? lastPos[top].Y + L.ch / 2 : L.tabY + L.ch / 2; }
+      const d = Math.hypot(cx - X, cy - Y);
+      if (d < bd && Math.abs(cx - X) < L.cw * 0.9 && Math.abs(cy - Y) < L.ch * 1.1) { bd = d; best = t; }
+    }
+    return best;
+  }
+  function endDrag(e, cancel) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (d.stock) { if (!cancel) drawCards(); return; }
+    d.run.forEach(k => cardEls[k].classList.remove("drag"));
+    if (cancel) { render(); return; }
+    if (!d.moved) { tapCard(d.from); return; }
+    drag = d; const t = dropTarget(e.clientX - d.x0, e.clientY - d.y0); drag = null;
+    if (t) moveTo(d.from, t); else { sfx.nope(); render(); }
+  }
+  table.addEventListener("pointerup", e => endDrag(e, false));
+  table.addEventListener("pointercancel", e => endDrag(e, true));
+  table.addEventListener("lostpointercapture", e => { if (drag && !drag.stock && e.pointerId === drag.id) endDrag(e, false); });
+
+  // ---------- finishing and winning ----------
+  $("finishBtn").onclick = () => {
+    if (!canFinish()) return;
+    $("finishBtn").style.display = "none";
+    const step = () => {
+      if (K.won(s)) return;
+      let best = -1, br = 99;
+      s.t.forEach((p, i) => { const c = p.up[p.up.length - 1]; if (c !== undefined && K.canFound(c, s.f) && K.rank(c) < br) { br = K.rank(c); best = i; } });
+      if (best < 0) return;
+      const n = K.clone(s); const c = n.t[best].up.pop(); n.f[K.suit(c)]++;
+      commit(n, () => sfx.up(n.f[K.suit(c)]));
+      if (!K.won(s)) setTimeout(step, reduceMotion ? 20 : 110);
+    };
+    step();
+  };
+  function win() {
+    done = true; stopClock();
+    stats[draw].won++; store.set("stats", stats); store.set("game", null);
+    setTimeout(() => {
+      sfx.win();
+      const st = stats[draw];
+      $("winMsg").textContent = `Deal ${dealIdx + 1} done in ${moves} moves and ${fmt(elapsed)}. You've won ${st.won} Draw ${draw} game${st.won === 1 ? "" : "s"}!`;
+      $("win").classList.add("show"); popAt = performance.now();
+      if (!reduceMotion) for (let i = 0; i < 28; i++) {
+        const p = document.createElement("div"); p.className = "confetti"; p.textContent = ["🌼", "🌸", "🌻", "♥", "♣"][i % 5];
+        p.style.left = Math.random() * 100 + "vw"; p.style.animationDuration = 2 + Math.random() * 2 + "s"; p.style.animationDelay = Math.random() * 0.8 + "s";
+        document.body.appendChild(p); setTimeout(() => p.remove(), 5000);
+      }
+    }, 500);
+  }
+
+  // ---------- buttons ----------
+  let popAt = 0;
+  const popReady = () => performance.now() - popAt > 500;   // ignore taps for the first half second of a pop-up
+  $("undoBtn").onclick = () => { if (!history.length || done) return; s = history.pop(); moves++; clearHint(); save(); render(); sfx.place(); };
+  $("newBtn").onclick = () => newDeal(dealIdx + 1);
+  $("againBtn").onclick = () => { if (!popReady()) return; $("win").classList.remove("show"); newDeal(dealIdx + 1); };
+  $("soundBtn").textContent = soundOn ? "🔊" : "🔇";
+  $("soundBtn").onclick = () => { soundOn = !soundOn; store.set("sound", soundOn); $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
+  function openMenu() {
+    const box = $("modes"); box.innerHTML = "";
+    for (const d of [1, 3]) {
+      const b = document.createElement("button"), st = stats[d]; b.className = "btn" + (d === draw ? " cur" : "");
+      b.innerHTML = `<b>${d === 1 ? "🌱 Draw 1 (easier)" : "🌳 Draw 3 (classic)"}</b><small>Turn over ${d} card${d === 1 ? "" : "s"} at a time · won ${st.won} of ${st.played}</small>`;
+      b.onclick = () => { $("menu").classList.remove("show"); if (d !== draw) { draw = d; store.set("draw", d); newDeal(store.get("idx" + d, -1) + 1); } };
+      box.appendChild(b);
+    }
+    $("menu").classList.add("show"); popAt = performance.now();
+  }
+  $("menuBtn").onclick = openMenu;
+  $("closeMenu").onclick = () => $("menu").classList.remove("show");
+  $("replayBtn").onclick = () => { if (!popReady()) return; $("menu").classList.remove("show"); stats[draw].played--; newDeal(dealIdx); };
+  $("howBtn").onclick = () => { $("menu").classList.remove("show"); showTip(); };
+  function showTip() { setTimeout(() => { $("tip").classList.add("show"); popAt = performance.now(); }, 350); }
+  $("tipOk").onclick = () => { if (!popReady()) return; $("tip").classList.remove("show"); store.set("tipSeen", true); };
+
+  // Buttons act the moment a finger lifts (iPad Safari can drop the "click" when something on screen changes).
+  let bpress = null, skipClickUntil = 0;
+  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("button"); bpress = b && !b.disabled ? { b, id: e.pointerId, x: e.clientX, y: e.clientY } : null; }, true);
+  document.addEventListener("pointerup", e => {
+    if (!bpress || e.pointerId !== bpress.id) return;
+    const { b, x, y } = bpress; bpress = null;
+    const r = b.getBoundingClientRect();
+    if (Math.hypot(e.clientX - x, e.clientY - y) > 12 || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    if (b.disabled || !b.onclick) return;
+    skipClickUntil = performance.now() + 700; b.onclick(e);
+  }, true);
+  document.addEventListener("pointercancel", () => { bpress = null; }, true);
+  document.addEventListener("click", e => { if (performance.now() < skipClickUntil && e.target.closest && e.target.closest("button")) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  const onResize = () => { layout(); render(true); };
+  window.addEventListener("resize", onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+
+  // read-only peek for automated tests
+  window.__sg = { get s() { return K.clone(s); }, get draw() { return draw; }, get moves() { return moves; }, get done() { return done; }, get deal() { return dealNo; } };
+
+  build(); layout();
+  const saved = store.get("game", null);
+  if (saved && saved.s && saved.draw === draw && DEALS()[saved.dealIdx] === saved.dealNo) {
+    s = saved.s; dealIdx = saved.dealIdx; dealNo = saved.dealNo; moves = saved.moves || 0; elapsed = saved.elapsed || 0; render(true);
+  } else newDeal(store.get("idx" + draw, -1) + 1);
+  if (!store.get("tipSeen", false)) showTip();
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+})();
+</script>
+</body>
+</html>
