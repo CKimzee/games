@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bakery">
+<meta name="theme-color" content="#f6d7b0">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Merge Bakery</title>
+<style>
+  :root { --cell: 48px; --ink: #4a2c17; --cream: #fff6e8; --gold: #f2b134; --rose: #e86a7c; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: #f6d7b0; }
+  html, body {
+    margin: 0; height: 100%; color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; overflow: hidden; -webkit-touch-callout: none;
+  }
+  body {
+    position: fixed; inset: 0; height: auto;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: repeating-linear-gradient(90deg, #f8dcb8 0 40px, #f4d2a8 40px 80px);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .screen { position: absolute; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display: none; flex-direction: column; }
+  .screen.on { display: flex; }
+  .btn { background: var(--cream); border: 3px solid #d9a66b; border-radius: 18px; font-size: 19px; padding: 9px 16px; box-shadow: 0 3px 0 #c58d52; }
+  .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #c58d52; }
+  .btn:disabled { opacity: 0.4; }
+  .btn.big { background: var(--gold); border-color: #d48f12; box-shadow: 0 4px 0 #b97a0c; font-size: 26px; padding: 14px 34px; color: #4a2a00; }
+  .icon-btn { width: 46px; height: 46px; padding: 0; font-size: 22px; border-radius: 14px; }
+  .coins { background: var(--cream); border: 3px solid #e3b23c; border-radius: 999px; padding: 4px 14px; font-size: 20px; font-weight: 800; }
+
+  /* ---------- home ---------- */
+  #home header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px 0; gap: 10px; }
+  #home h1 { margin: 0; font-size: 28px; text-align: center; }
+  #sceneWrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px 14px; }
+  #scene { width: 100%; height: 100%; max-width: 760px; }
+  #homeBtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 0 14px 18px; }
+
+  /* ---------- game ---------- */
+  #game header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px 0; gap: 8px; }
+  #game h2 { margin: 0; font-size: 22px; }
+  .status { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; font-size: 17px; }
+  .status > div { background: rgba(255,246,232,0.85); border-radius: 12px; padding: 2px 12px; }
+  #energy b { color: #c46b00; }
+  #energy.low b { color: #d0342c; }
+  #orders { display: flex; justify-content: center; gap: 8px; padding: 8px 10px 0; }
+  .order { position: relative; width: 104px; background: var(--cream); border: 3px solid #e2bb8a; border-radius: 16px; padding: 4px 4px 6px; text-align: center; box-shadow: 0 3px 0 #d3a571; transition: transform 0.15s; }
+  .order .e { font-size: 38px; line-height: 1.15; }
+  .order .nm { font-size: 13px; line-height: 1.1; min-height: 2.2em; display: flex; align-items: center; justify-content: center; }
+  .order.ready { border-color: #4caf50; box-shadow: 0 3px 0 #3a8a3d; background: #f0ffe8; cursor: pointer; }
+  .order.ready::after { content: "✓ Serve"; position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); background: #4caf50; color: #fff; font-size: 13px; font-weight: 800; padding: 1px 8px; border-radius: 9px; white-space: nowrap; }
+  .order.drop { transform: scale(1.08); }
+  .order.gone { animation: served 0.35s ease-in forwards; }
+  @keyframes served { to { transform: translateY(-30px) scale(0.6); opacity: 0; } }
+  #moreOrders { align-self: center; font-size: 14px; opacity: 0.8; min-width: 40px; text-align: center; }
+  #info { text-align: center; font-size: 15px; min-height: 22px; padding: 10px 10px 0; }
+  #boardWrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 6px 8px; }
+  #board { display: grid; grid-template-columns: repeat(7, var(--cell)); grid-auto-rows: var(--cell); gap: 3px; padding: 6px; background: #c98d55; border-radius: 18px; box-shadow: inset 0 3px 8px rgba(0,0,0,0.25); touch-action: none; }
+  .cell { position: relative; border-radius: calc(var(--cell) * 0.2); background: #f9e6cc; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cell) * 0.66); line-height: 1; }
+  .cell:nth-child(odd) { background: #f4dcbb; }
+  .cell.machine { background: radial-gradient(circle at 50% 40%, #fff3c4, #f2b134); box-shadow: inset 0 -4px 0 rgba(0,0,0,0.18); cursor: pointer; }
+  .cell.machine::after { content: "⚡1"; position: absolute; right: 2px; bottom: 1px; font-size: calc(var(--cell) * 0.2); font-weight: 900; color: #7a4a00; }
+  .cell.box { background: repeating-linear-gradient(45deg, #f7c6cf 0 7px, #f3b3c0 7px 14px); }
+  .cell.box > span { opacity: 0.55; filter: saturate(0.6); }
+  .cell.box::after { content: "🎀"; position: absolute; right: -3px; top: -6px; font-size: calc(var(--cell) * 0.36); }
+  .cell .lv { position: absolute; left: 3px; bottom: 1px; font-size: calc(var(--cell) * 0.2); font-weight: 900; color: rgba(74,44,23,0.55); }
+  .cell.sel { outline: 3px solid #3a86ff; outline-offset: -2px; }
+  .cell.match { outline: 3px dashed #4caf50; outline-offset: -2px; }
+  .cell.dragging > span { opacity: 0.25; }
+  .cell.hint { animation: hint 0.8s ease-in-out 4; }
+  @keyframes hint { 50% { box-shadow: 0 0 0 4px var(--gold), 0 0 18px var(--gold); transform: scale(1.08); } }
+  .order.hint { animation: hint 0.8s ease-in-out 4; }
+  .pop > span { animation: pop 0.3s ease-out; }
+  @keyframes pop { 0% { transform: scale(0.2); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+  .spark::before { content: "✨"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cell) * 0.9); animation: spark 0.5s ease-out forwards; pointer-events: none; }
+  @keyframes spark { to { transform: scale(1.8); opacity: 0; } }
+  .shake { animation: shake 0.3s; }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  #ghost { position: fixed; z-index: 40; pointer-events: none; font-size: calc(var(--cell) * 0.8); line-height: 1; transform: translate(-50%, -60%); display: none; filter: drop-shadow(0 6px 6px rgba(0,0,0,0.3)); }
+  #game footer { display: flex; justify-content: center; gap: 10px; padding: 0 10px 12px; }
+  #trash { font-size: 26px; padding: 6px 18px; }
+  #trash.drop { background: #ffd6d6; border-color: #d0342c; transform: scale(1.08); }
+
+  /* ---------- pop-ups ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 50; display: none; background: rgba(60,30,10,0.55);
+    flex-direction: column; align-items: center; justify-content: flex-start; padding: 20px; overflow-y: auto; }
+  .overlay.show { display: flex; animation: fade 0.2s; }
+  @keyframes fade { from { opacity: 0; } }
+  .card { margin: auto 0; background: var(--cream); border: 4px solid #e2bb8a; border-radius: 26px; padding: 20px 22px; max-width: 520px; width: 100%; text-align: center; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  .card h3 { margin: 0; font-size: 30px; }
+  .card p { margin: 0; font-size: 18px; line-height: 1.4; }
+  .stars { font-size: 44px; letter-spacing: 4px; }
+  .stars .off { filter: grayscale(1); opacity: 0.35; }
+  .tipEmoji { font-size: 50px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .sticky { position: sticky; top: -20px; background: var(--cream); padding: 8px 0; z-index: 2; width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  #levelGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; width: 100%; }
+  .lvl { padding: 6px 2px; border-radius: 14px; border: 3px solid #e2bb8a; background: #fff; font-size: 20px; font-weight: 800; }
+  .lvl small { display: block; font-size: 11px; font-weight: 400; letter-spacing: -1px; }
+  .lvl.locked { opacity: 0.4; }
+  .lvl.cur { border-color: var(--gold); background: #fff4d6; }
+  .shopItem { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 3px solid #e2bb8a; border-radius: 16px; padding: 8px 12px; background: #fff; }
+  .shopItem .se { font-size: 32px; width: 40px; text-align: center; }
+  .shopItem .st { flex: 1; font-size: 17px; }
+  .shopItem .st small { display: block; font-size: 13px; opacity: 0.75; }
+  .shopItem.owned { background: #f0ffe8; border-color: #9fd28f; }
+  .confetti { position: fixed; top: -30px; z-index: 60; font-size: 28px; pointer-events: none; animation: drop linear forwards; }
+  @keyframes drop { to { transform: translateY(110vh) rotate(400deg); } }
+
+  @media (max-width: 520px), (max-height: 640px) {
+    .order { width: 84px; } .order .e { font-size: 30px; } .order .nm { font-size: 11px; }
+    #game h2 { font-size: 18px; } .status { font-size: 14px; } .icon-btn { width: 40px; height: 40px; font-size: 19px; }
+    .btn { font-size: 16px; padding: 7px 11px; } #trash { font-size: 22px; padding: 4px 12px; }
+    #info { font-size: 13px; min-height: 18px; padding-top: 8px; }
+    #home h1 { font-size: 22px; }
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    #game { display: none; }
+    #game.on { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto 1fr; }
+    #game header { grid-column: 1 / 4; padding: 4px 10px 0; }
+    #game .status { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); margin: 0; }
+    #game header h2 { display: none; }
+    #orders { grid-column: 1; grid-row: 2; flex-direction: column; align-items: flex-end; justify-content: flex-start; padding: 4px 6px; gap: 14px; }
+    .order { width: 120px; display: flex; align-items: center; gap: 4px; padding: 2px 6px; text-align: left; }
+    .order .e { font-size: 28px; } .order .nm { min-height: 0; justify-content: flex-start; }
+    .order.ready::after { bottom: -10px; }
+    #moreOrders { align-self: flex-end; }
+    #info { position: absolute; bottom: 4px; left: 8px; max-width: 30%; text-align: left; padding: 0; }
+    #boardWrap { grid-column: 2; grid-row: 2; padding: 2px; }
+    #game footer { grid-column: 3; grid-row: 2; flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: 4px 8px; }
+    #home h1 { font-size: 20px; } #homeBtns { padding-bottom: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ======== home: the bakery ======== -->
+<section class="screen on" id="home">
+  <header>
+    <button class="btn icon-btn" id="soundBtn" aria-label="Sound on or off">🔊</button>
+    <h1>🥐 Merge Bakery</h1>
+    <div class="coins" id="homeCoins">🪙 0</div>
+  </header>
+  <div id="sceneWrap"><svg id="scene" viewBox="0 0 400 270" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div id="homeBtns">
+    <button class="btn big" id="playBtn">Play ▶</button>
+    <button class="btn" id="levelsBtn">🗺️ Levels</button>
+    <button class="btn" id="shopBtn">🎨 Fix up the bakery</button>
+  </div>
+</section>
+
+<!-- ======== a level ======== -->
+<section class="screen" id="game">
+  <header>
+    <button class="btn icon-btn" id="homeBtn" aria-label="Back to the bakery">🏠</button>
+    <h2 id="lvlTitle">Level 1</h2>
+    <button class="btn icon-btn" id="menuBtn" aria-label="Menu">☰</button>
+  </header>
+  <div class="status">
+    <div id="energy">⚡ <b>0</b> left</div>
+    <div id="target">⭐⭐⭐ ≤ 0 · used 0</div>
+  </div>
+  <div id="orders"></div>
+  <div id="info">Tap a machine to bake. Drag matching treats together!</div>
+  <div id="boardWrap"><div id="board"></div></div>
+  <footer>
+    <button class="btn" id="undoBtn">↩︎ Undo</button>
+    <button class="btn" id="hintBtn">💡 Hint</button>
+    <button class="btn" id="trash" aria-label="Trash: drag a treat here">🗑️</button>
+  </footer>
+</section>
+<div id="ghost"></div>
+
+<div class="overlay" id="tip"><div class="card">
+  <div class="tipEmoji" id="tipEmoji">🥐</div>
+  <h3 id="tipTitle">How to play</h3>
+  <p id="tipText"></p>
+  <button class="btn big" id="tipOk">Got it!</button>
+</div></div>
+
+<div class="overlay" id="win"><div class="card">
+  <h3 id="winTitle">Orders done! 🎉</h3>
+  <div class="stars" id="winStars"></div>
+  <p id="winText"></p>
+  <p id="winCoins" style="font-size:24px;font-weight:800"></p>
+  <div class="row"><button class="btn" id="winReplay">⟲ Try for more</button><button class="btn" id="winHome">🏠 Bakery</button><button class="btn big" id="winNext">Next ▶</button></div>
+</div></div>
+
+<div class="overlay" id="lose"><div class="card">
+  <div class="tipEmoji">😴</div>
+  <h3>Out of energy</h3>
+  <p>No more ⚡, and nothing left to merge or serve. Undo a few moves, or start the level over.</p>
+  <div class="row"><button class="btn" id="loseUndo">↩︎ Undo</button><button class="btn big" id="loseRetry">⟲ Try again</button></div>
+</div></div>
+
+<div class="overlay" id="menu"><div class="card">
+  <h3>Menu</h3>
+  <div class="row" style="flex-direction:column;width:100%;max-width:320px">
+    <button class="btn" id="mRestart">⟲ Start this level over</button>
+    <button class="btn" id="mHow">❓ How to play</button>
+    <button class="btn" id="mLevels">🗺️ Levels</button>
+    <button class="btn" id="mSound">🔊 Sound on</button>
+    <button class="btn" id="mClose">Close</button>
+  </div>
+</div></div>
+
+<div class="overlay" id="levels"><div class="card">
+  <div class="sticky"><h3 style="font-size:24px">🗺️ Levels</h3><button class="btn" id="levelsClose">Close</button></div>
+  <p style="font-size:15px">Replay a level and beat your best to earn more 🪙.</p>
+  <div id="levelGrid"></div>
+</div></div>
+
+<div class="overlay" id="shop"><div class="card">
+  <div class="sticky"><h3 style="font-size:24px">🎨 Fix up the bakery</h3><button class="btn" id="shopClose">Close</button></div>
+  <div class="coins" id="shopCoins">🪙 0</div>
+  <div id="shopList" style="display:flex;flex-direction:column;gap:8px;width:100%"></div>
+</div></div>
+
+<script src="bakery.js"></script>
+<script src="levels.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const B = BAKERY, N = LEVELS.length;
+  const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- saved progress (on this device only) ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("mb:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("mb:" + k, JSON.stringify(v)); } catch {} }
+  };
+  let coins = store.get("coins", 0), best = store.get("best", {}), stars = store.get("stars", {}), unlocked = store.get("unlocked", 1), owned = store.get("owned", []), tips = store.get("tips", {});
+
+  // ---------- sound (soft and short) ----------
+  let soundOn = store.get("sound", true), audio = null;
+  function beep(freq, dur = 0.1, type = "sine", vol = 0.08, delay = 0) {
+    if (!soundOn) return;
+    try {
+      if (!audio) return;
+      const t = audio.currentTime + delay, o = audio.createOscillator(), g = audio.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + dur);
+    } catch {}
+  }
+  // iPad sound. Safari only lets a page start sound when a finger LIFTS (or on a click or key press), and it puts
+  // sound "on hold" after sleep, app switching, other apps' sounds or a reload, sometimes for good. So: create the
+  // sound system only when a finger lifts, wake it on every tap, and if it's still stuck on the next tap, replace it.
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let wakeTries = 0, lastWake = 0;
+  function blip() { try { const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(0); } catch {} }
+  function wakeAudio(e) {
+    if (!AC || (e && (e.type === "pointerdown" || e.type === "mousedown") && e.pointerType !== "mouse")) return; // a finger landing doesn't count
+    try {
+      if (!audio) { audio = new AC(); wakeTries = 0; blip(); }
+      if (audio.state === "running") { wakeTries = 0; return; }
+      const now = performance.now();
+      if (now - lastWake < 300) return; // one tap fires pointerup, touchend and click: count it once
+      lastWake = now;
+      if (wakeTries >= 1) { try { audio.close(); } catch {} audio = new AC(); wakeTries = 0; blip(); } // still stuck: start fresh
+      else wakeTries++;
+      audio.resume().catch(() => {}); blip();
+    } catch {}
+  }
+  ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && audio) audio.resume().catch(() => {}); });
+  window.addEventListener("pageshow", ev => { if (ev.persisted) wakeTries = 1; });
+  const sfx = {
+    bake: () => beep(520, 0.07, "triangle", 0.07),
+    merge: lv => { const f = 392 * Math.pow(2, (lv * 2) / 12); beep(f, 0.12, "sine", 0.08); beep(f * 1.5, 0.14, "sine", 0.05, 0.06); },
+    serve: () => { beep(988, 0.08, "triangle", 0.07); beep(1319, 0.16, "triangle", 0.07, 0.08); },
+    move: () => beep(330, 0.04, "triangle", 0.05),
+    trash: () => beep(160, 0.12, "sawtooth", 0.03),
+    nope: () => beep(170, 0.12, "triangle", 0.07),
+    hint: () => beep(880, 0.18, "sine", 0.06),
+    coin: (d = 0) => beep(1568, 0.08, "square", 0.025, d),
+    win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, 0.22, "sine", 0.08, i * 0.12))
+  };
+  function setSound(on) { soundOn = on; store.set("sound", on); $("soundBtn").textContent = on ? "🔊" : "🔇"; $("mSound").textContent = on ? "🔊 Sound on" : "🔇 Sound off"; }
+  setSound(soundOn);
+
+  // ---------- the bakery picture: each upgrade adds something ----------
+  const UPGRADES = [
+    { id: "paint",   e: "🎨", name: "Fresh paint",         about: "A warm new color for the walls", cost: 30 },
+    { id: "awning",  e: "⛱️", name: "Striped awning",      about: "Shade over the big window", cost: 50 },
+    { id: "sign",    e: "🪧", name: "Bakery sign",         about: "So everyone knows where the bread is", cost: 70 },
+    { id: "flowers", e: "🌷", name: "Flower boxes",        about: "Tulips under the windows", cost: 90 },
+    { id: "window",  e: "🧁", name: "Window display",      about: "Show off your best treats", cost: 120 },
+    { id: "lights",  e: "💡", name: "String lights",       about: "Twinkly lights along the roof", cost: 150 },
+    { id: "table",   e: "☕", name: "Table outside",       about: "A little table and chairs", cost: 180 },
+    { id: "board",   e: "📝", name: "Chalkboard sign",     about: "Today's special: everything!", cost: 200 },
+    { id: "bike",    e: "🚲", name: "Delivery bike",       about: "With a basket of bread", cost: 240 },
+    { id: "tree",    e: "🌳", name: "Potted tree",         about: "A little green by the door", cost: 260 },
+    { id: "cat",     e: "🐈", name: "Bakery cat",          about: "Naps in the window all day", cost: 300 },
+    { id: "lamp",    e: "🏮", name: "Street lamp",         about: "Glows at the corner", cost: 350 },
+    { id: "chimney", e: "💨", name: "Brick oven chimney",  about: "Puffs of bread-smelling smoke", cost: 420 },
+    { id: "gold",    e: "🏆", name: "Golden star",         about: "Best Bakery in Town!", cost: 600 }
+  ];
+  const has = id => owned.includes(id);
+  function drawScene() {
+    const wall = has("paint") ? "#f7b9a8" : "#d9cfc4", trim = has("paint") ? "#fff6e8" : "#efe9e2";
+    let g = `
+      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset="1" stop-color="#eaf7ff"/></linearGradient></defs>
+      <rect width="400" height="270" fill="url(#sky)" rx="18"/>
+      <circle cx="350" cy="40" r="20" fill="#ffe17a"/>
+      <ellipse cx="80" cy="45" rx="34" ry="12" fill="#fff"/><ellipse cx="105" cy="38" rx="22" ry="12" fill="#fff"/>
+      <rect y="228" width="400" height="42" fill="#cfc6bb"/><rect y="226" width="400" height="5" fill="#b8ad9f"/>`;
+    if (has("chimney")) g += `<rect x="260" y="40" width="26" height="40" fill="#b5543c"/><rect x="256" y="36" width="34" height="8" fill="#8f3e2b"/>
+      <g fill="#fff" opacity="0.85"><circle cx="275" cy="26" r="8"><animate attributeName="cy" values="30;6" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="3s" repeatCount="indefinite"/></circle>
+      <circle cx="282" cy="18" r="6"><animate attributeName="cy" values="26;0" dur="3s" begin="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="3s" begin="1.4s" repeatCount="indefinite"/></circle></g>`;
+    // building
+    g += `<polygon points="90,80 200,50 310,80" fill="#8b5a3c"/>
+      <rect x="95" y="80" width="210" height="148" fill="${wall}"/>
+      <rect x="95" y="80" width="210" height="6" fill="${trim}"/>
+      <rect x="112" y="128" width="104" height="70" fill="#bfe3f5" stroke="${trim}" stroke-width="6"/>
+      <line x1="164" y1="128" x2="164" y2="198" stroke="${trim}" stroke-width="4"/>
+      <rect x="236" y="138" width="50" height="90" fill="#8b5a3c" stroke="${trim}" stroke-width="5"/>
+      <circle cx="277" cy="185" r="3" fill="#f2b134"/>
+      <rect x="244" y="148" width="34" height="26" fill="#bfe3f5"/>`;
+    if (has("window")) g += `<text x="130" y="190" font-size="20">🥐</text><text x="164" y="190" font-size="20" text-anchor="middle">🎂</text><text x="182" y="190" font-size="20">🧁</text><rect x="114" y="192" width="100" height="4" fill="#d9a66b"/>`;
+    if (has("cat")) g += `<text x="140" y="160" font-size="22">🐈</text>`;
+    if (has("awning")) { let s = ""; for (let i = 0; i < 8; i++) s += `<rect x="${106 + i * 15}" y="108" width="15" height="16" fill="${i % 2 ? "#fff" : "#e86a7c"}"/><circle cx="${113.5 + i * 15}" cy="124" r="7.5" fill="${i % 2 ? "#fff" : "#e86a7c"}"/>`; g += s; }
+    if (has("sign")) g += `<rect x="130" y="88" width="140" height="22" rx="6" fill="#6b3f22"/><text x="200" y="105" font-size="15" font-weight="800" fill="#ffe9b8" text-anchor="middle" font-family="ui-rounded, system-ui, sans-serif" letter-spacing="3">BAKERY</text>`;
+    if (has("flowers")) g += `<rect x="110" y="200" width="108" height="10" fill="#8b5a3c"/><text x="114" y="203" font-size="13">🌷🌷🌷🌷🌷🌷</text>`;
+    if (has("lights")) { let s = `<path d="M90,80 Q145,95 200,50 Q255,95 310,80" fill="none" stroke="#555" stroke-width="1"/>`; const cols = ["#ff5f6d", "#ffd93d", "#6bcB77", "#4d96ff"]; for (let i = 0; i <= 12; i++) { const t = i / 12, x = 90 + 220 * t; const y = t < 0.5 ? 80 - 60 * t + 10 * Math.sin(t * 2 * Math.PI) : 50 + 60 * (t - 0.5) + 10 * Math.sin(t * 2 * Math.PI); s += `<circle cx="${x}" cy="${y + 4}" r="3.2" fill="${cols[i % 4]}"><animate attributeName="opacity" values="1;0.4;1" dur="${1.2 + (i % 3) * 0.4}s" repeatCount="indefinite"/></circle>`; } g += s; }
+    if (has("tree")) g += `<rect x="296" y="212" width="20" height="16" fill="#b5543c"/><rect x="304" y="186" width="4" height="28" fill="#6b3f22"/><circle cx="306" cy="180" r="16" fill="#4caf50"/><circle cx="298" cy="172" r="9" fill="#5cc160"/>`;
+    if (has("table")) g += `<rect x="40" y="200" width="4" height="28" fill="#555"/><ellipse cx="42" cy="200" rx="18" ry="4" fill="#777"/><text x="34" y="198" font-size="12">☕</text><path d="M14,200 V228 M14,214 H26 V228 M14,214 V214" fill="none" stroke="#555" stroke-width="2.2" stroke-linecap="round"/><path d="M70,200 V228 M70,214 H58 V228" fill="none" stroke="#555" stroke-width="2.2" stroke-linecap="round"/>`;
+    if (has("board")) g += `<polygon points="330,228 342,190 354,228" fill="#6b3f22"/><rect x="331" y="194" width="22" height="24" fill="#2f3a35"/><text x="342" y="205" font-size="5.5" fill="#fff" text-anchor="middle">TODAY</text><text x="342" y="213" font-size="7" text-anchor="middle">🍰</text>`;
+    if (has("bike")) g += `<text x="76" y="226" font-size="28">🚲</text><text x="92" y="207" font-size="12">🥖</text>`;
+    if (has("lamp")) g += `<rect x="372" y="120" width="4" height="108" fill="#333"/><rect x="364" y="110" width="20" height="14" rx="3" fill="#333"/><rect x="367" y="113" width="14" height="9" fill="#ffe17a"><animate attributeName="opacity" values="1;0.75;1" dur="2.5s" repeatCount="indefinite"/></rect>`;
+    if (has("gold")) g += `<text x="200" y="76" font-size="22" text-anchor="middle">⭐</text><text x="200" y="40" font-size="9" font-weight="800" fill="#b97a0c" text-anchor="middle" font-family="ui-rounded, system-ui, sans-serif">BEST BAKERY IN TOWN</text>`;
+    if (!owned.length) g += `<text x="200" y="250" font-size="11" fill="#6b5a4a" text-anchor="middle" font-family="ui-rounded, system-ui, sans-serif">Earn coins in levels to fix up your bakery!</text>`;
+    $("scene").innerHTML = g;
+  }
+  function showCoins() { $("homeCoins").textContent = `🪙 ${coins}`; $("shopCoins").textContent = `🪙 ${coins}`; }
+  function openShop() {
+    const list = $("shopList"); list.innerHTML = "";
+    UPGRADES.forEach(u => {
+      const row = document.createElement("div"); row.className = "shopItem" + (has(u.id) ? " owned" : "");
+      const e = document.createElement("div"); e.className = "se"; e.textContent = u.e;
+      const t = document.createElement("div"); t.className = "st"; t.textContent = u.name; const sm = document.createElement("small"); sm.textContent = u.about; t.appendChild(sm);
+      const b = document.createElement("button"); b.className = "btn";
+      if (has(u.id)) { b.textContent = "✓ Done"; b.disabled = true; }
+      else { b.textContent = `🪙 ${u.cost}`; b.disabled = coins < u.cost; b.onclick = () => buy(u); }
+      row.append(e, t, b); list.appendChild(row);
+    });
+    showCoins(); show("shop");
+  }
+  function buy(u) {
+    if (coins < u.cost || has(u.id)) return;
+    coins -= u.cost; owned.push(u.id); store.set("coins", coins); store.set("owned", owned);
+    [0, 0.08, 0.16].forEach(d => sfx.coin(d)); drawScene(); openShop();
+  }
+
+  // ---------- pop-ups ----------
+  let popAt = 0;
+  const popReady = () => performance.now() - popAt > 500;   // ignore taps for the first half second of a pop-up
+  function show(id, delay = 0) { const go = () => { $(id).classList.add("show"); popAt = performance.now(); }; delay ? setTimeout(go, delay) : go(); }
+  const hide = id => $(id).classList.remove("show");
+  const TIPS = {
+    1:  ["🥐", "Welcome to the bakery!", "Tap the oven 🔥 to bake (it uses ⚡1). Drag two matching treats together to make the next one: 🌾 + 🌾 = 🫓. When you have what a customer wants, tap their order to serve it. Use less ⚡ for more stars and coins!"],
+    9:  ["🥣", "A mixing bowl!", "The mixing bowl makes sweets 🍬. Machines sometimes make a treat from another chain too. Drag treats you don't need into the 🗑️ to make room."],
+    14: ["🎀", "Gift boxes", "Wrapped treats can't be moved. Drag a matching treat onto one to unwrap it into the next treat up. Or leave it be if you don't need it!"],
+    21: ["🐔", "The hen house!", "The hen house makes breakfast treats: 🥚 → 🥛 → 🧈 → 🥞…"],
+    25: ["🧺", "Leftovers", "Some treats are already on the board. Use them if you can, or toss them to make room."],
+    36: ["🫖", "The kettle!", "The kettle makes drinks: 🫘 → ☕ → 🍵 → 🧃… Now you have four machines to juggle."]
+  };
+  function maybeTip(n, force) {
+    const t = TIPS[n]; if (!t || (tips[n] && !force)) return;
+    $("tipEmoji").textContent = t[0]; $("tipTitle").textContent = t[1]; $("tipText").textContent = t[2];
+    tips[n] = 1; store.set("tips", tips); show("tip", 350);
+  }
+
+  // ---------- a level ----------
+  let L, s, history = [], lvl = 1, sel = -1, finished = false;
+  const nameOf = c => B.CHAINS[c.ch].names[c.lv - 1], emojiOf = c => B.CHAINS[c.ch].items[c.lv - 1];
+  function startLevel(n) {
+    lvl = n; L = LEVELS[n - 1]; s = B.start(L); history = []; sel = -1; finished = false;
+    store.set("game", null);
+    $("lvlTitle").textContent = `Level ${n}`;
+    say(n === 1 ? "Tap the oven 🔥 to bake!" : "Tap a machine to bake. Drag matching treats together!");
+    hideAll(); screen("game"); render(); layout(); maybeTip(n);
+  }
+  function save() { if (!finished) store.set("game", { n: lvl, s }); }
+  function hideAll() { ["win", "lose", "menu", "levels", "shop", "tip"].forEach(hide); }
+  function screen(id) { ["home", "game"].forEach(x => $(x).classList.toggle("on", x === id)); if (id === "home") { drawScene(); showCoins(); $("playBtn").textContent = `Play level ${Math.min(unlocked, N)} ▶`; } }
+  function say(t) { $("info").textContent = t; }
+  function commit(n, sound) {
+    history.push(s); if (history.length > 300) history.shift();
+    s = n; sel = -1; clearHint(); if (sound) sound(); save(); render();
+    if (B.won(s)) return win();
+    if (B.stuck(s)) setTimeout(() => { if (B.stuck(s) && !finished) show("lose"); }, 600);
+  }
+
+  // ---------- drawing ----------
+  const board = $("board"), cells = [];
+  for (let i = 0; i < B.W * B.H; i++) { const d = document.createElement("div"); d.className = "cell"; d.dataset.i = i; d.appendChild(document.createElement("span")); board.appendChild(d); cells.push(d); }
+  function render(flash) {
+    s.cells.forEach((c, i) => {
+      const d = cells[i], sp = d.firstChild;
+      d.className = "cell";
+      d.querySelector(".lv")?.remove();
+      if (!c) { sp.textContent = ""; }
+      else if (c.g !== undefined) { d.classList.add("machine"); sp.textContent = B.MACHINES[L.gens[c.g].k].icon; }
+      else {
+        sp.textContent = emojiOf(c); if (c.box) d.classList.add("box");
+        const lv = document.createElement("i"); lv.className = "lv"; lv.textContent = c.lv; d.appendChild(lv);
+      }
+      if (i === sel) d.classList.add("sel");
+    });
+    if (sel >= 0 && B.isItem(s.cells[sel])) { const a = s.cells[sel]; s.cells.forEach((c, j) => { if (j !== sel && B.canMerge(a, c)) cells[j].classList.add("match"); }); }
+    if (s.spawned !== undefined) { const d = cells[s.spawned]; d.classList.add("pop"); delete s.spawned; }
+    if (s.merged !== undefined) { const d = cells[s.merged]; d.classList.add("pop", "spark"); delete s.merged; }
+    // orders
+    const box = $("orders"); box.innerHTML = "";
+    B.active(s).forEach((o, k) => {
+      const card = document.createElement("div"); card.className = "order"; card.dataset.k = k;
+      const e = document.createElement("div"); e.className = "e"; e.textContent = B.CHAINS[o[0]].items[o[1] - 1];
+      const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = B.CHAINS[o[0]].names[o[1] - 1];
+      card.append(e, nm);
+      if (B.serveFrom(s, k) >= 0) card.classList.add("ready");
+      box.appendChild(card);
+    });
+    const more = s.queue.length - B.ACTIVE;
+    const m = document.createElement("div"); m.id = "moreOrders"; m.textContent = more > 0 ? `+${more} more` : ""; box.appendChild(m);
+    // status
+    $("energy").innerHTML = `⚡ <b>${s.energy}</b> left`; $("energy").classList.toggle("low", s.energy <= Math.max(3, L.energy * 0.1));
+    $("target").textContent = (s.used <= L.par ? `⭐⭐⭐ ≤ ${L.par}` : s.used <= L.par2 ? `⭐⭐ ≤ ${L.par2}` : "⭐") + ` · used ${s.used}`;
+    $("undoBtn").disabled = !history.length || finished;
+  }
+  function layout() {
+    const wrap = $("boardWrap"), w = wrap.clientWidth - 16, h = wrap.clientHeight - 12;
+    const cell = Math.max(26, Math.floor(Math.min((w - 12 - 3 * 6) / 7, (h - 12 - 3 * 7) / 8, 84)));
+    document.documentElement.style.setProperty("--cell", cell + "px");
+  }
+  const onResize = () => { if ($("game").classList.contains("on")) { layout(); } };
+  window.addEventListener("resize", onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+
+  // ---------- touch: tap a machine, tap or drag a treat ----------
+  let drag = null;
+  const ghost = $("ghost");
+  function dropAt(x, y) {
+    const el = document.elementFromPoint(x, y); if (!el) return null;
+    const c = el.closest(".cell"); if (c) return { cell: +c.dataset.i };
+    const o = el.closest(".order"); if (o) return { order: +o.dataset.k };
+    if (el.closest("#trash")) return { trash: true };
+    return null;
+  }
+  function clearDropMarks() { document.querySelectorAll(".drop").forEach(e => e.classList.remove("drop")); }
+  board.addEventListener("pointerdown", e => {
+    if (finished) return;
+    const d = e.target.closest(".cell"); if (!d) return;
+    const i = +d.dataset.i, c = s.cells[i];
+    if (!c) { sel = -1; render(); return; }
+    try { board.setPointerCapture(e.pointerId); } catch {}
+    drag = { id: e.pointerId, i, x0: e.clientX, y0: e.clientY, moved: false, machine: c.g !== undefined, box: !!c.box };
+  });
+  board.addEventListener("pointermove", e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 10) return;
+    if (drag.box) return;   // wrapped treats stay put
+    if (!drag.moved) { drag.moved = true; cells[drag.i].classList.add("dragging"); ghost.textContent = cells[drag.i].firstChild.textContent; ghost.style.display = "block"; clearHint(); }
+    ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
+    clearDropMarks();
+    const t = dropAt(e.clientX, e.clientY);
+    if (t && t.order !== undefined) document.querySelector(`.order[data-k="${t.order}"]`)?.classList.add("drop");
+    if (t && t.trash) $("trash").classList.add("drop");
+  });
+  function endDrag(e, cancel) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    ghost.style.display = "none"; cells[d.i].classList.remove("dragging"); clearDropMarks();
+    if (cancel) { render(); return; }
+    if (!d.moved) return tapCell(d.i);
+    const t = dropAt(e.clientX, e.clientY);
+    if (!t) { render(); return; }
+    if (t.cell !== undefined) {
+      if (t.cell === d.i) { render(); return; }
+      const a = s.cells[d.i], b = s.cells[t.cell];
+      const n = B.move(s, d.i, t.cell);
+      if (!n) { sfx.nope(); shake(cells[t.cell]); render(); return; }
+      if (B.isItem(a) && B.canMerge(a, b)) { commit(n, () => sfx.merge(a.lv + 1)); say(`${nameOf(a)} + ${nameOf(a)} = ${nameOf({ ch: a.ch, lv: a.lv + 1 })}!`); }
+      else commit(n, sfx.move);
+      return;
+    }
+    if (t.order !== undefined) return serveOrder(t.order, d.i);
+    if (t.trash) return trashCell(d.i);
+  }
+  board.addEventListener("pointerup", e => endDrag(e, false));
+  board.addEventListener("pointercancel", e => endDrag(e, true));
+  board.addEventListener("lostpointercapture", e => { if (drag && e.pointerId === drag.id) endDrag(e, false); });
+  function shake(el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+  function tapCell(i) {
+    const c = s.cells[i];
+    if (c.g !== undefined) {
+      if (s.energy <= 0) { sfx.nope(); shake(cells[i]); say("Out of ⚡! Merge and serve what you have."); return; }
+      const n = B.tap(s, L, i);
+      if (!n) { sfx.nope(); shake(cells[i]); say("The board is full! Merge treats or toss some in the 🗑️."); return; }
+      const made = n.cells[n.spawned];
+      commit(n, sfx.bake); say(`${B.MACHINES[L.gens[c.g].k].name} baked ${made.lv > 1 ? "a lucky " : ""}${nameOf(made)} ${emojiOf(made)}`);
+      return;
+    }
+    // a treat: select it and say what it is
+    sel = sel === i ? -1 : i; render();
+    if (sel < 0) return;
+    const ch = B.CHAINS[c.ch], next = c.lv < B.MAX ? `two make ${ch.names[c.lv]} ${ch.items[c.lv]}` : "the best in its chain!";
+    say(`${emojiOf(c)} ${nameOf(c)} (level ${c.lv} of ${B.MAX}): ${next}${c.box ? ". Drag a match onto it to unwrap it." : ""}`);
+  }
+  function serveOrder(k, from) {
+    const n = B.serve(s, k, from);
+    if (!n) { sfx.nope(); const el = document.querySelector(`.order[data-k="${k}"]`); if (el) shake(el); if (from !== undefined) render(); return; }
+    const el = document.querySelector(`.order[data-k="${k}"]`); if (el) el.classList.add("gone");
+    const o = s.queue[k];
+    setTimeout(() => { commit(n, sfx.serve); say(`Served ${B.CHAINS[o[0]].names[o[1] - 1]}! 😋`); }, reduceMotion ? 0 : 250);
+  }
+  $("orders").addEventListener("pointerup", e => { const o = e.target.closest(".order"); if (o && !drag && !finished) serveOrder(+o.dataset.k); });
+  function trashCell(i) {
+    const c = s.cells[i], n = B.trash(s, i);
+    if (!n) { sfx.nope(); render(); say(c && c.box ? "Wrapped treats can't go in the trash." : "Only treats can go in the trash."); return; }
+    commit(n, sfx.trash); say(`Tossed ${nameOf(c)}.`);
+  }
+  $("trash").onclick = () => { if (sel >= 0 && B.isItem(s.cells[sel])) trashCell(sel); else say("Drag a treat here to toss it (or tap a treat, then 🗑️)."); };
+
+  // ---------- 💡 hint ----------
+  let hintEls = [];
+  function clearHint() { hintEls.forEach(e => e.classList.remove("hint")); hintEls = []; }
+  function hintOn(els, text) { clearHint(); hintEls = els.filter(Boolean); hintEls.forEach(e => { void e.offsetWidth; e.classList.add("hint"); }); sfx.hint(); say("💡 " + text); }
+  $("hintBtn").onclick = () => {
+    if (finished) return;
+    const act = B.active(s);
+    const k = act.findIndex((o, k) => B.serveFrom(s, k) >= 0);
+    if (k >= 0) return hintOn([document.querySelector(`.order[data-k="${k}"]`), cells[B.serveFrom(s, k)]], "You can serve this order now!");
+    const need = {}; act.forEach(([ch, lv]) => { need[ch] = Math.max(need[ch] || 0, lv); });
+    const pairs = B.mergePairs(s).filter(([i]) => s.cells[i].lv + 1 <= (need[s.cells[i].ch] || 0));
+    pairs.sort((p, q) => s.cells[p[0]].lv - s.cells[q[0]].lv);
+    if (pairs.length) return hintOn([cells[pairs[0][0]], cells[pairs[0][1]]], "These two can merge into something an order needs.");
+    const useless = s.cells.findIndex(c => B.isItem(c) && !c.box && c.lv > (need[c.ch] || 0));
+    if (s.cells.filter(c => !c).length <= 3 && useless >= 0) return hintOn([cells[useless], $("trash")], "No order needs this right now. Toss it to make room?");
+    // the machine for the chain that needs the most
+    let bestCh = null, bv = -1;
+    for (const ch in need) { const want = act.filter(o => o[0] === ch).reduce((a, o) => a + B.worth(o[1]), 0); const got = s.cells.reduce((a, c) => a + (B.isItem(c) && c.ch === ch && c.lv <= need[ch] ? B.worth(c.lv) : 0), 0); if (want - got > bv) { bv = want - got; bestCh = ch; } }
+    const mi = s.cells.findIndex(c => c && c.g !== undefined && B.MACHINES[L.gens[c.g].k].ch === bestCh);
+    if (mi >= 0 && s.energy > 0) return hintOn([cells[mi]], `Bake more ${B.CHAINS[bestCh].name.toLowerCase()}!`);
+    sfx.nope(); say("💡 Try Undo, or start the level over from the ☰ menu.");
+  };
+
+  // ---------- winning and coins ----------
+  const rewardFor = (n, left) => 5 + Math.floor(n / 2) + left;
+  function win() {
+    finished = true; store.set("game", null); render();
+    const used = s.used, st = used < L.par ? 4 : used <= L.par ? 3 : used <= L.par2 ? 2 : 1;
+    const reward = rewardFor(lvl, s.energy), prev = best[lvl] || 0, earned = Math.max(0, reward - prev);
+    if (reward > prev) best[lvl] = reward;
+    stars[lvl] = Math.max(stars[lvl] || 0, st);
+    coins += earned; if (lvl === unlocked && unlocked <= N) unlocked = lvl + 1;
+    store.set("best", best); store.set("stars", stars); store.set("coins", coins); store.set("unlocked", unlocked);
+    setTimeout(() => {
+      sfx.win(); if (earned) for (let i = 0; i < Math.min(8, Math.ceil(earned / 10)); i++) sfx.coin(0.7 + i * 0.07);
+      $("winTitle").textContent = st === 4 ? "Better than the computer! 🌟" : "Orders done! 🎉";
+      $("winStars").innerHTML = [1, 2, 3].map(k => `<span class="${k <= Math.min(st, 3) ? "" : "off"}">⭐</span>`).join("") + (st === 4 ? "🌟" : "");
+      $("winText").textContent = `You used ${used} ⚡ with ${s.energy} left over. ` + (st >= 3 ? (st === 4 ? `The computer needed ${L.par}!` : "Perfect baking!") : `Use ${st === 2 ? L.par : L.par2} or less for ${st === 2 ? "3" : "2"} stars.`);
+      $("winCoins").textContent = prev === 0 ? `+${earned} 🪙` : earned > 0 ? `New best! +${earned} 🪙 more` : `Your best here is ${prev} 🪙. Use less ⚡ to earn more!`;
+      $("winNext").style.display = lvl < N ? "" : "none";
+      show("win");
+      if (!reduceMotion) for (let i = 0; i < 24; i++) {
+        const p = document.createElement("div"); p.className = "confetti"; p.textContent = ["🥐", "🧁", "🍪", "⭐", "🪙"][i % 5];
+        p.style.left = Math.random() * 100 + "vw"; p.style.animationDuration = 2 + Math.random() * 2 + "s"; p.style.animationDelay = Math.random() * 0.6 + "s";
+        document.body.appendChild(p); setTimeout(() => p.remove(), 5000);
+      }
+    }, 450);
+  }
+
+  // ---------- level picker ----------
+  function openLevels() {
+    const g = $("levelGrid"); g.innerHTML = "";
+    for (let n = 1; n <= N; n++) {
+      const b = document.createElement("button"); b.className = "lvl" + (n > unlocked ? " locked" : "") + (n === Math.min(unlocked, N) ? " cur" : "");
+      const st = stars[n] || 0;
+      b.textContent = n; const sm = document.createElement("small"); sm.textContent = n > unlocked ? "🔒" : st ? "⭐".repeat(Math.min(3, st)) + (st === 4 ? "🌟" : "") : "new"; b.appendChild(sm);
+      b.disabled = n > unlocked; b.onclick = () => { hide("levels"); startLevel(n); };
+      g.appendChild(b);
+    }
+    show("levels");
+  }
+
+  // ---------- buttons ----------
+  $("playBtn").onclick = () => { const g = store.get("game", null); if (g && g.n === Math.min(unlocked, N) && g.s) { resume(g); } else startLevel(Math.min(unlocked, N)); };
+  function resume(g) { lvl = g.n; L = LEVELS[lvl - 1]; s = g.s; history = []; sel = -1; finished = false; $("lvlTitle").textContent = `Level ${lvl}`; say("Welcome back!"); screen("game"); render(); layout(); }
+  $("levelsBtn").onclick = openLevels;
+  $("shopBtn").onclick = openShop;
+  $("shopClose").onclick = () => hide("shop");
+  $("levelsClose").onclick = () => hide("levels");
+  $("homeBtn").onclick = () => { screen("home"); };
+  $("menuBtn").onclick = () => show("menu");
+  $("mClose").onclick = () => hide("menu");
+  $("mRestart").onclick = () => { hide("menu"); startLevel(lvl); };
+  $("mHow").onclick = () => { hide("menu"); maybeTip(1, true); };
+  $("mLevels").onclick = () => { hide("menu"); openLevels(); };
+  $("mSound").onclick = () => setSound(!soundOn);
+  $("soundBtn").onclick = () => setSound(!soundOn);
+  $("undoBtn").onclick = () => { if (!history.length || finished) return; s = history.pop(); sel = -1; clearHint(); hide("lose"); save(); render(); sfx.move(); say("Undone."); };
+  $("loseUndo").onclick = () => { if (!popReady()) return; hide("lose"); $("undoBtn").onclick(); };
+  $("loseRetry").onclick = () => { if (!popReady()) return; startLevel(lvl); };
+  $("tipOk").onclick = () => { if (!popReady()) return; hide("tip"); };
+  $("winNext").onclick = () => { if (!popReady()) return; startLevel(Math.min(lvl + 1, N)); };
+  $("winReplay").onclick = () => { if (!popReady()) return; startLevel(lvl); };
+  $("winHome").onclick = () => { if (!popReady()) return; hide("win"); screen("home"); };
+
+  // Buttons act the moment a finger lifts (iPad Safari can drop the "click" when something on screen changes).
+  let bpress = null, skipClickUntil = 0;
+  document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("button"); bpress = b && !b.disabled ? { b, id: e.pointerId, x: e.clientX, y: e.clientY } : null; }, true);
+  document.addEventListener("pointerup", e => {
+    if (!bpress || e.pointerId !== bpress.id) return;
+    const { b, x, y } = bpress; bpress = null;
+    const r = b.getBoundingClientRect();
+    if (Math.hypot(e.clientX - x, e.clientY - y) > 12 || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+    if (b.disabled || !b.onclick) return;
+    skipClickUntil = performance.now() + 700; b.onclick(e);
+  }, true);
+  document.addEventListener("pointercancel", () => { bpress = null; }, true);
+  document.addEventListener("click", e => { if (performance.now() < skipClickUntil && e.target.closest && e.target.closest("button")) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  // read-only peek for automated tests
+  window.__mb = { get s() { return B.clone(s); }, get L() { return L; }, get lvl() { return lvl; }, get coins() { return coins; }, get finished() { return finished; }, get owned() { return owned.slice(); } };
+
+  screen("home");
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+})();
+</script>
+</body>
+</html>

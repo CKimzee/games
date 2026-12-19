@@ -15,6 +15,7 @@ The homepage (`index.html`) shows a tile for each game. Add a tile there for eve
 - [Word Garden](https://www.kimzeegames.com/word-garden/) — swipe across the letters on a flower to spell words and fill in the crossword. Five flower sizes (3 to 7 letters, 50 puzzles each): kid words on the small ones, everyday grown-up words on the big ones. Bonus words earn hints.
 - [Treasure Dig](https://www.kimzeegames.com/treasure-dig/) — dig up the garden without waking the moles (a Minesweeper-style logic game). Every board can be solved without guessing; four sizes and a hint button.
 - [Solitaire Garden](https://www.kimzeegames.com/solitaire-garden/) — classic Klondike solitaire with big cards, tap or drag, Draw 1 or Draw 3, unlimited undo. Every deal was checked by a solver to make sure it can be won.
+- [Merge Bakery](https://www.kimzeegames.com/merge-bakery/) — tap machines to bake, merge matching treats into fancier ones, and fill orders with a set amount of energy. Leftover energy earns coins (replays pay only for beating your best) to fix up the bakery. 60 levels, star targets set by a computer player (tools/mb-levels.js).
 
 ## House rules (every game, every change)
 - No personal information anywhere in this repository.
