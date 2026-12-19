@@ -72,6 +72,14 @@
   #tip.show { animation: fadeIn 0.3s ease-out; }
   @keyframes fadeIn { from { opacity: 0; transform: scale(0.96); } }
   .card { background: #2f6b4a; border: 3px solid var(--gold); border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 14px; align-items: center; max-width: 520px; }
+  .wheelPick { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 480px; }
+  .wheelPick button { display: flex; align-items: center; gap: 14px; text-align: left; padding: 12px 16px; font-size: 20px; }
+  .wheelPick button .big { font-size: 34px; min-width: 44px; text-align: center; }
+  .wheelPick button .info { display: flex; flex-direction: column; gap: 2px; }
+  .wheelPick button .info b { font-size: 21px; } .wheelPick button .info small { font-size: 15px; opacity: 0.85; }
+  .wheelPick button.cur { outline: 3px solid var(--gold); }
+  #levelLabel { background: none; border: none; color: inherit; font: inherit; cursor: pointer; padding: 4px 8px; border-radius: 10px; }
+  .gardenSection { width: 100%; text-align: left; font-size: 18px; margin: 6px 0 -4px; opacity: 0.9; }
   #levelGrid { display: grid; grid-template-columns: repeat(auto-fill, 70px); gap: 10px; width: 100%; justify-content: center; }
   #levelGrid button { height: 70px; padding: 0; font-size: 24px; }
   #levelGrid button.done { background: rgba(125,255,154,0.25); }
@@ -121,7 +129,7 @@
   <div style="display:flex;gap:8px;justify-content:flex-end;min-width:96px"><button class="icon-btn" id="levelsBtn" aria-label="Pick a level">☰</button></div>
 </header>
 <div class="status">
-  <div id="levelLabel">Level 1</div>
+  <button id="levelLabel" aria-label="Pick a wheel size">Level 1</button>
   <button id="bonusBtn" aria-label="Bonus words">⭐ <span id="bonusCount">0</span></button>
   <button id="gardenBtn" aria-label="My garden">🌱 Garden</button>
 </div>
@@ -149,7 +157,14 @@
 <div class="overlay" id="levels"><div class="ov-in">
   <h2>Pick a level</h2>
   <div id="levelGrid"></div>
+  <button class="btn" id="changeWheel">🌼 Change wheel size</button>
   <button class="btn" id="closeLevels">Close</button>
+</div></div>
+<div class="overlay" id="wheels"><div class="ov-in">
+  <h2>🌻 Pick your flower</h2>
+  <p>How many letters on the flower? Small flowers use easy words; big flowers use grown-up words.</p>
+  <div class="wheelPick" id="wheelPick"></div>
+  <button class="btn" id="closeWheels">Close</button>
 </div></div>
 <div class="overlay" id="bonus"><div class="ov-in">
   <h2>⭐ Bonus words</h2>
@@ -184,7 +199,14 @@
     get(k, d) { try { const v = localStorage.getItem("garden:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem("garden:" + k, JSON.stringify(v)); } catch {} }
   };
-  let level = Math.min(store.get("level", 1), LEVELS.length), maxLevel = store.get("maxLevel", 1);
+  // Five wheel sizes (3 to 7 letters), 50 levels each. Each size keeps its own place and flowers.
+  const WHEELS = [3, 4, 5, 6, 7];
+  const WHEEL_INFO = { 3: ["🌱", "Seedling", "3 letters · first words"], 4: ["🌼", "Daisy", "4 letters · easy words"],
+    5: ["🌷", "Tulip", "5 letters · grown-up words"], 6: ["🌻", "Sunflower", "6 letters · grown-up words"], 7: ["🌳", "Big tree", "7 letters · hardest"] };
+  let wheel = store.get("wheel", 0);
+  const count = () => LEVELS[wheel].length;
+  let level = 1, maxLevel = 1;
+  const loadWheel = w => { wheel = w; level = Math.min(store.get("level" + w, 1), count()); maxLevel = Math.min(store.get("max" + w, 1), count()); };
   let hints = store.get("hints", 3), bonusTotal = store.get("bonusTotal", 0), tipsSeen = store.get("tips", {});
 
   // ---------- sound (soft and short) and reading words aloud ----------
@@ -245,10 +267,10 @@
   // ---------- level state ----------
   let L, found, revealed, bonusFound, letters, done = false, hintsUsed = 0;
   function startLevel(n) {
-    level = n; store.set("level", level);
-    L = LEVELS[n - 1]; done = false; chain = null; mode = null;
+    level = n; store.set("level" + wheel, level);
+    L = LEVELS[wheel][n - 1]; done = false; chain = null; mode = null;
     const saved = store.get("progress", null);
-    const mine = saved && saved.level === n;
+    const mine = saved && saved.level === n && saved.wheel === wheel;
     found = new Set(mine ? saved.found : []);
     revealed = new Set(mine ? saved.revealed : []);   // "row,col" cells shown by hints
     bonusFound = new Set(mine ? saved.bonus : []);
@@ -256,13 +278,13 @@
     letters = L.l.split("");
     const th = THEMES[Math.floor((n - 1) / 10) % THEMES.length];
     document.documentElement.style.setProperty("--bg1", th[0]); document.documentElement.style.setProperty("--bg2", th[1]); document.documentElement.style.setProperty("--bg3", th[2]);
-    $("levelLabel").textContent = "Level " + n;
+    $("levelLabel").textContent = `${WHEEL_INFO[wheel][0]} ${wheel} letters · Level ${n} ▾`;
     if (audio && musicOn) MUSIC.play(tuneFor(n), audio);
     say("");
     buildGrid(); buildWheel(); layout(); renderGrid(); updateCounts();
     showTip();
   }
-  function saveProgress() { store.set("progress", { level, found: [...found], revealed: [...revealed], bonus: [...bonusFound], hints: hintsUsed }); }
+  function saveProgress() { store.set("progress", { wheel, level, found: [...found], revealed: [...revealed], bonus: [...bonusFound], hints: hintsUsed }); }
   function updateCounts() { $("bonusCount").textContent = bonusTotal; $("hintCount").textContent = hints; }
   function say(t) { $("say").textContent = t; }
   const cellsOf = ([w, r, c, d]) => [...w].map((ch, i) => [d === "h" ? r : r + i, d === "h" ? c + i : c, ch]);
@@ -374,7 +396,8 @@
 
   // ---------- checking a word ----------
   function submit(w) {
-    if (w.length < 3) { if (w.length === 2) { flashWord(w, "bad"); say("Words need at least 3 letters."); } return; }
+    const minLen = wheel === 3 ? 2 : 3;
+    if (w.length < minLen) { if (w.length === minLen - 1 && w.length > 1) { flashWord(w, "bad"); say(`Words need at least ${minLen} letters.`); } return; }
     const entry = L.w.find(e => e[0] === w);
     if (entry && !found.has(w)) {
       found.add(w); saveProgress(); sfx.good(); flashWord(w, "good"); renderGrid(w);
@@ -452,19 +475,21 @@
     const needBonus = Math.min(3, L.k ?? L.b.length);
     return stars === 3 && bonusFound.size >= needBonus ? 4 : stars;
   }
-  let garden = store.get("garden", {});   // level -> best rating
+  const oldGarden = store.get("garden", {});      // flowers from the earlier 60-level garden (kept, shown on their own)
+  let gardens = store.get("gardens", {});          // wheel -> { level -> best rating }
+  const gardenOf = w => (gardens[w] = gardens[w] || {});
 
   // ---------- level done ----------
   const cheers = ["Wonderful! 🌷", "Amazing! 🌻", "Blooming great! 🌼", "Super speller! 🌸", "Fantastic! 🌺"];
   function finish() {
     done = true;
-    maxLevel = Math.max(maxLevel, Math.min(level + 1, LEVELS.length)); store.set("maxLevel", maxLevel);
+    maxLevel = Math.max(maxLevel, Math.min(level + 1, count())); store.set("max" + wheel, maxLevel);
     store.set("progress", null);
     setTimeout(() => {
       sfx.win();
       $("winTitle").textContent = cheers[level % cheers.length];
       const nb = bonusFound.size, rating = ratingFor(), stars = Math.min(rating, 3);
-      if ((garden[level] || 0) < rating) { garden[level] = rating; store.set("garden", garden); }
+      const gd = gardenOf(wheel); if ((gd[level] || 0) < rating) { gd[level] = rating; store.set("gardens", gardens); }
       const box = $("winStars"); box.innerHTML = "";
       for (let i = 0; i < 3; i++) {
         const sp = document.createElement("span"); sp.textContent = "⭐"; if (i >= stars) sp.className = "off";
@@ -476,7 +501,7 @@
       $("winFlower").innerHTML = flowerSVG(rating);
       $("winMsg").textContent = (rating === 4 ? "✨ SECRET STAR! ✨ " : "") + `${FLOWER_NAME[rating][0].toUpperCase() + FLOWER_NAME[rating].slice(1)} grew in your garden!` + (nb ? ` You found ${nb} bonus word${nb === 1 ? "" : "s"} ⭐` : "");
       $("winHow").textContent = rating === 4 ? "" : stars < 3 ? "Finish without hints 💡 for 3 stars." : (Math.min(3, L.k ?? L.b.length) === 1 ? "Find a bonus word" : `Find ${Math.min(3, L.k ?? L.b.length)} bonus words`) + " without hints for a secret star 🌟!";
-      $("nextBtn").style.display = level < LEVELS.length ? "" : "none";
+      $("nextBtn").style.display = level < count() ? "" : "none";
       $("win").classList.add("show");
       if (!reduceMotion) for (let i = 0; i < 30; i++) {
         const p = document.createElement("div"); p.className = "petal"; p.textContent = ["🌸", "🌼", "🌷", "🍃", "🌻"][i % 5];
@@ -485,18 +510,22 @@
       }
     }, 900);
   }
-  $("nextBtn").onclick = () => { $("win").classList.remove("show"); startLevel(Math.min(level + 1, LEVELS.length)); };
+  $("nextBtn").onclick = () => { $("win").classList.remove("show"); startLevel(Math.min(level + 1, count())); };
 
   // ---------- tips ----------
+  const finishedCount = () => WHEELS.reduce((s, w) => s + Object.keys(gardenOf(w)).length, 0) + Object.keys(oldGarden).length;
   const TIPS = [
-    { at: 1, title: "Welcome to the Word Garden! 🌻", text: "Slide your finger across the letters on the flower to spell a word, then let go. Or tap the letters one at a time and tap ✓ in the middle. Every word you find fills in the puzzle!" },
-    { at: 2, title: "Grow a garden! 🌱", text: "Every level you finish grows a flower in your garden. Finish without hints 💡 for 3 stars and a sunflower 🌻. Find 3 bonus words too for a secret rainbow flower 🌈!" },
-    { at: 4, title: "Bonus words ⭐", text: "Found a real word that isn't in the puzzle? That's a bonus word! Every 3 bonus words earns a free hint 💡." },
-    { at: 7, title: "More letters! 🌼", text: "Now the flower has 5 letters. Stuck? Tap 🔀 to mix up the letters, or 💡 to show a letter." }
+    { at: 1, when: () => true, title: "Welcome to the Word Garden! 🌻", text: "Slide your finger across the letters on the flower to spell a word, then let go. Or tap the letters one at a time and tap ✓ in the middle. Every word you find fills in the puzzle!" },
+    { at: 3, when: () => wheel === 3, title: "Little words count! 🌱", text: "On the 3-letter flower, 2-letter words like GO and AT count too." },
+    { at: 2, when: () => finishedCount() >= 1, title: "Grow a garden! 🌱", text: "Every level you finish grows a flower in your garden. Finish without hints 💡 for 3 stars and a sunflower 🌻. Find bonus words too for a secret rainbow flower 🌈!" },
+    { at: 4, when: () => finishedCount() >= 3, title: "Bonus words ⭐", text: "Found a real word that isn't in the puzzle? That's a bonus word! Every 3 bonus words earns a free hint 💡." },
+    { at: 5, when: () => wheel >= 5, title: "Grown-up words! 🌷", text: "Bigger flowers use everyday grown-up words. Stuck? Tap 🔀 to mix up the letters, 💡 to show a letter, or ask someone to help!" },
+    { at: 6, when: () => true, title: "Pick your flower 🌼", text: "Tap the level name at the top any time to switch to a smaller or bigger flower. Each one keeps its own place." }
   ];
   let tipShownAt = 0;
   function showTip() {
-    const t = TIPS.find(t => t.at === level);
+    if (!store.get("wheel", 0)) return;   // first visit: the flower picker comes first
+    const t = TIPS.find(t => !tipsSeen[t.at] && t.when());
     if (!t || tipsSeen[t.at]) return;
     tipsSeen[t.at] = 1; store.set("tips", tipsSeen);
     setTimeout(() => { $("tipTitle").textContent = t.title; $("tipText").textContent = t.text; $("tip").classList.add("show"); tipShownAt = performance.now(); }, 350);
@@ -516,7 +545,7 @@
     const g = $("levelGrid"); g.innerHTML = "";
     for (let n = 1; n <= maxLevel; n++) {
       const b = document.createElement("button"); b.className = "btn" + (n < maxLevel ? " done" : "") + (n === level ? " cur" : "");
-      const r = garden[n] || 0;
+      const r = gardenOf(wheel)[n] || 0;
       b.innerHTML = `${n}<span class="mini">${r ? "★".repeat(Math.min(r, 3)) + (r === 4 ? "🌟" : "") : "&nbsp;"}</span>`;
       b.onclick = () => { $("levels").classList.remove("show"); startLevel(n); };
       g.appendChild(b);
@@ -532,17 +561,39 @@
   $("closeBonus").onclick = () => $("bonus").classList.remove("show");
   $("gardenBtn").onclick = () => {
     const plot = $("gardenPlot"); plot.innerHTML = "";
-    const done = Object.keys(garden).map(Number).sort((a, b) => a - b);
-    const last = Math.max(maxLevel, ...done, 1);
-    for (let n = 1; n <= last; n++) {
-      const d = document.createElement("div"); d.className = "plant" + (garden[n] ? "" : " empty");
-      d.innerHTML = flowerSVG(garden[n] || 0) + `<span>${n}</span>`; plot.appendChild(d);
-    }
-    const count = r => Object.values(garden).filter(x => x === r).length;
-    const total = done.length;
-    $("gardenNote").textContent = total ? `${total} flower${total === 1 ? "" : "s"}: ${count(4)} 🌈 · ${count(3)} 🌻 · ${count(2)} 🌷 · ${count(1)} 🌼` : "Finish a level to grow your first flower!";
+    const all = [];
+    const patch = (title, g, upTo) => {
+      const nums = Object.keys(g).map(Number), last = Math.max(upTo, ...nums, 0);
+      if (!last) return;
+      const h = document.createElement("div"); h.className = "gardenSection"; h.textContent = title; plot.appendChild(h);
+      for (let n = 1; n <= last; n++) {
+        const d = document.createElement("div"); d.className = "plant" + (g[n] ? "" : " empty");
+        d.innerHTML = flowerSVG(g[n] || 0) + `<span>${n}</span>`; plot.appendChild(d);
+      }
+      all.push(...Object.values(g));
+    };
+    for (const w of WHEELS) patch(`${WHEEL_INFO[w][0]} ${w}-letter flowers`, gardenOf(w), w === wheel ? maxLevel : Math.min(store.get("max" + w, 0), 50));
+    if (Object.keys(oldGarden).length) patch("🌿 Earlier flowers", oldGarden, 0);
+    const cnt = r => all.filter(x => x === r).length;
+    $("gardenNote").textContent = all.length ? `${all.length} flower${all.length === 1 ? "" : "s"}: ${cnt(4)} 🌈 · ${cnt(3)} 🌻 · ${cnt(2)} 🌷 · ${cnt(1)} 🌼` : "Finish a level to grow your first flower!";
     $("garden").classList.add("show");
   };
+  // ---------- picking a wheel size ----------
+  function showWheels() {
+    const box = $("wheelPick"); box.innerHTML = "";
+    for (const w of WHEELS) {
+      const b = document.createElement("button"); b.className = "btn" + (w === wheel ? " cur" : "");
+      const at = Math.min(store.get("level" + w, 1), LEVELS[w].length), flowers = Object.keys(gardenOf(w)).length;
+      b.innerHTML = `<span class="big">${WHEEL_INFO[w][0]}</span><span class="info"><b>${WHEEL_INFO[w][1]}</b><small>${WHEEL_INFO[w][2]} · ${flowers ? `level ${at} of ${LEVELS[w].length}, ${flowers} flower${flowers === 1 ? "" : "s"}` : `${LEVELS[w].length} levels`}</small></span>`;
+      b.onclick = () => { $("wheels").classList.remove("show"); store.set("wheel", w); loadWheel(w); startLevel(level); };
+      box.appendChild(b);
+    }
+    $("closeWheels").style.display = store.get("wheel", 0) ? "" : "none";
+    $("wheels").classList.add("show");
+  }
+  $("levelLabel").onclick = showWheels;
+  $("changeWheel").onclick = () => { $("levels").classList.remove("show"); showWheels(); };
+  $("closeWheels").onclick = () => $("wheels").classList.remove("show");
   $("closeGarden").onclick = () => $("garden").classList.remove("show");
 
   // Buttons act the moment a finger lifts (iPad Safari can drop the "click" when something on screen changes).
@@ -590,7 +641,9 @@
   // read-only peek for automated tests
   window.__wg = { get level() { return L; }, get letters() { return letters.slice(); }, get positions() { return pos.map(p => p.slice()); }, get found() { return [...found]; } };
 
-  startLevel(level);
+  if (!wheel && store.get("maxLevel", 0)) wheel = 4;   // played the earlier garden: start on the 4-letter flower
+  if (wheel) { loadWheel(wheel); startLevel(level); }
+  else { loadWheel(3); startLevel(1); showWheels(); }
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 })();
 </script>
