@@ -695,10 +695,10 @@
       if (h) {
         const th = document.createElement("canvas"); th.width = th.height = 16 * 6; th.className = "px";
         const tg = th.getContext("2d"); tg.imageSmoothingEnabled = false;
-        if (h.champion) drawHeroArt(tg, h.cls, 14, 20, 68, 0, true); else tg.drawImage(sprite(heroSp(h.cls)), 0, 0, 96, 96);
+        if (h.champion || h.legend) drawHeroArt(tg, h.cls, 14, 20, 68, 0, !!h.champion, undefined, !!h.legend); else tg.drawImage(sprite(heroSp(h.cls)), 0, 0, 96, 96);
         b.appendChild(th);
         const m = document.createElement("div"); m.className = "meta";
-        m.innerHTML = `<b>${h.champion ? "👑 " : ""}${HEROES.find(x => x.id === h.cls).name}</b><br>🏆 ${h.beaten} monsters`;
+        m.innerHTML = `<b>${h.champion ? "👑 " : ""}${h.legend ? "🌈 " : ""}${HEROES.find(x => x.id === h.cls).name}</b><br>🏆 ${h.beaten} monsters`;
         b.appendChild(m);
         b.onclick = () => { sfx.tap(); startBattle(i); };
       } else {
@@ -1066,6 +1066,8 @@
     if (fresh.length === 1) list.push({ world: fresh[0] });
     else if (fresh.length > 1) list.push({ worlds: fresh });   // several at once (finished before this update): one pop-up
     if (!h.champion && worldsDone(h).length === WORLDS.length) { h.champion = true; list.push({ champion: true }); }
+    // catching all 12 Super Rares makes the hero a RAINBOW LEGEND: a rainbow glow and orbiting sparkles
+    if (!h.legend && RARES.every(r => (h.book[r.name] || 0) > 0)) { h.legend = true; list.push({ legend: true }); }
     if (list.length) saveSlots();
     return list;
   }
@@ -1088,6 +1090,31 @@
       MUSIC.setVolume(musicGain() * 0.25); setTimeout(() => MUSIC.setVolume(musicGain()), ms);
     } catch {}
   }
+  // The Rainbow Legend's own celebration song (original): marimba run-up, a brass tune, a key change up, a big finish.
+  function legendSong() {
+    const a = audio; if (!a || sfxVol <= 0 || !MUSIC.INST) return;
+    try {
+      const I = MUSIC.INST, out = a.createGain(); out.gain.value = 0.9 * sfxGain(); out.connect(a.destination);
+      const t0 = a.currentTime + 0.05, B = 0.19, T = b => t0 + b * B;
+      const N = n => 440 * Math.pow(2, (n - 69) / 12);   // note number to pitch
+      // marimba run-up (G major), then a little run into the key change
+      [55, 59, 62, 67, 71, 74].forEach((n, i) => I.marimba(a, N(n), T(i * 0.5), B * 0.6, out, 0.07));
+      [74, 76, 78, 79, 81].forEach((n, i) => I.marimba(a, N(n), T(12.8 + i * 0.22), B * 0.4, out, 0.06));
+      // the tune on warm brass: first in G, then answered a step higher in A
+      const tune = [[74, 4, 1], [79, 5, 1], [78, 6, 0.5], [79, 6.5, 0.5], [81, 7, 2], [83, 9, 1], [81, 10, 1], [79, 11, 2],
+                    [76, 14, 1], [81, 15, 1], [80, 16, 0.5], [81, 16.5, 0.5], [83, 17, 2], [85, 19, 1], [83, 20, 1], [81, 21, 1], [88, 22, 1], [81, 23, 7]];
+      tune.forEach(([n, b, l]) => I.brass(a, N(n), T(b), l * B, out, 0.1));
+      // soft flute harmony underneath
+      [[71, 4, 4], [72, 8, 3], [74, 11, 3], [73, 14, 4], [74, 18, 2], [76, 20, 3], [76, 23, 7]].forEach(([n, b, l]) => I.flute(a, N(n), T(b), l * B, out, 0.045));
+      // a bass line that moves (not the same two-step every bar)
+      [[43, 4, 4], [48, 8, 3], [50, 11, 3], [45, 14, 4], [50, 18, 2], [52, 20, 3], [45, 23, 7]].forEach(([n, b, l]) => I.softBass(a, N(n), T(b), l * B, out, 0.09));
+      // final chord and a music-box sparkle cascade
+      [57, 61, 64, 69].forEach(n => I.brass(a, N(n), T(23), 7 * B, out, 0.045));
+      [81, 85, 88, 93, 88, 93, 97].forEach((n, i) => I.musicBox(a, N(n), T(23.5 + i * 0.4), B * 2, out, 0.045));
+      const ms = 32 * B * 1000;
+      MUSIC.setVolume(musicGain() * 0.2); setTimeout(() => MUSIC.setVolume(musicGain()), ms);
+    } catch {}
+  }
   function runCheers(list, then) {
     const c = list.shift();
     if (!c) { if (then) then(); return; }
@@ -1104,6 +1131,13 @@
       text = `You found every monster in ${c.worlds.map(w => w.name).join(", ").replace(/, ([^,]*)$/, " and $1")}! Those pages in your Monster Book are all filled in.`;
       const sz = 40, n = c.worlds.length;
       c.worlds.forEach((w, i) => g2.drawImage(sprite(w.boss.sprite, w.boss.pal), Math.round((art.width - n * (sz + 2)) / 2 + i * (sz + 2)), 26, sz, sz));
+    } else if (c.legend) {
+      title = "🌈 RAINBOW LEGEND! 🌈";
+      text = `You caught ALL 12 Super Rares! Your ${HEROES.find(x => x.id === hero.cls).name} is now a Rainbow Legend, glowing with every color!`;
+      drawHeroArt(g2, hero.cls, art.width / 2 - 36, 20, 72, performance.now(), !!hero.champion, undefined, true);
+      RARES.forEach((r, i) => { const side = i < 6 ? 0 : 1, k = i % 6, col = k % 3, row = Math.floor(k / 3), sz = 26;
+        const x = side ? art.width - 3 * (sz + 2) + col * (sz + 2) - 2 : 2 + col * (sz + 2);
+        g2.drawImage(sprite(r.sprite, r.pal), x, 18 + row * (sz + 6), sz, sz); });
     } else {
       title = "👑 CHAMPION! 👑";
       text = `You filled in EVERY world's Monster Book! Your ${HEROES.find(x => x.id === hero.cls).name} is now a Champion, with golden gear and a crown!`;
@@ -1112,7 +1146,7 @@
     $("cheerTitle").textContent = title; $("cheerText").textContent = text;
     const box = $("cheerBox"), shownAt = performance.now();
     box.style.transition = "none"; box.style.opacity = "0"; box.classList.add("show");
-    setTimeout(() => { box.style.transition = "opacity 0.25s"; box.style.opacity = "1"; fanfare(!!c.champion); }, 350);
+    setTimeout(() => { box.style.transition = "opacity 0.25s"; box.style.opacity = "1"; if (c.legend) legendSong(); else fanfare(!!c.champion); }, 350);
     $("cheerSay").onclick = () => say(readable(title + ". " + text));
     $("cheerOk").onclick = () => { if (performance.now() - shownAt < 850) return; sfx.tap(); box.classList.remove("show"); runCheers(list, then); };
   }
@@ -1127,8 +1161,25 @@
   const CROWN = ["y.y.y", "yyyyy", "yryby"], CROWN_PAL = { y: "#ffd23f", r: "#ff4d6d", b: "#4de1ff" };
   const heroImg = (h, white) => sprite(heroSp(h.cls), h.champion && !holiday ? CHAMP_PAL[h.cls] : null, white);
   // a hero picture with the champion extras: golden glow, crown and sparks (used in battle and the pop-up)
-  function drawHeroArt(g2, cls, x, y, size, t, champion, white) {
+  // a solid one-color copy of a sprite (for the Rainbow Legend's outline)
+  const tintCache = new Map();
+  function tinted(name, pal, color) {
+    const key = name + JSON.stringify(pal) + color; if (tintCache.has(key)) return tintCache.get(key);
+    const src = sprite(name, pal), c = document.createElement("canvas"); c.width = src.width; c.height = src.height;
+    const x = c.getContext("2d"); x.drawImage(src, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
+    tintCache.set(key, c); return c;
+  }
+  const RAINBOW = ["#ff4d6d", "#ff9a2e", "#ffe04a", "#5fdc7a", "#4aa8ff", "#b06aff"];
+  function drawHeroArt(g2, cls, x, y, size, t, champion, white, legend) {
     const name = heroSp(cls), pal = champion && !holiday ? CHAMP_PAL[cls] : null, s = size / 16;
+    if (legend) {
+      // a rainbow outline that slowly turns, with every color taking a turn on each side
+      const o = Math.max(3, Math.round(s * 1.7)), spin = Math.floor(t / 180);
+      g2.save(); g2.globalAlpha = 0.8 + 0.2 * Math.sin(t / 300);
+      [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]].forEach(([dx, dy], k) =>
+        g2.drawImage(tinted(name, pal, RAINBOW[(k + spin) % 6]), Math.round(x + dx * o), Math.round(y + dy * o), size, size));
+      g2.restore();
+    }
     if (champion) {
       const gold = sprite(name, pal, "gold"), o = Math.max(2, Math.round(s * 0.7)), pulse = 0.45 + 0.3 * Math.sin(t / 260);
       g2.save(); g2.globalAlpha = pulse;
@@ -1142,6 +1193,15 @@
       for (let i = 0; i < 6; i++) {
         const life = (t / 1700 + i / 6) % 1, sx = x + ((i * 29 + 7) % size), sy = y + size - life * size * 1.1;
         g2.fillStyle = `rgba(255,215,80,${((1 - life) * 0.9).toFixed(2)})`; g2.fillRect(Math.round(sx + Math.sin(t / 300 + i) * 3), Math.round(sy), Math.max(2, Math.round(s * 0.6)), Math.max(2, Math.round(s * 0.6)));
+      }
+    }
+    if (legend) {
+      // rainbow sparkles circling the hero (the ones in front are a bit bigger)
+      const cx = x + size / 2, cy = y + size * 0.55, px = Math.max(3, Math.round(s * 1.1));
+      for (let i = 0; i < 6; i++) {
+        const a = t / 700 + i * Math.PI / 3, front = Math.sin(a) > 0, sz = front ? px + 1 : px;
+        g2.fillStyle = RAINBOW[i];
+        g2.fillRect(Math.round(cx + Math.cos(a) * size * 0.62 - sz / 2), Math.round(cy + Math.sin(a) * size * 0.22 - sz / 2), sz, sz);
       }
     }
   }
@@ -1353,7 +1413,7 @@
     const hx = 34 + anim.heroX, hy = GROUND - hsz + 6 + bob;
     px(hx + 8, GROUND + 4, hsz - 16, 3, "rgba(0,0,0,0.25)");
     const heroWhite = t - anim.heroFlash < 300 && Math.floor((t - anim.heroFlash) / 60) % 2 === 0;
-    drawHeroArt(g, hero.cls, hx, hy, hsz, t, !!hero.champion, heroWhite);
+    drawHeroArt(g, hero.cls, hx, hy, hsz, t, !!hero.champion, heroWhite, !!hero.legend);
 
     // monster
     const ms = mon.final ? 6 : mon.boss ? 5 : 3, msz = SPRITES[mon.sp].rows.length * ms;
