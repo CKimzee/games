@@ -1,5 +1,5 @@
 // Keeps Number Knights working offline. Bump VERSION whenever you upload new files.
-const VERSION = "number-knights-v31";
+const VERSION = "number-knights-v32";
 const PREFIX = "number-knights-v"; // all games share one site, so only clear this game's own old copies
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "sprites.js", "monsters.js", "math.js", "music.js", "hints.js"];
 

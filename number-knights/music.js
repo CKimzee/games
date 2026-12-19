@@ -449,5 +449,5 @@ const MUSIC = (() => {
     return off.startRendering();
   }
 
-  return { play, stop, setEnabled, setVolume, useContext, render, TUNES, lengthOf, get context() { return ctx; }, get playing() { return current && !current.waiting ? current.name : null; } };
+  return { play, stop, setEnabled, setVolume, useContext, render, TUNES, INST, lengthOf, get context() { return ctx; }, get playing() { return current && !current.waiting ? current.name : null; } };
 })();
