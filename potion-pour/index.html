@@ -183,7 +183,8 @@
   .seg {
     height: var(--seg); flex: none; width: 100%;
     display: flex; align-items: center; justify-content: center;
-    font-size: calc(var(--seg) * 0.42); color: rgba(255,255,255,0.75);
+    font-size: calc(var(--seg) * 0.46); color: #fff;
+    text-shadow: 0 0 3px rgba(255,255,255,0.8); /* a soft glow so each symbol shows on any liquid */
   }
   .seg.fill { animation: fill 0.3s ease-out backwards; }
   .seg.drain { animation: drain 0.3s ease-in forwards; }
@@ -324,12 +325,20 @@
 (() => {
   // ---------- Settings ----------
   const CAP = 4;
-  // Bright, easy-to-tell-apart colors, each with a little symbol to help tell them apart.
-  const COLORS = [
-    ["#ff4d4d", "♥"], ["#3d8bff", "●"], ["#ffd23f", "★"], ["#3ccf6e", "♣"],
-    ["#b05cff", "◆"], ["#ff9a2e", "▲"], ["#ff6fcf", "✿"], ["#2fd9d9", "■"],
-    ["#8b5a2b", "♠"], ["#e8e8e8", "☾"]
-  ];
+  // Each theme has its own 10 liquid colors and matching symbols. Every theme keeps the same color families in the same
+  // order (red, blue, yellow, green, purple, orange, pink, cyan, brown, white) so colors stay easy to tell apart;
+  // the symbols help too (checked: the closest two colors in any theme are as far apart as the original palette).
+  const PALETTES = {
+    lab:      [["#ff4d4d","🔥"],["#3d8bff","💧"],["#ffd23f","⚡"],["#3ccf6e","🍀"],["#b05cff","🔮"],["#ff9a2e","✨"],["#ff6fcf","💖"],["#2fd9d9","💎"],["#8b5a2b","🦉"],["#e8e8e8","🌙"]],
+    candy:    [["#ff5a7a","🍓"],["#3f8cff","🍬"],["#ffe14d","🍋"],["#5fe0a8","🍃"],["#b866ff","🍇"],["#ff9f43","🍊"],["#ff8fd8","🍭"],["#7fdcff","🧁"],["#8b5a2b","🍫"],["#f5ecd7","🍦"]],
+    ocean:    [["#ff6b6b","🦀"],["#2f86ff","🐳"],["#f2d16b","🐚"],["#2fbf71","🐢"],["#b05cff","🐙"],["#ff9a2e","🐠"],["#ff7fc8","🦐"],["#22d3c5","🐬"],["#9a6b3c","⚓"],["#e8eef5","⭐"]],
+    space:    [["#ff4d6d","🚀"],["#4d7dff","🌍"],["#ffe066","⭐"],["#5cff8f","👽"],["#b36bff","🪐"],["#ff9a3c","☀️"],["#ff6ad5","💫"],["#3ee8ff","🛸"],["#8a6040","☄️"],["#eeeeff","🌙"]],
+    garden:   [["#ff4d5e","🌹"],["#4a8cff","🦋"],["#ffd23f","🌻"],["#4ccf5a","🐛"],["#a35cff","🍇"],["#ff8c2e","🥕"],["#ff7ac8","🌸"],["#3fd6e0","💧"],["#8b5a2b","🐌"],["#f2f2e8","🌼"]],
+    workshop: [["#e8323c","🎅"],["#3a7bd5","🎁"],["#ffd23f","⭐"],["#2fa84f","🎄"],["#9b4dff","🧸"],["#ff8f2e","🍊"],["#ff6fb0","🍭"],["#5fd8ff","❄️"],["#8b5a2b","🦌"],["#f4f4f4","⛄"]],
+    snow:     [["#ff4d5a","🧣"],["#3d8bff","❄️"],["#ffe066","🌟"],["#3cbf6e","🌲"],["#b05cff","⛸️"],["#ff9a3c","🔥"],["#ff8fd0","🧤"],["#7fe3ff","🧊"],["#8b6040","🐻"],["#f0f6ff","⛄"]],
+    ginger:   [["#e8384f","🍒"],["#4a7dff","🍬"],["#ffcf3f","🍯"],["#4cc85f","🍏"],["#9b5cff","🍇"],["#ff8f2e","🍊"],["#ff7fc4","🧁"],["#4fd8e8","🍭"],["#a0622d","🍪"],["#f6efe2","🥛"]]
+  };
+  let COLORS = PALETTES.lab;
   // Themes unlock after beating a level.
   const THEMES = [
     { id: "lab", base: "#14203f",    name: "Magic Lab",      icon: "🧪", after: 0,  title: "🧪 Potion Pour", swatch: "linear-gradient(160deg,#3a2a6d,#14203f)" },
@@ -550,6 +559,7 @@
   function applyTheme(id) {
     const t = THEMES.find(x => x.id === id && themeUnlocked(x)) || THEMES[0];
     theme = t.id; store.set("theme", theme);
+    COLORS = PALETTES[t.id] || PALETTES.lab;
     document.body.dataset.theme = t.id;
     document.documentElement.style.background = t.base; // solid backstop behind everything
     const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = t.base;
