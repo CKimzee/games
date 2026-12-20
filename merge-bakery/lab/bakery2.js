@@ -62,11 +62,12 @@ const BAKERY2 = (() => {
   }
   const canMerge = (a, b) => isTreat(a) && isTreat(b) && a.ch === b.ch && a.lv === b.lv && a.lv < MAX;
   const canMix = (a, b, L) => a && b && a.ing && b.ing && a.ing !== b.ing && !!recipeFor(a.ing, b.ing, L);
+  // the third treat for "3 for 2": a matching treat touching the target or the square the moved one came from
   function thirdFor(s, L, from, to) {
     if (L.triple === false) return -1;
     const a = s.cells[from], b = s.cells[to];
     if (!canMerge(a, b)) return -1;
-    return neighbors(s, to).find(j => j !== from && canMerge(a, s.cells[j])) ?? -1;
+    return [...neighbors(s, to), ...neighbors(s, from)].find(j => j !== from && j !== to && canMerge(a, s.cells[j])) ?? -1;
   }
   function move(s, L, from, to) {
     if (from === to) return null;
