@@ -191,7 +191,9 @@ const MATH = (() => {
     return [...set].sort((x, y) => x - y);
   }
 
-  // Adaptive difficulty: move up after 7 of the last 8 right; ease back after 3 of the last 5 wrong.
+  // Adaptive difficulty: move up after UP_NEED of the last UP_WINDOW questions at the newest skill are right;
+  // ease back after 3 of the last 5 wrong. (Was 7 of 8; tripled to 21 of 24 so new ideas come along more slowly.)
+  const UP_WINDOW = 24, UP_NEED = 21;
   function record(hero, correct, skill) {
     hero.stats = hero.stats || {};
     const st = hero.stats[skill] || (hero.stats[skill] = [0, 0]);
@@ -203,9 +205,9 @@ const MATH = (() => {
       return null;
     }
     hero.recent.push(correct ? 1 : 0);
-    if (hero.recent.length > 8) hero.recent.shift();
-    const last8 = hero.recent.slice(-8), last5 = hero.recent.slice(-5);
-    if (last8.length === 8 && last8.reduce((s, x) => s + x, 0) >= 7 && hero.level < SKILLS.length - 1) { hero.level++; hero.recent = []; return "up"; }
+    if (hero.recent.length > UP_WINDOW) hero.recent.shift();
+    const lastN = hero.recent.slice(-UP_WINDOW), last5 = hero.recent.slice(-5);
+    if (lastN.length === UP_WINDOW && lastN.reduce((s, x) => s + x, 0) >= UP_NEED && hero.level < SKILLS.length - 1) { hero.level++; hero.recent = []; return "up"; }
     if (last5.length === 5 && last5.reduce((s, x) => s + x, 0) <= 2 && hero.level > 0) { hero.level--; hero.recent = []; return "down"; }
     return null;
   }
