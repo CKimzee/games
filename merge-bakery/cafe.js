@@ -237,7 +237,35 @@ const CAFE = (() => {
     R(x + 4, y + 12, 2, 10, "#8e959e");
     if (on) { R(x + 15, y + 17, 2, 5, "#6b4226"); for (let k = 0; k < 3; k++) { const yy = y - 6 - ((t / 70 + k * 3) % 9); ctx.globalAlpha = 0.5; R(x + 14 + k * 2 + Math.round(Math.sin(t / 90 + k)), yy, 2, 2, "#ffffff"); ctx.globalAlpha = 1; } }
   }
-  const DRAW = { oven, mixer, fridge, espresso };
+  // pantry sources (for the recipe version)
+  function sack(cx, t, on) {
+    const x = cx - 13, y = 78, puff = on ? Math.floor(t / 80) % 3 : -1;
+    R(x + 3, y + 4, 20, 22, "#d9c39a"); R(x + 1, y + 10, 24, 16, "#d9c39a"); R(x + 2, y + 25, 22, 1, "#b8a070");
+    R(x + 5, y + 1, 16, 4, "#cdb486"); R(x + 4, y + 4, 18, 1, "#9b8256"); R(x + 7, y - 1, 12, 2, "#f6f2ea");   // open top with flour
+    R(x + 7, y + 12, 12, 8, "#f6f2ea"); R(x + 9, y + 14, 8, 1, "#c4643a"); R(x + 9, y + 16, 6, 1, "#c4643a"); R(x + 12, y + 18, 2, 1, "#c4643a"); // label
+    R(x + 1, y + 10, 1, 16, "#b8a070"); R(x + 24, y + 10, 1, 16, "#b8a070");
+    if (puff >= 0) { ctx.globalAlpha = 0.6; R(x + 8 + puff * 3, y - 4 - puff * 2, 3, 3, "#ffffff"); R(x + 14 - puff, y - 6 - puff, 2, 2, "#ffffff"); ctx.globalAlpha = 1; }
+  }
+  function jar(cx, t, on) {
+    const x = cx - 11, y = 80;
+    R(x + 4, y, 14, 4, "#e86a7c"); R(x + 4, y, 14, 1, "#f29bb2");
+    ctx.globalAlpha = 0.55; R(x + 2, y + 4, 18, 20, "#dff3fb"); ctx.globalAlpha = 1;
+    R(x + 3, y + 10, 16, 14, "#fbfbff"); for (let k = 0; k < 7; k++) P(x + 4 + k * 2, y + 10 + (k % 2), "#e9e9f5");
+    R(x + 2, y + 4, 1, 20, "#c9ccd1"); R(x + 19, y + 4, 1, 20, "#c9ccd1"); R(x + 2, y + 23, 18, 1, "#c9ccd1");
+    R(x + 6, y + 14, 10, 5, "#f2b134"); R(x + 7, y + 15, 8, 1, "#fff4c8");
+    if (on) { const k = Math.floor(t / 70) % 4; P(x + 8 + k, y + 2 - k, "#ffffff"); P(x + 13 - k, y + 1 - k, "#ffffff"); }
+  }
+  function grinder(cx, t, on) {
+    const x = cx - 12, y = 70, a = on ? t / 90 : 0;
+    R(x + 3, y + 14, 18, 18, "#8b5a3c"); R(x + 3, y + 14, 18, 1, "#a8714a"); R(x + 2, y + 31, 20, 2, "#6b3f22");
+    R(x + 8, y + 20, 8, 7, "#6b3f22"); R(x + 10, y + 23, 4, 1, "#c9a23a");                 // drawer
+    R(x + 6, y + 8, 12, 6, "#c9ccd1"); R(x + 7, y + 6, 10, 2, "#e4e6ea"); R(x + 11, y + 2, 2, 4, "#9aa0a8");
+    const hx = Math.round(Math.cos(a) * 6), hy = Math.round(Math.sin(a) * 2);
+    R(x + 12, y + 2, hx >= 0 ? hx : 1, 1, "#9aa0a8"); if (hx < 0) R(x + 12 + hx, y + 2, -hx, 1, "#9aa0a8");
+    R(x + 11 + hx, y + 1 + hy, 3, 3, "#6b3f22");                                          // crank knob
+    if (on) for (let k = 0; k < 2; k++) P(x + 10 + k * 3, y + 28 + (Math.floor(t / 100) + k) % 3, "#4a2c17");
+  }
+  const DRAW = { oven, mixer, fridge, espresso, sack, jar, grinder };
   function lockedSpot(cx) {
     const x = cx - 15, y = 76;
     ctx.globalAlpha = 0.5; R(x, y, 30, 28, "#7c7468"); ctx.globalAlpha = 1;
@@ -379,18 +407,18 @@ const CAFE = (() => {
     flairCounter(t);
     drawBaker(t);
     frontCounter();
-    MACHINE_X.forEach((mx, i) => { if (i >= machines.length) return; if (i >= unlocked) lockedSpot(mx); else DRAW[machines[i]](mx, t, busyMachine === i && t < busyUntil); });
+    MACHINE_X.forEach((mx, i) => { if (i >= machines.length) return; const open = Array.isArray(unlocked) ? unlocked[i] : i < unlocked; if (!open) lockedSpot(mx); else DRAW[machines[i]](mx, t, busyMachine === i && t < busyUntil); });
     requestAnimationFrame(frame);
   }
 
   return {
     W, H, SEAT_X, MACHINE_X,
     // where each machine sits (for the page's tap buttons), in scene pixels
-    machineBox: i => ({ x: MACHINE_X[i] - 17, y: { oven: 70, mixer: 72, fridge: 58, espresso: 68 }[machines[i]] ?? 72, w: 34, h: 34 + ({ fridge: 46 - 34 }[machines[i]] || 0) }),
+    machineBox: i => ({ x: MACHINE_X[i] - 17, y: { oven: 70, mixer: 72, fridge: 58, espresso: 68, sack: 74, jar: 76, grinder: 68 }[machines[i]] ?? 72, w: 34, h: 34 + ({ fridge: 46 - 34 }[machines[i]] || 0) }),
     init(canvas) { mainCtx = ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false; requestAnimationFrame(frame); },
     setFlair(list) { flair = new Set(list); },
     storefront,
-    setMachines(list, open) { machines = list.slice(); unlocked = open; },
+    setMachines(list, open) { machines = list.slice(); unlocked = open; },   // open: how many (from the left), or a list of true/false per spot
     // the baker walks to a machine, which then runs for a moment
     walkTo(i) {
       return new Promise(res => {
