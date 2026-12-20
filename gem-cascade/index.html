@@ -103,6 +103,7 @@
     <button class="btn" id="classicBtn"><b>🏆 Classic</b><small>Fill the bar to level up. The game ends when no moves are left.</small></button>
     <button class="btn" id="zenBtn"><b>🌙 Zen</b><small>Relax: no ending. The gems reshuffle when you're stuck.</small></button>
   </div>
+  <button class="btn" id="autoHintBtn">💡 Auto-hint: off</button>
   <button class="btn" id="howBtn">❓ How to play</button>
   <button class="btn" id="closeMenu">Close</button>
 </div></div>
@@ -114,6 +115,7 @@
     <p><canvas id="howFlame" width="36" height="36"></canvas> Match <b>4 in a row</b> for a <b>flame gem</b>. When it clears, it blasts the squares around it.</p>
     <p><canvas id="howBolt" width="36" height="36"></canvas> Match in an <b>L or T</b> shape for a <b>lightning gem</b>. It clears its whole row and column.</p>
     <p><canvas id="howRain" width="36" height="36"></canvas> Match <b>5 in a row</b> for a <b>rainbow gem</b>. Swap it with any gem to clear every gem of that color!</p>
+    <p>💡 Stuck? Tap Hint. You can also turn on Auto-hint in the ☰ menu to get a hint after a quiet spell.</p>
     <p>⛓️ Gems that fall into new matches make a <b>cascade</b>, and each step of a cascade scores more.</p>
   </div>
   <button class="btn big" id="howOk">Let's play!</button>
@@ -437,7 +439,9 @@
 
   // ---------- 💡 hints (also shown after a quiet spell) ----------
   let idleTimer = null;
-  function resetIdle() { clearTimeout(idleTimer); idleTimer = setTimeout(() => { if (!busy && !over && !anyOverlay()) showHint(true); }, 12000); }
+  // Auto-hint (off unless turned on in the menu): after 12 quiet seconds, point out a move.
+  let autoHint = store.get("autoHint", false);
+  function resetIdle() { clearTimeout(idleTimer); if (!autoHint) return; idleTimer = setTimeout(() => { if (!busy && !over && !anyOverlay()) showHint(true); }, 12000); }
   function showHint(auto) { if (busy || over) return; hintPair = G.findMove(g); if (hintPair && !auto) sfx.hint(); }
   const anyOverlay = () => document.querySelector(".overlay.show") !== null;
 
@@ -483,6 +487,9 @@
   $("newBtn").onclick = () => { if (!busy) newGame(); };
   $("menuBtn").onclick = () => show("menu");
   $("closeMenu").onclick = () => hide("menu");
+  function showAutoHint() { $("autoHintBtn").textContent = `💡 Auto-hint: ${autoHint ? "on" : "off"}`; }
+  $("autoHintBtn").onclick = () => { autoHint = !autoHint; store.set("autoHint", autoHint); showAutoHint(); if (!autoHint) hintPair = null; resetIdle(); };
+  showAutoHint();
   $("classicBtn").onclick = () => { if (!popReady()) return; hide("menu"); newGame("classic"); };
   $("zenBtn").onclick = () => { if (!popReady()) return; hide("menu"); newGame("zen"); };
   $("howBtn").onclick = () => { hide("menu"); showHow(); };
@@ -514,7 +521,7 @@
   if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
 
   // read-only peek for automated tests
-  window.__gc = { get board() { return g.map(x => x && [x.c, x.sp]); }, get busy() { return busy; }, get score() { return score; }, get level() { return level; }, get over() { return over; }, get mode() { return mode; }, get cell() { return cell; }, move: () => G.findMove(g) };
+  window.__gc = { get board() { return g.map(x => x && [x.c, x.sp]); }, get busy() { return busy; }, get score() { return score; }, get level() { return level; }, get over() { return over; }, get mode() { return mode; }, get cell() { return cell; }, get hint() { return hintPair; }, move: () => G.findMove(g) };
 
   layout();
   const saved = store.get("game", null);
