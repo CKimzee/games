@@ -62,13 +62,17 @@ const BAKERY2 = (() => {
   }
   const canMerge = (a, b) => isTreat(a) && isTreat(b) && a.ch === b.ch && a.lv === b.lv && a.lv < MAX;
   const canMix = (a, b, L) => a && b && a.ing && b.ing && a.ing !== b.ing && !!recipeFor(a.ing, b.ing, L);
-  // the third treat for "3 for 2": a matching treat touching the target or the square the moved one came from
+  // the third treat for "3 for 2": a matching treat that, with the moved treat and the target, makes one
+  // group of three touching side by side (a row, a column or an L) before the merge
   function thirdFor(s, L, from, to) {
     if (L.triple === false) return -1;
     const a = s.cells[from], b = s.cells[to];
-    if (!canMerge(a, b)) return -1;
-    return [...neighbors(s, to), ...neighbors(s, from)].find(j => j !== from && j !== to && canMerge(a, s.cells[j])) ?? -1;
+    if (!canMerge(a, b) || b.box) return -1;
+    const touch = (x, y) => neighbors(s, x).includes(y);
+    return [...neighbors(s, to), ...neighbors(s, from)].find(j => j !== from && j !== to && canMerge(a, s.cells[j])
+      && (touch(from, to) + touch(from, j) + touch(to, j)) >= 2) ?? -1;   // three squares are one group when at least two pairs touch
   }
+
   function move(s, L, from, to) {
     if (from === to) return null;
     const a = s.cells[from], b = s.cells[to];
