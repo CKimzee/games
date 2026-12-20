@@ -114,6 +114,8 @@
   .hint-card { background: #241f4a; border: 4px solid var(--gold); border-radius: 22px; width: min(820px, 100%); max-height: 100%; overflow-y: auto;
     display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 16px 16px; }
   .hint-card > * { flex-shrink: 0; }
+  .hint-done .yours { margin-top: 8px; color: var(--gold); font-weight: 800; }
+  .feedback.check { color: var(--gold); }
   .hint-head { display: flex; align-items: center; gap: 10px; font-size: clamp(20px, 3.6vw, 28px); color: var(--gold); font-weight: 800; }
   .hint-q { font-size: clamp(26px, 5vw, 40px); font-weight: 800; }
   .hint-way { font-size: 15px; font-weight: 800; color: #3b2400; background: var(--gold); border-radius: 10px; padding: 2px 12px; }
@@ -470,14 +472,14 @@
   </div></div>
   <div class="overlay" id="hintBox">
     <div class="hint-card">
-      <div class="hint-head"><span>💡 Let's figure it out!</span><button class="icon-btn" id="hintSay" aria-label="Read the hint out loud">🔈</button></div>
+      <div class="hint-head"><span id="hintHead">💡 Let's figure it out!</span><button class="icon-btn" id="hintSay" aria-label="Read the hint out loud">🔈</button></div>
       <div class="hint-way" id="hintWay"></div>
       <div class="hint-q" id="hintQ"></div>
       <div class="hint-text" id="hintText"></div>
       <div class="hint-stage" id="hintStage"></div>
       <div class="hint-btns" id="hintBtns"></div>
       <div class="hint-done" id="hintDone"></div>
-      <button class="btn gold" id="hintClose">Back to the question ➜</button>
+      <button class="btn gold" id="hintClose">Now try yours ➜</button>
     </div>
   </div>
   <div class="overlay" id="restBox">
@@ -862,14 +864,30 @@
     $("monHp").style.width = (100 * mon.hp / mon.maxHp) + "%";
   }
 
+  // A "twin": a fresh question of the same skill with different numbers (for hints and for "show me" checks).
+  function twinOf(base) {
+    const gen = MATH.SKILLS[base.skill].gen;
+    let best = null;
+    for (let k = 0; k < 40; k++) {
+      const t = gen();
+      if (String(t.answer) !== String(base.answer) && t.text + JSON.stringify(t.pic) !== base.text + JSON.stringify(base.pic)) return { ...t, skill: base.skill, review: base.review };
+      if (!best && t.text + JSON.stringify(t.pic) !== base.text + JSON.stringify(base.pic)) best = t;
+    }
+    return { ...(best || gen()), skill: base.skill, review: base.review };
+  }
   function nextQuestion() {
     q = MATH.next(hero);
+    // "Show me you've got it!": a couple of questions after a hint, a twin of that question comes back, with no hint
+    if (hero.checkDue && hero.checkDue.wait-- <= 0) {
+      const sk = hero.checkDue.skill; delete hero.checkDue; saveSlots();
+      if (MATH.SKILLS[sk]) { q = twinOf({ skill: sk, answer: null, text: "", review: sk !== hero.level }); q.check = true; }
+    }
     entry = ""; locked = false;
     $("fix").classList.remove("show"); $("answers").style.display = "";
     $("qtext").textContent = q.text;
     $("qtext").classList.toggle("long", q.text.length > 12);
-    $("hintBtn").disabled = false;
-    $("feedback").textContent = ""; $("feedback").className = "feedback";
+    $("hintBtn").disabled = !!q.check;
+    $("feedback").textContent = q.check ? "🔒 Show me you've got it! (no hints)" : ""; $("feedback").className = "feedback" + (q.check ? " check" : "");
     renderPic(q.pic);
     renderAnswers();
     resizeStage(); // questions with pictures get a little more room
@@ -934,18 +952,24 @@
     locked = true;
     $("hintBtn").disabled = true;
     const correct = String(n) === String(q.answer);
-    const change = MATH.record(hero, correct, q.skill);
+    // An answer after a hint counts as "needed help" for difficulty (it doesn't move her up, and enough of them
+    // ease things back), does a softer hit, and brings a "show me" twin back in a couple of questions.
+    const change = MATH.record(hero, correct && !q.hinted, q.skill);
+    if (q.hinted) { hero.hinted = hero.hinted || {}; hero.hinted[q.skill] = (hero.hinted[q.skill] || 0) + 1; hero.checkDue = { skill: q.skill, wait: 1 + Math.floor(Math.random() * 2) }; }
+    const learned = correct && q.check;
+    const dmg = q.hinted ? 0.5 : learned ? 1.5 : 1;   // a hint plus its check adds up to the same as two plain answers
     saveSlots();
     if (correct) {
       if (btn) btn.classList.add("right");
-      $("feedback").textContent = praise[Math.floor(Math.random() * praise.length)];
+      $("feedback").textContent = learned ? "✨ Learned it! ✨" : q.hinted ? "Nice! Now you know how." : praise[Math.floor(Math.random() * praise.length)];
       $("feedback").className = "feedback good";
       sfx.right();
+      if (learned) { setTimeout(() => sfx.power(), 150); anim.pops.push({ t: performance.now() + 100, x: 128, y: 30, text: "✨ LEARNED IT! ✨", dur: 1500, color: "#ffe066" }); }
       heroAttack(() => {
-        mon.hp--; updateHud();
+        mon.hp = Math.max(0, mon.hp - dmg); updateHud();
         if (mon.final && mon.hp > 0) { // one taunt at a time, beside his head
           anim.pops = anim.pops.filter(p => !p.taunt);
-          anim.pops.push({ t: performance.now() + 250, x: 92, y: 46, text: TAUNTS[(mon.maxHp - mon.hp) % TAUNTS.length], dur: 1400, color: "#ff8f8f", taunt: true });
+          anim.pops.push({ t: performance.now() + 250, x: 92, y: 46, text: TAUNTS[Math.floor(mon.maxHp - mon.hp) % TAUNTS.length], dur: 1400, color: "#ff8f8f", taunt: true });
         }
         if (mon.hp <= 0) return monsterDefeated(change);
         afterAnswer(change, 700);
@@ -986,11 +1010,15 @@
     .replace(/ > /g, " is greater than ").replace(/ < /g, " is less than ").replace(/ = /g, " equals ");
   $("fixSay").onclick = () => say(speakable(MATH.solved(q)));
 
-  // ---------- Hints (free, as many as she likes) ----------
+  // ---------- Hints: free, but they teach on a twin question, and a hinted answer counts as "needed help" ----------
   function openHint() {
-    if (!q || locked) return;
+    if (!q || locked || q.check) return;
     sfx.tap();
-    $("hintQ").textContent = q.text;
+    // the hint works through a twin (same kind of question, different numbers); then she solves her own
+    q.hinted = true;
+    const t = q.twin || (q.twin = twinOf(q));
+    $("hintHead").textContent = "💡 Let's do one like it together!";
+    $("hintQ").textContent = t.text;
     $("hintDone").textContent = "";
     const ui = {
       say: t => { $("hintText").textContent = t; },
@@ -1005,6 +1033,7 @@
           if (i === all.length - 1 && all.length > 1) d.className = "last";
           box.appendChild(d);
         });
+        const yours = document.createElement("div"); yours.className = "yours"; yours.textContent = `👉 Now you try yours: ${q.text}`; box.appendChild(yours);
         $("hintText").textContent = ""; sfx.right();
         setTimeout(() => { const c = document.querySelector(".hint-card"); c.scrollTo({ top: c.scrollHeight, behavior: "smooth" }); }, 50);
       }
@@ -1013,10 +1042,10 @@
     // opened enough hints for this skill (its "after" number), then they take turns at random.
     hero.hintUses = hero.hintUses || {};
     const uses = hero.hintUses[q.skill] = (hero.hintUses[q.skill] || 0) + 1; saveSlots();
-    const ways = q.hint ? [q.hint, ...(q.hint.alts || []).filter(a => uses > a.after)] : [];
-    let hint = ways.length ? ways[Math.floor(Math.random() * ways.length)] : q.hint;
-    if (window.__nk.forceWay !== undefined && q.hint) hint = [q.hint, ...(q.hint.alts || [])][window.__nk.forceWay] || hint; // used by automated tests
-    hint = hint && { ...hint, showWay: !!(q.hint && q.hint.alts && q.hint.alts.length) }; // gold "way" tag only when a skill has more than one way
+    const ways = t.hint ? [t.hint, ...(t.hint.alts || []).filter(a => uses > a.after)] : [];
+    let hint = ways.length ? ways[Math.floor(Math.random() * ways.length)] : t.hint;
+    if (window.__nk.forceWay !== undefined && t.hint) hint = [t.hint, ...(t.hint.alts || [])][window.__nk.forceWay] || hint; // used by automated tests
+    hint = hint && { ...hint, showWay: !!(t.hint && t.hint.alts && t.hint.alts.length) }; // gold "way" tag only when a skill has more than one way
     $("hintBox").classList.add("show"); // show first, so the hint can measure its space
     HINTS.render($("hintStage"), hint, ui);
     $("hintBox").scrollTop = 0;
@@ -1650,7 +1679,7 @@
   $("pageBack").onclick = () => { sfx.tap(); $("bookPage").classList.remove("show"); };
 
   // read-only peek at the current question (used by automated tests)
-  window.__nk = { get question() { return q; }, forceWay: undefined };
+  window.__nk = { get question() { return q; }, get monHp() { return mon && mon.hp; }, get hero() { return hero; }, forceWay: undefined };
 
   // ---------- Holiday mode switch (title screen) ----------
   function showHoliday() {
