@@ -1,7 +1,7 @@
 // Keeps Merge Bakery working offline. Bump VERSION whenever you upload new files.
-const VERSION = "merge-bakery-v1";
+const VERSION = "merge-bakery-v2";
 const PREFIX = "merge-bakery-v"; // all games share one site, so only clear this game's own old copies
-const FILES = ["./", "index.html", "bakery.js", "levels.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
+const FILES = ["./", "index.html", "bakery.js", "cafe.js", "levels.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
 // Moving to www.kimzeegames.com: a copy installed from the old github.io address deletes its offline copy and
 // steps aside, so the game loads from the web, where GitHub forwards it to the new address.

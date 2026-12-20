@@ -4,8 +4,7 @@
 const B = require("../bakery.js"), fs = require("fs"), path = require("path");
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const COUNT = 60;
-const ORDER_CH = ["bread", "sweets", "breakfast", "drinks"], GEN_OF = { bread: "oven", sweets: "mixer", breakfast: "hen", drinks: "kettle" };
-const GEN_SPOTS = [[7, 3], [7, 1], [7, 5], [6, 3]];   // where machines sit (row, col): along the bottom
+const ORDER_CH = ["bread", "sweets", "breakfast", "drinks"], GEN_OF = { bread: "oven", sweets: "mixer", breakfast: "fridge", drinks: "espresso" };
 function spec(n) {
   const chains = n <= 8 ? ["bread"] : n <= 20 ? ["bread", "sweets"] : n <= 35 ? ["bread", "sweets", "breakfast"] : ORDER_CH.slice();
   const t = (n - 1) / (COUNT - 1);
@@ -24,7 +23,7 @@ function makeLevel(n, attempt) {
   const sp = spec(n), R = rng(n * 7919 + attempt * 104729);
   const pick = a => a[Math.floor(R() * a.length)];
   const L = { n, seed: n * 1000 + attempt, chains: sp.chains, own: sp.own, lucky: sp.lucky, gens: [], boxes: [], items: [], orders: [] };
-  sp.chains.forEach((ch, i) => L.gens.push({ k: GEN_OF[ch], r: GEN_SPOTS[i][0], c: GEN_SPOTS[i][1] }));
+  sp.chains.forEach(ch => L.gens.push({ k: GEN_OF[ch] }));
   // orders: add treats until the level's work budget is used; the biggest order comes last
   const newest = sp.chains[sp.chains.length - 1], ords = [];
   let left = sp.work;
@@ -39,7 +38,7 @@ function makeLevel(n, attempt) {
   ords.push(ords.splice(big, 1)[0]);
   L.orders = ords;
   // gift boxes and loose treats on free squares away from the machines
-  const free = []; for (let r = 0; r < 6; r++) for (let c = 0; c < B.W; c++) free.push([r, c]);
+  const free = []; for (let r = 1; r < B.H; r++) for (let c = 0; c < B.W; c++) free.push([r, c]);   // keep the top row clear for new treats
   for (let i = free.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [free[i], free[j]] = [free[j], free[i]]; }
   for (let b = 0; b < sp.boxes; b++) { const [r, c] = free.pop(); L.boxes.push({ r, c, ch: pick(sp.chains), lv: 1 + Math.floor(R() * Math.min(4, sp.maxLv - 1)) }); }
   for (let b = 0; b < sp.clutter; b++) { const [r, c] = free.pop(); L.items.push({ r, c, ch: pick(sp.chains), lv: 1 + Math.floor(R() * 3) }); }

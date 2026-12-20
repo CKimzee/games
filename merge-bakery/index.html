@@ -50,23 +50,34 @@
   .status > div { background: rgba(255,246,232,0.85); border-radius: 12px; padding: 2px 12px; }
   #energy b { color: #c46b00; }
   #energy.low b { color: #d0342c; }
-  #orders { display: flex; justify-content: center; gap: 8px; padding: 8px 10px 0; }
-  .order { position: relative; width: 104px; background: var(--cream); border: 3px solid #e2bb8a; border-radius: 16px; padding: 4px 4px 6px; text-align: center; box-shadow: 0 3px 0 #d3a571; transition: transform 0.15s; }
-  .order .e { font-size: 38px; line-height: 1.15; }
-  .order .nm { font-size: 13px; line-height: 1.1; min-height: 2.2em; display: flex; align-items: center; justify-content: center; }
-  .order.ready { border-color: #4caf50; box-shadow: 0 3px 0 #3a8a3d; background: #f0ffe8; cursor: pointer; }
-  .order.ready::after { content: "✓ Serve"; position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); background: #4caf50; color: #fff; font-size: 13px; font-weight: 800; padding: 1px 8px; border-radius: 9px; white-space: nowrap; }
-  .order.drop { transform: scale(1.08); }
-  .order.gone { animation: served 0.35s ease-in forwards; }
-  @keyframes served { to { transform: translateY(-30px) scale(0.6); opacity: 0; } }
-  #moreOrders { align-self: center; font-size: 14px; opacity: 0.8; min-width: 40px; text-align: center; }
+  #sceneBox { position: relative; align-self: center; margin: 6px auto 0; width: var(--sceneW, 600px); aspect-ratio: 192 / 112; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 0 #c58d52, 0 6px 14px rgba(0,0,0,0.18); }
+  #cafe { display: block; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  #sceneUI { position: absolute; inset: 0; }
+  .mach { position: absolute; background: none; border: none; padding: 0; border-radius: 10px; cursor: pointer; }
+  .mach .zap { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); background: rgba(255,246,232,0.92); border: 2px solid #d9a66b; border-radius: 999px; font-size: max(10px, calc(var(--sceneW) * 0.022)); font-weight: 900; padding: 0 6px; white-space: nowrap; }
+  .mach:disabled { cursor: default; }
+  .mach.hint { animation: hint 0.8s ease-in-out 4; }
+  .mach:active:not(:disabled) { transform: translateY(1px); }
+  .bubble { position: absolute; transform: translate(-50%, -100%); background: #fff; border: 3px solid #4a2c17; border-radius: 12px; padding: 2px 6px 1px; text-align: center; cursor: pointer; transition: transform 0.15s; min-width: calc(var(--sceneW) * 0.13); }
+  .bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); border: 6px solid transparent; border-top-color: #4a2c17; }
+  .bubble .e { font-size: max(22px, calc(var(--sceneW) * 0.055)); line-height: 1.1; }
+  .bubble .nm { font-size: max(10px, calc(var(--sceneW) * 0.02)); font-weight: 700; line-height: 1.1; white-space: nowrap; }
+  .bubble.ready { border-color: #2f8a3a; background: #effff0; }
+  .bubble.ready::after { border-top-color: #2f8a3a; }
+  .bubble.ready::before { content: "✓"; position: absolute; right: -9px; top: -9px; width: 20px; height: 20px; border-radius: 50%; background: #4caf50; color: #fff; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .bubble.drop { transform: translate(-50%, -100%) scale(1.12); }
+  .bubble.hint { animation: hintB 0.8s ease-in-out 4; }
+  @keyframes hintB { 50% { box-shadow: 0 0 0 4px var(--gold), 0 0 18px var(--gold); } }
+  .custZone { position: absolute; }
+  #line { position: absolute; right: 2%; top: 3%; background: rgba(255,246,232,0.92); border-radius: 999px; padding: 1px 8px; font-size: max(10px, calc(var(--sceneW) * 0.024)); font-weight: 800; }
+  #line:empty { display: none; }
+  #fly { position: fixed; z-index: 30; pointer-events: none; font-size: calc(var(--cell) * 0.66); line-height: 1; transform: translate(-50%, -50%); display: none; }
+  .cell.incoming > span { visibility: hidden; }
   #info { text-align: center; font-size: 15px; min-height: 22px; padding: 10px 10px 0; }
   #boardWrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 6px 8px; }
   #board { display: grid; grid-template-columns: repeat(7, var(--cell)); grid-auto-rows: var(--cell); gap: 3px; padding: 6px; background: #c98d55; border-radius: 18px; box-shadow: inset 0 3px 8px rgba(0,0,0,0.25); touch-action: none; }
   .cell { position: relative; border-radius: calc(var(--cell) * 0.2); background: #f9e6cc; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cell) * 0.66); line-height: 1; }
   .cell:nth-child(odd) { background: #f4dcbb; }
-  .cell.machine { background: radial-gradient(circle at 50% 40%, #fff3c4, #f2b134); box-shadow: inset 0 -4px 0 rgba(0,0,0,0.18); cursor: pointer; }
-  .cell.machine::after { content: "⚡1"; position: absolute; right: 2px; bottom: 1px; font-size: calc(var(--cell) * 0.2); font-weight: 900; color: #7a4a00; }
   .cell.box { background: repeating-linear-gradient(45deg, #f7c6cf 0 7px, #f3b3c0 7px 14px); }
   .cell.box > span { opacity: 0.55; filter: saturate(0.6); }
   .cell.box::after { content: "🎀"; position: absolute; right: -3px; top: -6px; font-size: calc(var(--cell) * 0.36); }
@@ -76,7 +87,6 @@
   .cell.dragging > span { opacity: 0.25; }
   .cell.hint { animation: hint 0.8s ease-in-out 4; }
   @keyframes hint { 50% { box-shadow: 0 0 0 4px var(--gold), 0 0 18px var(--gold); transform: scale(1.08); } }
-  .order.hint { animation: hint 0.8s ease-in-out 4; }
   .pop > span { animation: pop 0.3s ease-out; }
   @keyframes pop { 0% { transform: scale(0.2); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
   .spark::before { content: "✨"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--cell) * 0.9); animation: spark 0.5s ease-out forwards; pointer-events: none; }
@@ -115,28 +125,22 @@
   @keyframes drop { to { transform: translateY(110vh) rotate(400deg); } }
 
   @media (max-width: 520px), (max-height: 640px) {
-    .order { width: 84px; } .order .e { font-size: 30px; } .order .nm { font-size: 11px; }
     #game h2 { font-size: 18px; } .status { font-size: 14px; } .icon-btn { width: 40px; height: 40px; font-size: 19px; }
     .btn { font-size: 16px; padding: 7px 11px; } #trash { font-size: 22px; padding: 4px 12px; }
     #info { font-size: 13px; min-height: 18px; padding-top: 8px; }
     #home h1 { font-size: 22px; }
   }
   @media (max-height: 520px) and (orientation: landscape) {
-    #game { display: none; }
-    #game.on { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto 1fr; }
-    #game header { grid-column: 1 / 4; padding: 4px 10px 0; }
-    #game .status { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); margin: 0; }
-    #game header h2 { display: none; }
-    #orders { grid-column: 1; grid-row: 2; flex-direction: column; align-items: flex-end; justify-content: flex-start; padding: 4px 6px; gap: 14px; }
-    .order { width: 120px; display: flex; align-items: center; gap: 4px; padding: 2px 6px; text-align: left; }
-    .order .e { font-size: 28px; } .order .nm { min-height: 0; justify-content: flex-start; }
-    .order.ready::after { bottom: -10px; }
-    #moreOrders { align-self: flex-end; }
-    #info { position: absolute; bottom: 4px; left: 8px; max-width: 30%; text-align: left; padding: 0; }
-    #boardWrap { grid-column: 2; grid-row: 2; padding: 2px; }
-    #game footer { grid-column: 3; grid-row: 2; flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: 4px 8px; }
     #home h1 { font-size: 20px; } #homeBtns { padding-bottom: 8px; }
   }
+  /* sideways screens: café and buttons on the left, board on the right (switched on by layout()) */
+  #game.on.land { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto auto auto 1fr; }
+  #game.land header { grid-column: 1 / 3; }
+  #game.land .status { grid-column: 1; }
+  #game.land #sceneBox { grid-column: 1; }
+  #game.land #info { grid-column: 1; }
+  #game.land footer { grid-column: 1; align-self: start; padding-top: 6px; }
+  #game.land #boardWrap { grid-column: 2; grid-row: 2 / 6; }
 </style>
 </head>
 <body>
@@ -167,7 +171,7 @@
     <div id="energy">⚡ <b>0</b> left</div>
     <div id="target">⭐⭐⭐ ≤ 0 · used 0</div>
   </div>
-  <div id="orders"></div>
+  <div id="sceneBox"><canvas id="cafe" width="192" height="112"></canvas><div id="sceneUI"></div><div id="line"></div></div>
   <div id="info">Tap a machine to bake. Drag matching treats together!</div>
   <div id="boardWrap"><div id="board"></div></div>
   <footer>
@@ -176,7 +180,7 @@
     <button class="btn" id="trash" aria-label="Trash: drag a treat here">🗑️</button>
   </footer>
 </section>
-<div id="ghost"></div>
+<div id="ghost"></div><div id="fly"></div>
 
 <div class="overlay" id="tip"><div class="card">
   <div class="tipEmoji" id="tipEmoji">🥐</div>
@@ -224,6 +228,7 @@
 </div></div>
 
 <script src="bakery.js"></script>
+<script src="cafe.js"></script>
 <script src="levels.js"></script>
 <script>
 (() => {
@@ -365,12 +370,12 @@
   function show(id, delay = 0) { const go = () => { $(id).classList.add("show"); popAt = performance.now(); }; delay ? setTimeout(go, delay) : go(); }
   const hide = id => $(id).classList.remove("show");
   const TIPS = {
-    1:  ["🥐", "Welcome to the bakery!", "Tap the oven 🔥 to bake (it uses ⚡1). Drag two matching treats together to make the next one: 🌾 + 🌾 = 🫓. When you have what a customer wants, tap their order to serve it. Use less ⚡ for more stars and coins!"],
-    9:  ["🥣", "A mixing bowl!", "The mixing bowl makes sweets 🍬. Machines sometimes make a treat from another chain too. Drag treats you don't need into the 🗑️ to make room."],
+    1:  ["🥐", "Welcome to the bakery!", "Tap the oven on the counter to bake (it uses ⚡1). Drag two matching treats together to make the next one: 🌾 + 🌾 = 🫓. When you have what a customer wants, tap their speech bubble (or drag the treat onto it) to serve them. Use less ⚡ for more stars and coins!"],
+    9:  ["🎂", "The mixer!", "The pink mixer makes sweets 🍬. Machines sometimes make a treat from another chain too. Drag treats you don't need into the 🗑️ to make room."],
     14: ["🎀", "Gift boxes", "Wrapped treats can't be moved. Drag a matching treat onto one to unwrap it into the next treat up. Or leave it be if you don't need it!"],
-    21: ["🐔", "The hen house!", "The hen house makes breakfast treats: 🥚 → 🥛 → 🧈 → 🥞…"],
+    21: ["🥚", "The fridge!", "The fridge makes breakfast treats: 🥚 → 🥛 → 🧈 → 🥞…"],
     25: ["🧺", "Leftovers", "Some treats are already on the board. Use them if you can, or toss them to make room."],
-    36: ["🫖", "The kettle!", "The kettle makes drinks: 🫘 → ☕ → 🍵 → 🧃… Now you have four machines to juggle."]
+    36: ["☕", "The espresso machine!", "The espresso machine makes drinks: 🫘 → ☕ → 🍵 → 🧃… Now you have four machines to juggle."]
   };
   function maybeTip(n, force) {
     const t = TIPS[n]; if (!t || (tips[n] && !force)) return;
@@ -385,8 +390,8 @@
     lvl = n; L = LEVELS[n - 1]; s = B.start(L); history = []; sel = -1; finished = false;
     store.set("game", null);
     $("lvlTitle").textContent = `Level ${n}`;
-    say(n === 1 ? "Tap the oven 🔥 to bake!" : "Tap a machine to bake. Drag matching treats together!");
-    hideAll(); screen("game"); render(); layout(); maybeTip(n);
+    say(n === 1 ? "Tap the oven to bake!" : "Tap a machine to bake. Drag matching treats together!");
+    hideAll(); screen("game"); setupCafe(); render(); layout(); maybeTip(n);
   }
   function save() { if (!finished) store.set("game", { n: lvl, s }); }
   function hideAll() { ["win", "lose", "menu", "levels", "shop", "tip"].forEach(hide); }
@@ -394,7 +399,7 @@
   function say(t) { $("info").textContent = t; }
   function commit(n, sound) {
     history.push(s); if (history.length > 300) history.shift();
-    s = n; sel = -1; clearHint(); if (sound) sound(); save(); render();
+    s = n; sel = -1; clearHint(); if (sound) sound(); save(); render(); syncCustomers();
     if (B.won(s)) return win();
     if (B.stuck(s)) setTimeout(() => { if (B.stuck(s) && !finished) show("lose"); }, 600);
   }
@@ -408,37 +413,51 @@
       d.className = "cell";
       d.querySelector(".lv")?.remove();
       if (!c) { sp.textContent = ""; }
-      else if (c.g !== undefined) { d.classList.add("machine"); sp.textContent = B.MACHINES[L.gens[c.g].k].icon; }
       else {
         sp.textContent = emojiOf(c); if (c.box) d.classList.add("box");
         const lv = document.createElement("i"); lv.className = "lv"; lv.textContent = c.lv; d.appendChild(lv);
       }
       if (i === sel) d.classList.add("sel");
+      if (i === incoming) d.classList.add("incoming");
     });
     if (sel >= 0 && B.isItem(s.cells[sel])) { const a = s.cells[sel]; s.cells.forEach((c, j) => { if (j !== sel && B.canMerge(a, c)) cells[j].classList.add("match"); }); }
     if (s.spawned !== undefined) { const d = cells[s.spawned]; d.classList.add("pop"); delete s.spawned; }
     if (s.merged !== undefined) { const d = cells[s.merged]; d.classList.add("pop", "spark"); delete s.merged; }
-    // orders
-    const box = $("orders"); box.innerHTML = "";
-    B.active(s).forEach((o, k) => {
-      const card = document.createElement("div"); card.className = "order"; card.dataset.k = k;
-      const e = document.createElement("div"); e.className = "e"; e.textContent = B.CHAINS[o[0]].items[o[1] - 1];
-      const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = B.CHAINS[o[0]].names[o[1] - 1];
-      card.append(e, nm);
-      if (B.serveFrom(s, k) >= 0) card.classList.add("ready");
-      box.appendChild(card);
-    });
-    const more = s.queue.length - B.ACTIVE;
-    const m = document.createElement("div"); m.id = "moreOrders"; m.textContent = more > 0 ? `+${more} more` : ""; box.appendChild(m);
+    renderBubbles();
     // status
     $("energy").innerHTML = `⚡ <b>${s.energy}</b> left`; $("energy").classList.toggle("low", s.energy <= Math.max(3, L.energy * 0.1));
     $("target").textContent = (s.used <= L.par ? `⭐⭐⭐ ≤ ${L.par}` : s.used <= L.par2 ? `⭐⭐ ≤ ${L.par2}` : "⭐") + ` · used ${s.used}`;
     $("undoBtn").disabled = !history.length || finished;
   }
+  // Fit the café and the board to the screen. Sideways screens put the board on the right.
   function layout() {
-    const wrap = $("boardWrap"), w = wrap.clientWidth - 16, h = wrap.clientHeight - 12;
-    const cell = Math.max(26, Math.floor(Math.min((w - 12 - 3 * 6) / 7, (h - 12 - 3 * 7) / 8, 84)));
-    document.documentElement.style.setProperty("--cell", cell + "px");
+    const game = $("game"), gw = game.clientWidth, gh = game.clientHeight;
+    const land = gw > gh * 1.15;
+    game.classList.toggle("land", land);
+    const top = game.querySelector("header").offsetHeight + game.querySelector(".status").offsetHeight + 8;
+    const foot = game.querySelector("footer").offsetHeight + $("info").offsetHeight + 16;
+    const AR = 192 / 112, boardPad = 12 + 18 + 16;   // board padding + gaps + wrap padding
+    let cell, sceneW;
+    if (land) {
+      cell = Math.floor(Math.min(84, (gh - top + 20 - boardPad) / 7, (gw * 0.52 - boardPad) / 7));   // leave the café about half the width
+      const boardW = cell * 7 + boardPad + 8;
+      sceneW = Math.min(gw - boardW - 20, (gh - top - foot - 10) * AR, 900);
+    } else {
+      const avail = gh - top - foot;
+      sceneW = Math.min(gw - 16, 820);
+      cell = Math.floor(Math.min(84, (gw - 16 - boardPad) / 7, (avail - sceneW / AR - boardPad) / 7));
+      if (cell < 44) {   // short screen: shrink the café to keep the board big enough to play
+        cell = Math.floor(Math.min(44, (gw - 16 - boardPad) / 7));
+        sceneW = Math.max(200, Math.min(sceneW, (avail - cell * 7 - boardPad) * AR));
+        cell = Math.floor(Math.min(cell, (avail - sceneW / AR - boardPad) / 7));
+      } else if (cell < 62 && sceneW > gw * 0.62) {   // tall tablets: trade a little café for a roomier board
+        sceneW = Math.max(gw * 0.62, Math.min(sceneW, (avail - 62 * 7 - boardPad) * AR));
+        cell = Math.floor(Math.min(84, (gw - 16 - boardPad) / 7, (avail - sceneW / AR - boardPad) / 7));
+      }
+    }
+    document.documentElement.style.setProperty("--cell", Math.max(26, cell) + "px");
+    document.documentElement.style.setProperty("--sceneW", Math.max(160, Math.floor(sceneW)) + "px");
+    placeSceneUI();
   }
   const onResize = () => { if ($("game").classList.contains("on")) { layout(); } };
   window.addEventListener("resize", onResize);
@@ -450,7 +469,7 @@
   function dropAt(x, y) {
     const el = document.elementFromPoint(x, y); if (!el) return null;
     const c = el.closest(".cell"); if (c) return { cell: +c.dataset.i };
-    const o = el.closest(".order"); if (o) return { order: +o.dataset.k };
+    const o = el.closest(".bubble, .custZone"); if (o) return { order: +o.dataset.k };
     if (el.closest("#trash")) return { trash: true };
     return null;
   }
@@ -461,7 +480,7 @@
     const i = +d.dataset.i, c = s.cells[i];
     if (!c) { sel = -1; render(); return; }
     try { board.setPointerCapture(e.pointerId); } catch {}
-    drag = { id: e.pointerId, i, x0: e.clientX, y0: e.clientY, moved: false, machine: c.g !== undefined, box: !!c.box };
+    drag = { id: e.pointerId, i, x0: e.clientX, y0: e.clientY, moved: false, box: !!c.box };
   });
   board.addEventListener("pointermove", e => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -471,7 +490,7 @@
     ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
     clearDropMarks();
     const t = dropAt(e.clientX, e.clientY);
-    if (t && t.order !== undefined) document.querySelector(`.order[data-k="${t.order}"]`)?.classList.add("drop");
+    if (t && t.order !== undefined) document.querySelector(`.bubble[data-k="${t.order}"]`)?.classList.add("drop");
     if (t && t.trash) $("trash").classList.add("drop");
   });
   function endDrag(e, cancel) {
@@ -500,14 +519,6 @@
   function shake(el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
   function tapCell(i) {
     const c = s.cells[i];
-    if (c.g !== undefined) {
-      if (s.energy <= 0) { sfx.nope(); shake(cells[i]); say("Out of ⚡! Merge and serve what you have."); return; }
-      const n = B.tap(s, L, i);
-      if (!n) { sfx.nope(); shake(cells[i]); say("The board is full! Merge treats or toss some in the 🗑️."); return; }
-      const made = n.cells[n.spawned];
-      commit(n, sfx.bake); say(`${B.MACHINES[L.gens[c.g].k].name} baked ${made.lv > 1 ? "a lucky " : ""}${nameOf(made)} ${emojiOf(made)}`);
-      return;
-    }
     // a treat: select it and say what it is
     sel = sel === i ? -1 : i; render();
     if (sel < 0) return;
@@ -515,13 +526,90 @@
     say(`${emojiOf(c)} ${nameOf(c)} (level ${c.lv} of ${B.MAX}): ${next}${c.box ? ". Drag a match onto it to unwrap it." : ""}`);
   }
   function serveOrder(k, from) {
+    if (!CAFE.arrived(k)) return;
     const n = B.serve(s, k, from);
-    if (!n) { sfx.nope(); const el = document.querySelector(`.order[data-k="${k}"]`); if (el) shake(el); if (from !== undefined) render(); return; }
-    const el = document.querySelector(`.order[data-k="${k}"]`); if (el) el.classList.add("gone");
-    const o = s.queue[k];
-    setTimeout(() => { commit(n, sfx.serve); say(`Served ${B.CHAINS[o[0]].names[o[1] - 1]}! 😋`); }, reduceMotion ? 0 : 250);
+    if (!n) { sfx.nope(); const el = document.querySelector(`.bubble[data-k="${k}"]`); if (el) shake(el); if (from !== undefined) render(); return; }
+    const o = s.seats[k];
+    commit(n, sfx.serve); say(`Served ${B.CHAINS[o[0]].names[o[1] - 1]}! 😋`);
   }
-  $("orders").addEventListener("pointerup", e => { const o = e.target.closest(".order"); if (o && !drag && !finished) serveOrder(+o.dataset.k); });
+  $("sceneUI").addEventListener("pointerup", e => { const o = e.target.closest(".bubble"); if (o && !drag && !finished) serveOrder(+o.dataset.k); });
+
+  // ---------- the café: machines on the counter, customers at the counter ----------
+  const MACHINE_ORDER = ["oven", "mixer", "fridge", "espresso"];
+  let shown = [null, null, null], incoming = -1, flyTimer = null;
+  const seedFor = id => lvl * 131 + id * 17 + 3;
+  function setupCafe() {
+    CAFE.setMachines(MACHINE_ORDER, L.gens.length);
+    CAFE.clear(); CAFE.placeBaker(73); shown = [null, null, null]; incoming = -1;
+    const ui = $("sceneUI"); ui.innerHTML = "";
+    MACHINE_ORDER.forEach((k, i) => {
+      const b = document.createElement("button"); b.className = "mach"; b.dataset.m = i;
+      const open = i < L.gens.length;
+      b.setAttribute("aria-label", open ? B.MACHINES[k].name : "Locked machine");
+      b.disabled = !open;
+      if (open) { const z = document.createElement("span"); z.className = "zap"; z.textContent = "⚡1"; b.appendChild(z); b.onclick = () => tapMachine(i); }
+      ui.appendChild(b);
+    });
+    [0, 1, 2].forEach(k => { const z = document.createElement("div"); z.className = "custZone"; z.dataset.k = k; ui.appendChild(z); });
+    placeSceneUI();
+    syncCustomers(true);
+  }
+  // position the tap targets over the pixel art (scene pixels → percent)
+  function placeSceneUI() {
+    const pct = (v, of) => (100 * v / of) + "%";
+    document.querySelectorAll(".mach").forEach(b => { const m = CAFE.machineBox(+b.dataset.m); Object.assign(b.style, { left: pct(m.x, CAFE.W), top: pct(m.y, CAFE.H), width: pct(m.w, CAFE.W), height: pct(m.h, CAFE.H) }); });
+    document.querySelectorAll(".custZone").forEach(z => { const k = +z.dataset.k; Object.assign(z.style, { left: pct(CAFE.SEAT_X[k] - 9, CAFE.W), top: pct(38, CAFE.H), width: pct(18, CAFE.W), height: pct(30, CAFE.H) }); });
+    renderBubbles();
+  }
+  // Make the people at the counter match the orders: a served customer cheers and leaves, then the next walks in.
+  function syncCustomers(first) {
+    s.seats.forEach((o, k) => {
+      const want = o ? o[2] : null;
+      if (shown[k] === want) return;
+      const was = shown[k]; shown[k] = want;
+      const enter = () => { if (shown[k] !== want || want === null) return; CAFE.arrive(k, seedFor(want), false).then(renderBubbles); };
+      if (first) setTimeout(enter, reduceMotion ? 0 : 250 + k * 450);
+      else if (was !== null && s.servedAt === k) { CAFE.served(k).then(() => setTimeout(enter, 200)); }
+      else { if (want === null) CAFE.served(k); else CAFE.arrive(k, seedFor(want), true).then(renderBubbles); }   // undo: swap at once
+    });
+    delete s.servedAt;
+    renderBubbles();
+  }
+  function renderBubbles() {
+    const ui = $("sceneUI"); if (!s) return;
+    ui.querySelectorAll(".bubble").forEach(b => b.remove());
+    s.seats.forEach((o, k) => {
+      if (!o || shown[k] !== o[2] || !CAFE.arrived(k)) return;
+      const b = document.createElement("div"); b.className = "bubble"; b.dataset.k = k;
+      const e = document.createElement("div"); e.className = "e"; e.textContent = B.CHAINS[o[0]].items[o[1] - 1];
+      const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = B.CHAINS[o[0]].names[o[1] - 1];
+      b.append(e, nm);
+      if (B.serveFrom(s, k) >= 0) b.classList.add("ready");
+      b.style.left = (100 * CAFE.SEAT_X[k] / CAFE.W) + "%"; b.style.top = (100 * 37 / CAFE.H) + "%";
+      ui.appendChild(b);
+    });
+    $("line").textContent = s.queue.length ? `🚶 ${s.queue.length} in line` : "";
+  }
+  // tap a machine: the baker goes over and the treat flies down to the board
+  function tapMachine(g) {
+    if (finished) return;
+    const btn = document.querySelector(`.mach[data-m="${g}"]`);
+    if (s.energy <= 0) { sfx.nope(); shake(btn); say("Out of ⚡! Merge and serve what you have."); return; }
+    const n = B.tap(s, L, g);
+    if (!n) { sfx.nope(); shake(btn); say("The board is full! Merge treats or toss some in the 🗑️."); return; }
+    const to = n.spawned, made = n.cells[to];
+    CAFE.walkTo(g).then(() => setTimeout(() => CAFE.bakerHome(), 600));
+    incoming = to; commit(n, sfx.bake);
+    say(`The ${B.MACHINES[L.gens[g].k].name.toLowerCase()} made ${made.lv > 1 ? "a lucky " : ""}${nameOf(made)} ${emojiOf(made)}`);
+    const fly = $("fly"), a = btn.getBoundingClientRect(), c = cells[to].getBoundingClientRect();
+    clearTimeout(flyTimer);
+    fly.textContent = emojiOf(made); fly.style.transition = "none"; fly.style.display = "block";
+    fly.style.left = a.left + a.width / 2 + "px"; fly.style.top = a.top + a.height * 0.4 + "px"; void fly.offsetWidth;
+    const ms = reduceMotion ? 0 : 320;
+    fly.style.transition = `left ${ms}ms ease-in, top ${ms}ms cubic-bezier(.5,-0.4,.8,1)`;
+    fly.style.left = c.left + c.width / 2 + "px"; fly.style.top = c.top + c.height / 2 + "px";
+    flyTimer = setTimeout(() => { fly.style.display = "none"; if (incoming === to) { incoming = -1; cells[to].classList.remove("incoming"); cells[to].classList.add("pop"); } }, ms + 20);
+  }
   function trashCell(i) {
     const c = s.cells[i], n = B.trash(s, i);
     if (!n) { sfx.nope(); render(); say(c && c.box ? "Wrapped treats can't go in the trash." : "Only treats can go in the trash."); return; }
@@ -535,9 +623,9 @@
   function hintOn(els, text) { clearHint(); hintEls = els.filter(Boolean); hintEls.forEach(e => { void e.offsetWidth; e.classList.add("hint"); }); sfx.hint(); say("💡 " + text); }
   $("hintBtn").onclick = () => {
     if (finished) return;
-    const act = B.active(s);
-    const k = act.findIndex((o, k) => B.serveFrom(s, k) >= 0);
-    if (k >= 0) return hintOn([document.querySelector(`.order[data-k="${k}"]`), cells[B.serveFrom(s, k)]], "You can serve this order now!");
+    const act = B.orders(s).map(x => x.o);
+    const rd = B.orders(s).find(({ k }) => B.serveFrom(s, k) >= 0);
+    if (rd) return hintOn([document.querySelector(`.bubble[data-k="${rd.k}"]`), cells[B.serveFrom(s, rd.k)]], "You can serve this customer now!");
     const need = {}; act.forEach(([ch, lv]) => { need[ch] = Math.max(need[ch] || 0, lv); });
     const pairs = B.mergePairs(s).filter(([i]) => s.cells[i].lv + 1 <= (need[s.cells[i].ch] || 0));
     pairs.sort((p, q) => s.cells[p[0]].lv - s.cells[q[0]].lv);
@@ -547,8 +635,8 @@
     // the machine for the chain that needs the most
     let bestCh = null, bv = -1;
     for (const ch in need) { const want = act.filter(o => o[0] === ch).reduce((a, o) => a + B.worth(o[1]), 0); const got = s.cells.reduce((a, c) => a + (B.isItem(c) && c.ch === ch && c.lv <= need[ch] ? B.worth(c.lv) : 0), 0); if (want - got > bv) { bv = want - got; bestCh = ch; } }
-    const mi = s.cells.findIndex(c => c && c.g !== undefined && B.MACHINES[L.gens[c.g].k].ch === bestCh);
-    if (mi >= 0 && s.energy > 0) return hintOn([cells[mi]], `Bake more ${B.CHAINS[bestCh].name.toLowerCase()}!`);
+    const mi = L.gens.findIndex(m => B.MACHINES[m.k].ch === bestCh);
+    if (mi >= 0 && s.energy > 0) return hintOn([document.querySelector(`.mach[data-m="${mi}"]`)], `Bake more ${B.CHAINS[bestCh].name.toLowerCase()}!`);
     sfx.nope(); say("💡 Try Undo, or start the level over from the ☰ menu.");
   };
 
@@ -592,8 +680,8 @@
   }
 
   // ---------- buttons ----------
-  $("playBtn").onclick = () => { const g = store.get("game", null); if (g && g.n === Math.min(unlocked, N) && g.s) { resume(g); } else startLevel(Math.min(unlocked, N)); };
-  function resume(g) { lvl = g.n; L = LEVELS[lvl - 1]; s = g.s; history = []; sel = -1; finished = false; $("lvlTitle").textContent = `Level ${lvl}`; say("Welcome back!"); screen("game"); render(); layout(); }
+  $("playBtn").onclick = () => { const g = store.get("game", null); if (g && g.n === Math.min(unlocked, N) && g.s && g.s.seats) { resume(g); } else startLevel(Math.min(unlocked, N)); };
+  function resume(g) { lvl = g.n; L = LEVELS[lvl - 1]; s = g.s; history = []; sel = -1; finished = false; $("lvlTitle").textContent = `Level ${lvl}`; say("Welcome back!"); screen("game"); setupCafe(); render(); layout(); }
   $("levelsBtn").onclick = openLevels;
   $("shopBtn").onclick = openShop;
   $("shopClose").onclick = () => hide("shop");
@@ -606,7 +694,7 @@
   $("mLevels").onclick = () => { hide("menu"); openLevels(); };
   $("mSound").onclick = () => setSound(!soundOn);
   $("soundBtn").onclick = () => setSound(!soundOn);
-  $("undoBtn").onclick = () => { if (!history.length || finished) return; s = history.pop(); sel = -1; clearHint(); hide("lose"); save(); render(); sfx.move(); say("Undone."); };
+  $("undoBtn").onclick = () => { if (!history.length || finished) return; s = history.pop(); sel = -1; incoming = -1; clearHint(); hide("lose"); save(); render(); syncCustomers(); sfx.move(); say("Undone."); };
   $("loseUndo").onclick = () => { if (!popReady()) return; hide("lose"); $("undoBtn").onclick(); };
   $("loseRetry").onclick = () => { if (!popReady()) return; startLevel(lvl); };
   $("tipOk").onclick = () => { if (!popReady()) return; hide("tip"); };
@@ -631,6 +719,7 @@
   // read-only peek for automated tests
   window.__mb = { get s() { return B.clone(s); }, get L() { return L; }, get lvl() { return lvl; }, get coins() { return coins; }, get finished() { return finished; }, get owned() { return owned.slice(); } };
 
+  CAFE.init($("cafe"));
   screen("home");
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 })();
