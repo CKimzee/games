@@ -110,6 +110,14 @@
 
   /* ---------- Hints ---------- */
   .hint-btn { background: rgba(255,207,74,0.25); border-color: #e0a92a; }
+  #delBox { z-index: 40; background: rgba(12,10,30,0.97); }
+  #delWho { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 18px; }
+  #delType { font: inherit; font-size: 24px; text-align: center; letter-spacing: 3px; width: min(260px, 80%); padding: 8px; border-radius: 12px; border: 3px solid #b9474f; background: #fff; color: #222; -webkit-user-select: text; user-select: text; }
+  .row-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn.danger { background: #b9474f; }
+  .btn.danger:disabled { opacity: 0.35; }
+  .trash-head { margin: 14px 0 4px; font-size: 18px; }
+  .prow.trash { opacity: 0.85; }
   #hintBox { background: rgba(12,10,30,0.92); padding: 10px; justify-content: flex-start; z-index: 9; }
   .hint-card { background: #241f4a; border: 4px solid var(--gold); border-radius: 22px; width: min(820px, 100%); max-height: 100%; overflow-y: auto;
     display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 16px 16px; }
@@ -531,6 +539,14 @@
   <div id="parentList"></div>
   <button class="btn" id="parentClose">Done</button>
 </div>
+<div class="overlay" id="delBox">
+  <h2>Delete this hero?</h2>
+  <div id="delWho"></div>
+  <p style="font-size:17px">It moves to <b>Recently deleted</b> in this Grown-ups page, where you can bring it back for 30 days.</p>
+  <label for="delType" style="font-size:18px">To delete, type <b>DELETE</b>:</label>
+  <input id="delType" type="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" maxlength="12" enterkeyhint="done">
+  <div class="row-btns"><button class="btn" id="delCancel">Keep this hero</button><button class="btn danger" id="delGo" disabled>Delete</button></div>
+</div>
 
 <script src="sprites.js"></script>
 <script src="monsters.js"></script>
@@ -554,6 +570,10 @@
   };
   let slots = store.get("slots", [null, null, null, null]);
   const saveSlots = () => store.set("slots", slots);
+  // Deleted heroes wait here for 30 days, so a grown-up can bring one back
+  const KEEP_DAYS = 30;
+  let trash = store.get("trash", []).filter(x => x && x.h && Date.now() - x.at < KEEP_DAYS * 864e5);
+  store.set("trash", trash);
   slots = slots.map(h => h ? MATH.migrate(h) : h); saveSlots(); // older heroes move to the Georgia-standards list
   // Volumes 0-100. Older on/off settings carry over (off = 0).
   let musicVol = store.get("musicVol", store.get("music", true) === false ? 0 : 60);
@@ -1576,17 +1596,51 @@
           prog.appendChild(r);
         });
       });
-      const del = mk("Delete", () => {
-        if (del.dataset.armed) { slots[i] = null; saveSlots(); openParent(); return; }
-        del.dataset.armed = "1"; del.textContent = "Tap again to delete"; del.style.background = "#b9474f";
-        setTimeout(() => { if (del.isConnected) { delete del.dataset.armed; del.textContent = "Delete"; del.style.background = ""; } }, 3000);
-      });
+      mk("Delete", () => askDelete(i));
       row.appendChild(prog);
       list.appendChild(row);
     });
     if (!any) list.innerHTML = `<p style="font-size:18px">No heroes yet. Tap a ＋ to make one.</p>`;
+    // Recently deleted heroes, with a way back
+    if (trash.length) {
+      const hd = document.createElement("h3"); hd.className = "trash-head"; hd.textContent = `🗑️ Recently deleted (kept ${KEEP_DAYS} days)`; list.appendChild(hd);
+      trash.forEach((x, k) => {
+        const row = document.createElement("div"); row.className = "prow trash";
+        row.appendChild(spriteThumb(x.h.cls, 40));
+        const info = document.createElement("div"); info.className = "info";
+        const days = Math.max(1, Math.ceil((KEEP_DAYS * 864e5 - (Date.now() - x.at)) / 864e5));
+        info.textContent = `${HEROES.find(y => y.id === x.h.cls).name} (was slot ${x.slot + 1}) · 🏆 ${x.h.beaten} · ${MATH.GRADE_NAMES[MATH.SKILLS[x.h.level].grade]} · gone for good in ${days} day${days === 1 ? "" : "s"}`;
+        row.appendChild(info);
+        const b = document.createElement("button"); b.className = "btn small"; b.textContent = "Bring back";
+        b.onclick = () => {
+          const to = slots[x.slot] ? slots.findIndex(z => !z) : x.slot;
+          if (to < 0) { info.textContent = "All 4 hero slots are full. Free one up first, then bring this hero back."; return; }
+          slots[to] = x.h; trash.splice(k, 1); saveSlots(); store.set("trash", trash); sfx.right(); openParent();
+        };
+        row.appendChild(b); list.appendChild(row);
+      });
+    }
     $("parentBox").classList.add("show");
   }
+  // Deleting takes typing DELETE, and even then the hero waits in Recently deleted for 30 days.
+  let delSlot = -1, delAt = 0;
+  function askDelete(i) {
+    const h = slots[i]; if (!h) return;
+    delSlot = i; delAt = performance.now();
+    const who = $("delWho"); who.innerHTML = "";
+    who.appendChild(spriteThumb(h.cls, 64));
+    const t = document.createElement("div"); t.textContent = `${HEROES.find(x => x.id === h.cls).name} (slot ${i + 1}) · 🏆 ${h.beaten} beaten`; who.appendChild(t);
+    $("delType").value = ""; $("delGo").disabled = true;
+    $("delBox").classList.add("show");
+  }
+  $("delType").addEventListener("input", () => { $("delGo").disabled = $("delType").value.trim().toUpperCase() !== "DELETE"; });
+  $("delCancel").onclick = () => { $("delType").blur(); $("delBox").classList.remove("show"); };
+  $("delGo").onclick = () => {
+    if ($("delType").value.trim().toUpperCase() !== "DELETE" || performance.now() - delAt < 500 || !slots[delSlot]) return;
+    trash.unshift({ h: slots[delSlot], slot: delSlot, at: Date.now() }); store.set("trash", trash);
+    slots[delSlot] = null; saveSlots();
+    $("delType").blur(); $("delBox").classList.remove("show"); openParent();
+  };
   $("parentClose").onclick = () => { $("parentBox").classList.remove("show"); renderSlots(); };
 
   // Computer keyboard: number keys, Backspace, Enter
