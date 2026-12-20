@@ -1,72 +1,93 @@
-// Builds Merge Bakery's puzzle levels (levels.js). Run: node tools/mb-levels.js  (takes a few minutes)
-// Each level: a board size, machines with fixed recipe lists, a line of customers (some impatient),
-// gift boxes and leftovers. solver.js finds par (fewest ⚡); a careless player (merges as soon as it
-// can, never plans) is the yardstick. Of several candidates, the one where planning pays off most is kept.
+// Builds Merge Bakery's 60 recipe levels (levels.js). Run: node tools/mb-levels.js   (takes several minutes)
+//
+// Each level: a board size, pantry sources (flour sack, sugar jar, coffee grinder, and a fridge that goes round a
+// fixed rotation of eggs, milk and butter), a line of customers (some in a hurry) and, later, leftovers on the
+// board. solver.js finds par (fewest ⚡). A "one-step thinker" (the same solver keeping only its single best idea
+// each step) is the yardstick: of several candidates, the one where looking ahead pays off most is kept.
+//
+// The ramp follows lessons from other games: a new recipe about every 6 levels, and when something new arrives the
+// level eases off (roomier board, smaller orders, nobody in a hurry) before the pressure climbs again (Overcooked).
+// Energy is generous enough that a sensible plan finishes; stars reward the clever plan (Opus Magnum).
 const S = require("../solver.js"), fs = require("fs"), path = require("path");
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const COUNT = 60, TRIES = +(process.env.TRIES || 10);
-const CHAINS = ["bread", "sweets", "breakfast", "drinks"], GEN = { bread: "oven", sweets: "mixer", breakfast: "fridge", drinks: "espresso" };
-// what each level asks for
+const INTRO = { bread: 1, sweets: 5, breakfast: 11, drinks: 23 }, HURRY = 17, LEFTOVERS = 31;
+const FRIDGE_FOR = { bread: "egg", sweets: "butter", breakfast: "milk", drinks: "milk" };
+const SRC = { flour: "sack", sugar: "jar", beans: "grinder" };
 function spec(n) {
-  const machines = n < 11 ? 1 : n < 26 ? 2 : n < 40 ? 3 : 4;
-  const [w, h] = n < 5 ? [4, 4] : n < 11 ? [4, 5] : n < 20 ? [5, 5] : n < 33 ? [5, 6] : [6, 6];
+  const chains = Object.keys(INTRO).filter(ch => n >= INTRO[ch]);
+  const newest = chains[chains.length - 1];
+  const fresh = [5, 6, 11, 12, 17, 18, 23, 24, 31].includes(n);          // something new arrived: ease off
+  let [w, h] = n <= 2 ? [4, 4] : n <= 4 ? [4, 5] : n <= 16 ? [5, 5] : n <= 30 ? [5, 6] : [6, 6];
+  if (fresh && h < 6) h++;
+  const hi = (n < 21 ? 3 : n < 45 ? 4 : 5) - (fresh ? 1 : 0);   // biggest treat asked for
   return {
-    chains: CHAINS.slice(0, machines), w, h,
-    triple: n >= 5,
-    orders: n <= 2 ? 3 : n <= 4 ? 4 : Math.min(8, 3 + Math.floor(n / 7)),
-    maxLv: n === 1 ? 2 : n < 5 ? 3 : Math.min(6, 3 + Math.floor((n - 5) / 11)),
-    boxes: n < 15 ? 0 : Math.min(5, 1 + Math.floor((n - 15) / 8)),
-    leftovers: n < 33 ? 0 : Math.min(4, 1 + Math.floor((n - 33) / 8)),
-    impatient: n < 20 ? 0 : Math.min(0.45, 0.2 + (n - 20) * 0.006),
-    own: machines === 1 ? 1 : 0.78,
-    lucky: n < 8 ? 0 : 0.06,
-    // target par range (fewest ⚡) so levels grow steadily
-    parLo: Math.max(4, Math.round(4 + n * 0.4)), parHi: Math.round(12 + n * 0.8)
+    n, chains, newest, w, h, fresh,
+    triple: n >= 3,
+    orders: n <= 2 ? 3 : Math.min(7, 3 + Math.floor(n / 10)),
+    lv: [2, Math.max(2, n <= 2 ? 2 : hi)],
+    hurry: n < HURRY || (fresh && n !== HURRY) ? 0 : Math.min(0.4, 0.2 + (n - HURRY) * 0.006),
+    leftovers: n < LEFTOVERS ? 0 : Math.min(4, 1 + Math.floor((n - LEFTOVERS) / 7)),
+    par: [Math.round(8 + n * 0.5), Math.round(18 + n * 0.8)]
   };
 }
-function make(n, attempt) {
-  const sp = spec(n), R = rng(n * 7919 + attempt * 104729 + 17), pick = a => a[Math.floor(R() * a.length)];
-  const L = { n, w: sp.w, h: sp.h, chains: sp.chains, triple: sp.triple, gens: [], orders: [], boxes: [], items: [] };
-  sp.chains.forEach(ch => L.gens.push({ k: GEN[ch], seq: Array.from({ length: 80 }, () => [R() < sp.own ? ch : pick(sp.chains), R() < sp.lucky ? 2 : 1]) }));
-  const newest = sp.chains[sp.chains.length - 1];
+function make(sp, attempt) {
+  const R = rng(sp.n * 7919 + attempt * 104729 + 31), pick = a => a[Math.floor(R() * a.length)];
+  const ings = new Set(); S.RECIPES.forEach(([a, b, ch]) => { if (sp.chains.includes(ch)) { ings.add(a); ings.add(b); } });
+  const gens = [];
+  for (const i of ["flour", "sugar", "beans"]) if (ings.has(i)) gens.push({ k: SRC[i], seq: Array(90).fill(i) });
+  const fridgeItems = [...new Set(sp.chains.map(ch => FRIDGE_FOR[ch]))];
+  const cyc = fridgeItems.slice(); while (cyc.length < Math.min(5, fridgeItems.length + 2)) cyc.push(pick(fridgeItems));
+  for (let i = cyc.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [cyc[i], cyc[j]] = [cyc[j], cyc[i]]; }
+  gens.push({ k: "fridge", seq: Array.from({ length: 90 }, (_, i) => cyc[i % cyc.length]), cycle: cyc });
+  const orders = [];
   for (let k = 0; k < sp.orders; k++) {
-    const ch = sp.chains.length > 1 && R() < 0.35 ? newest : pick(sp.chains);
-    let lv = Math.max(2, sp.maxLv - 2 + Math.floor(R() * 3)); lv = Math.min(lv, sp.maxLv);
-    const wait = k > 0 && R() < sp.impatient ? 4 + Math.floor(R() * 5) : null;   // the first customer is always patient
-    L.orders.push(wait ? [ch, lv, wait] : [ch, lv]);
+    const ch = (sp.fresh && k === 0 && INTRO[sp.newest] === sp.n) || (sp.chains.length > 1 && R() < (sp.fresh ? 0.45 : 0.3)) ? sp.newest : pick(sp.chains);
+    const lv = sp.lv[0] + Math.floor(R() * (sp.lv[1] - sp.lv[0] + 1));
+    // the first customer is always patient; on the level that introduces hurrying, the second one is in a hurry
+    const wait = (k > 0 && R() < sp.hurry) || (sp.n === HURRY && k === 1) ? 5 + Math.floor(R() * 5) : null;
+    orders.push(wait ? [ch, lv, wait] : [ch, lv]);
   }
-  // places on the board for boxes and leftovers (the top row stays clear for new treats)
-  const spots = []; for (let r = 1; r < sp.h; r++) for (let c = 0; c < sp.w; c++) spots.push([r, c]);
-  for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
-  for (let b = 0; b < sp.boxes; b++) { const [r, c] = spots.pop(); L.boxes.push({ r, c, ch: pick(sp.chains), lv: 1 + Math.floor(R() * Math.min(3, sp.maxLv - 1)) }); }
-  for (let b = 0; b < sp.leftovers; b++) { const [r, c] = spots.pop(); L.items.push({ r, c, ch: pick(sp.chains), lv: 1 + Math.floor(R() * 2) }); }
-  return L;
+  const items = [];
+  if (sp.leftovers) {
+    const spots = []; for (let r = 1; r < sp.h; r++) for (let c = 0; c < sp.w; c++) spots.push([r, c]);
+    for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+    for (let b = 0; b < sp.leftovers; b++) {
+      const [r, c] = spots.pop();
+      items.push(R() < 0.5 ? { r, c, ing: pick([...ings]) } : { r, c, ch: pick(sp.chains), lv: 1 + Math.floor(R() * 2) });
+    }
+  }
+  return { n: sp.n, w: sp.w, h: sp.h, chains: sp.chains, triple: sp.triple, gens, orders, items };
 }
+// REDO=48,56 rebuilds just those levels (with new candidates) and keeps the rest of levels.js
+const REDO = (process.env.REDO || "").split(",").filter(Boolean).map(Number);
+const old = REDO.length ? eval(fs.readFileSync(path.join(__dirname, "..", "levels.js"), "utf8").replace("const LEVELS =", "(").replace(/;\s*$/, ")")) : null;
+const SEED_SHIFT = REDO.length ? +(process.env.SHIFT || 5000) : 0;
 const levels = [], t0 = Date.now();
 for (let n = 1; n <= COUNT; n++) {
-  const sp = spec(n); let best = null;
-  let fallback = null;
-  for (let a = 0; a < TRIES * 3 && (!best || a < TRIES); a++) {
-    const L = make(n, a), r = S.solve(L, { width: 400, maxUsed: Math.round(sp.parHi * 1.3) });   // quick look; the kept level gets a wider search below
+  if (old && !REDO.includes(n)) { levels.push(old[n - 1]); continue; }
+  let sp = spec(n), best = null, fallback = null;
+  for (let a = 0; a < TRIES * 8 && (!best || a < TRIES); a++) {
+    // nothing winnable yet? ease off a step: fewer customers in a hurry, then one order fewer
+    if (!fallback && a > 0 && a % (TRIES * 2) === 0) { sp = { ...sp, hurry: sp.hurry / 2, orders: Math.max(3, sp.orders - (a >= TRIES * 4 ? 1 : 0)) }; console.log(`  (level ${n}: easing off)`); }
+    const L = make(sp, a + SEED_SHIFT), r = S.solve(L, { width: 500, maxUsed: Math.round(sp.par[1] * 1.6) });
     if (r.par == null) continue;
-    if (!fallback || Math.abs(r.par - sp.parLo) < Math.abs(fallback.par - sp.parLo)) fallback = { L, par: r.par };
-    if (r.par < sp.parLo || r.par > sp.parHi) continue;
-    const c = S.careless(L);
-    // early levels must be finishable by a careless player within the energy given (they're for learning)
-    const energy = Math.ceil(r.par * (n < 10 ? 1.8 : n < 25 ? 1.5 : 1.35)) + 2;
-    if (n < 10 && (c == null || c > energy)) continue;
-    const gap = c == null ? 2 : (c - r.par) / r.par;           // how much planning pays off
-    const score = gap - Math.abs(r.par - (sp.parLo + sp.parHi) / 2) / 100;
-    if (!best || score > best.score) best = { L, par: r.par, careless: c, energy, score };
+    if (!fallback || Math.abs(r.par - sp.par[0]) < Math.abs(fallback.par - sp.par[0])) fallback = { L, par: r.par };
+    if (r.par < sp.par[0] || r.par > sp.par[1]) continue;
+    const quick = S.solve(L, { width: 1, maxUsed: r.par * 3 }).par;
+    const gap = quick == null ? 2 : (quick - r.par) / r.par;   // how much looking ahead pays off
+    const score = gap - Math.abs(r.par - (sp.par[0] + sp.par[1]) / 2) / 200;
+    if (!best || score > best.score) best = { L, par: r.par, quick, score };
   }
-  if (!best && fallback) { const c = S.careless(fallback.L); best = { L: fallback.L, par: fallback.par, careless: c, energy: Math.ceil(fallback.par * 1.6) + 2 }; console.log("  (level " + n + ": nothing in the target range, using the closest)"); }
+  if (!best && fallback) { best = { L: fallback.L, par: fallback.par, quick: S.solve(fallback.L, { width: 1, maxUsed: fallback.par * 3 }).par }; console.log(`  (level ${n}: nothing in the target range, using the closest)`); }
   if (!best) throw new Error("no level " + n);
-  const wide = S.solve(best.L, { width: 2500, maxUsed: best.par });   // a wider search can only find a shorter way
-  if (wide.par != null && wide.par < best.par) { best.par = wide.par; best.energy = Math.ceil(wide.par * (n < 10 ? 1.8 : n < 25 ? 1.5 : 1.35)) + 2; }
-  const L = best.L; L.par = best.par; L.energy = best.energy; L.careless = best.careless;
+  const wide = S.solve(best.L, { width: 2500, maxUsed: best.par });   // a wider beam sometimes finds a shorter way
+  const L = best.L;
+  L.par = wide.par != null && wide.par < best.par ? wide.par : best.par;
+  L.energy = Math.ceil(L.par * (n < 10 ? 1.7 : n < 30 ? 1.5 : 1.4)) + 3;
   levels.push(L);
-  console.log(`L${n}: ${L.w}x${L.h} ${L.chains.length} machine(s) orders ${L.orders.map(o => o[0].slice(0, 2) + o[1] + (o[2] ? "⏳" + o[2] : "")).join(" ")} boxes ${L.boxes.length} | par ${L.par} careless ${L.careless ?? "can't finish"} energy ${L.energy}  (${Math.round((Date.now() - t0) / 1000)}s)`);
+  console.log(`L${n}: ${L.w}x${L.h} ${L.chains.join("+")}${sp.fresh ? " (eased)" : ""} | orders ${L.orders.map(o => o[0].slice(0, 5) + o[1] + (o[2] ? "⏳" + o[2] : "")).join(" ")} | fridge ${L.gens[L.gens.length - 1].cycle.join(",")} | par ${L.par} one-step ${best.quick ?? "can't finish"} energy ${L.energy} (${Math.round((Date.now() - t0) / 1000)}s)`);
 }
 fs.writeFileSync(path.join(__dirname, "..", "levels.js"),
-  "// Merge Bakery levels, made by tools/mb-levels.js. par = fewest ⚡ the solver found; careless = a player who never plans.\n" +
+  "// Merge Bakery recipe levels, made by tools/mb-levels.js. par = fewest ⚡ the solver found.\n" +
   "const LEVELS = [\n" + levels.map(L => JSON.stringify(L)).join(",\n") + "\n];\n");

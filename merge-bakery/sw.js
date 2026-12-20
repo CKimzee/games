@@ -1,5 +1,5 @@
 // Keeps Merge Bakery working offline. Bump VERSION whenever you upload new files.
-const VERSION = "merge-bakery-v10";
+const VERSION = "merge-bakery-v11";
 const PREFIX = "merge-bakery-v"; // all games share one site, so only clear this game's own old copies
 const FILES = ["./", "index.html", "bakery.js", "cafe.js", "solver.js", "levels.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
@@ -36,7 +36,6 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (MOVED) return;
   if (e.request.method !== "GET") return;
-  if (new URL(e.request.url).pathname.includes("/lab/")) return;   // the test page always loads fresh from the web
   e.respondWith(
     caches.open(VERSION).then(cache =>
       cache.match(e.request).then(cached => {

@@ -65,6 +65,7 @@
   .bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); border: 6px solid transparent; border-top-color: #4a2c17; }
   .bubble .e { font-size: max(22px, calc(var(--sceneW) * 0.055)); line-height: 1.1; }
   .bubble .nm { font-size: max(10px, calc(var(--sceneW) * 0.02)); font-weight: 700; line-height: 1.1; white-space: nowrap; }
+  .bubble .how { font-size: max(10px, calc(var(--sceneW) * 0.019)); line-height: 1.1; opacity: 0.85; }
   .bubble.ready { border-color: #2f8a3a; background: #effff0; }
   .bubble.ready::after { border-top-color: #2f8a3a; }
   .bubble.ready::before { content: "✓"; position: absolute; right: -9px; top: -9px; width: 20px; height: 20px; border-radius: 50%; background: #4caf50; color: #fff; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
@@ -81,6 +82,7 @@
   .bubble .wait.low { background: #ffd6d6; border-color: #d0342c; color: #b0201a; animation: pulse 0.7s ease-in-out infinite; }
   @keyframes pulse { 50% { transform: scale(1.15); } }
   .cell.match3 { outline: 3px solid #f2b134; outline-offset: -2px; }
+  .cell.ing { background: #fdf3df; box-shadow: inset 0 0 0 2px #e9d3a8; }
   #line { position: absolute; right: 2%; top: 3%; background: rgba(255,246,232,0.92); border-radius: 999px; padding: 1px 8px; font-size: max(10px, calc(var(--sceneW) * 0.024)); font-weight: 800; }
   #line:empty { display: none; }
   #fly { position: fixed; z-index: 30; pointer-events: none; font-size: calc(var(--cell) * 0.66); line-height: 1; transform: translate(-50%, -50%); display: none; }
@@ -190,6 +192,7 @@
     <button class="btn" id="undoBtn">↩︎ Undo</button>
     <button class="btn" id="hintBtn">💡 Hint</button>
     <button class="btn" id="trash" aria-label="Trash: drag a treat here">🗑️</button>
+    <button class="btn" id="bookBtn" aria-label="Recipe book">📖</button>
   </footer>
 </section>
 <div id="ghost"></div><div id="fly"></div>
@@ -201,6 +204,12 @@
   <button class="btn big" id="tipOk">Got it!</button>
 </div></div>
 
+<div class="overlay" id="book"><div class="card">
+  <h3>📖 Recipes</h3>
+  <div id="bookList" style="font-size:22px;line-height:1.8"></div>
+  <p style="font-size:15px">After that, merge as usual: two matching treats make the next one, three side by side make two.</p>
+  <button class="btn big" id="bookOk">Got it</button>
+</div></div>
 <div class="overlay" id="win"><div class="card">
   <h3 id="winTitle">Orders done! 🎉</h3>
   <div class="stars" id="winStars"></div>
@@ -254,6 +263,7 @@
     get(k, d) { try { const v = localStorage.getItem("mb:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem("mb:" + k, JSON.stringify(v)); } catch {} }
   };
+  if (store.get("rules", 1) < 2) { ["best", "stars", "unlocked", "game", "tips"].forEach(k => { try { localStorage.removeItem("mb:" + k); } catch {} }); store.set("rules", 2); }
   let coins = store.get("coins", 0), best = store.get("best", {}), stars = store.get("stars", {}), unlocked = store.get("unlocked", 1), owned = store.get("owned", []), tips = store.get("tips", {});
 
   // ---------- sound (soft and short) ----------
@@ -371,16 +381,16 @@
   function show(id, delay = 0) { const go = () => { $(id).classList.add("show"); popAt = performance.now(); }; delay ? setTimeout(go, delay) : go(); }
   const hide = id => $(id).classList.remove("show");
   const TIPS = {
-    1:  ["🥐", "Welcome to the bakery!", "Tap the oven on the counter to bake (it uses ⚡1). The little card above it shows what it will make next. Drag two matching treats together to make the next one: 🌾 + 🌾 = 🫓. When you have what a customer wants, tap their speech bubble (or drag the treat onto it). Use less ⚡ for more stars and coins!"],
-    3:  ["🧺", "Mind the space", "The board is small! When it's full, machines can't bake. Merge treats, serve customers, or toss what you don't need in the 🗑️."],
-    5:  ["✨", "3 for 2!", "Put three matching treats side by side, then drag one onto another: you get TWO of the next treat instead of one. Saving up for a 3 takes space, but it saves ⚡."],
-    11: ["🎂", "The mixer!", "The pink mixer makes sweets 🍬. Check what each machine makes next: sometimes a machine makes a treat from another chain."],
-    15: ["🎀", "Gift boxes", "Wrapped treats can't be moved. Drag a matching treat onto one to unwrap it into the next treat up. Or leave it be if you don't need it!"],
-    20: ["⏳", "In a hurry", "Some customers can't wait long. The ⏳ number is how many more machine taps they'll wait. Merging and serving don't use up their patience, only baking does."],
-    26: ["🥚", "The fridge!", "The fridge makes breakfast treats: 🥚 → 🥛 → 🧈 → 🥞…"],
-    33: ["🧺", "Leftovers", "Some treats are already on the board. Use them if you can, or toss them to make room."],
-    40: ["☕", "The espresso machine!", "The espresso machine makes drinks: 🫘 → ☕ → 🍵 → 🧃… Now you have four machines to juggle."]
+    1:  ["🥐", "Welcome to the bakery!", "Tap the flour sack and the fridge to get ingredients (each tap uses ⚡1). Drag 🌾 Flour onto 🥚 Egg to make 🫓 Dough. Then merge: two Doughs make a 🥨 Pretzel. Each customer's bubble shows what they want and how it starts. Tap 📖 any time for the recipes."],
+    3:  ["✨", "3 for 2!", "Put three matching treats side by side, then drag one onto another: you get TWO of the next treat. Saving up for three takes room on the board, but it saves ⚡."],
+    5:  ["🍪", "Sugar + butter", "The sugar jar is open! 🍬 Sugar + 🧈 Butter = 🍪 Cookie. The fridge now hands out eggs AND butter, in the order shown on its card."],
+    11: ["🥣", "Sharing the flour", "🌾 Flour + 🥛 Milk makes 🥣 Batter for pancakes. Flour now goes into two recipes, so plan which one gets it!"],
+    17: ["⏳", "In a hurry", "Some customers can't wait long. The ⏳ number is how many more taps they'll wait. Mixing, merging and serving don't use up their patience."],
+    23: ["☕", "Coffee time", "🥛 Milk + 🫘 Coffee Beans = ☕ Coffee. Now milk is wanted by batter AND coffee."],
+    31: ["🧺", "Leftovers", "Some ingredients and treats are already on the board. Use them if you can, or toss them to make room."]
   };
+
+
 
   function maybeTip(n, force) {
     const t = TIPS[n]; if (!t || (tips[n] && !force)) return;
@@ -390,7 +400,7 @@
 
   // ---------- a level ----------
   let L, s, history = [], lvl = 1, sel = -1, finished = false;
-  const nameOf = c => B.CHAINS[c.ch].names[c.lv - 1], emojiOf = c => B.CHAINS[c.ch].items[c.lv - 1];
+  const nameOf = c => B.name(c), emojiOf = c => B.emoji(c);
   function startLevel(n) {
     lvl = n; L = LEVELS[n - 1]; s = B.start(L); history = []; sel = -1; finished = false;
     store.set("game", null);
@@ -399,7 +409,7 @@
     hideAll(); screen("game"); buildBoard(); setupCafe(); render(); layout(); maybeTip(n);
   }
   function save() { if (!finished) store.set("game", { n: lvl, s }); }
-  function hideAll() { ["win", "lose", "menu", "levels", "shop", "tip"].forEach(hide); }
+  function hideAll() { ["win", "lose", "menu", "levels", "shop", "tip", "book"].forEach(hide); }
   function screen(id) { ["home", "game"].forEach(x => $(x).classList.toggle("on", x === id)); if (id === "home") { drawScene(); showCoins(); $("playBtn").textContent = `Play level ${Math.min(unlocked, N)} ▶`; } }
   function say(t) { $("info").textContent = t; }
   function commit(n, sound) {
@@ -425,14 +435,16 @@
       if (!c) { sp.textContent = ""; }
       else {
         sp.textContent = emojiOf(c); if (c.box) d.classList.add("box");
-        const lv = document.createElement("i"); lv.className = "lv"; lv.textContent = c.lv; d.appendChild(lv);
+        if (c.ing) d.classList.add("ing");
+        else { const lv = document.createElement("i"); lv.className = "lv"; lv.textContent = c.lv; d.appendChild(lv); }
       }
       if (i === sel) d.classList.add("sel");
       if (i === incoming) d.classList.add("incoming");
     });
-    if (sel >= 0 && B.isItem(s.cells[sel])) { const a = s.cells[sel]; s.cells.forEach((c, j) => { if (j !== sel && B.canMerge(a, c)) cells[j].classList.add("match"); }); }
+    if (sel >= 0 && s.cells[sel]) { const a = s.cells[sel]; s.cells.forEach((c, j) => { if (j !== sel && (B.canMerge(a, c) || B.canMix(a, c, L))) cells[j].classList.add("match"); }); }
     if (s.spawned !== undefined) { const d = cells[s.spawned]; d.classList.add("pop"); delete s.spawned; }
     if (s.merged !== undefined) { s.merged.forEach(i => cells[i].classList.add("pop", "spark")); delete s.merged; }
+    if (s.mixed !== undefined) { cells[s.mixed].classList.add("pop", "spark"); delete s.mixed; }
     renderBubbles(); renderPreviews();
     // status
     $("energy").innerHTML = `⚡ <b>${s.energy}</b> left`; $("energy").classList.toggle("low", s.energy <= Math.max(3, L.energy * 0.1));
@@ -504,7 +516,7 @@
     if (t && t.order !== undefined) document.querySelector(`.bubble[data-k="${t.order}"]`)?.classList.add("drop");
     if (t && t.trash) $("trash").classList.add("drop");
     document.querySelectorAll(".match3").forEach(x => x.classList.remove("match3"));
-    if (t && t.cell !== undefined && t.cell !== drag.i) { const c3 = B.thirdFor(s, L, drag.i, t.cell); if (c3 >= 0) { cells[t.cell].classList.add("match3"); cells[c3].classList.add("match3"); } }
+    if (t && t.cell !== undefined && t.cell !== drag.i) { const c3 = B.thirdFor(s, L, drag.i, t.cell); if (c3 >= 0) { cells[t.cell].classList.add("match3"); cells[c3].classList.add("match3"); } if (B.canMix(s.cells[drag.i], s.cells[t.cell], L)) cells[t.cell].classList.add("match3"); }
   });
   function endDrag(e, cancel) {
     if (!drag || e.pointerId !== drag.id) return;
@@ -520,6 +532,7 @@
       const a = s.cells[d.i], b = s.cells[t.cell];
       const n = B.move(s, L, d.i, t.cell);
       if (!n) { sfx.nope(); shake(cells[t.cell]); render(); return; }
+      if (n.mixed !== undefined) { const made = n.cells[n.mixed]; commit(n, () => { sfx.merge(1); sfx.bake(); }); say(`${nameOf(a)} + ${nameOf(b)} = ${nameOf(made)} ${emojiOf(made)}!`); return; }
       const up = { ch: a.ch, lv: a.lv + 1 };
       if (n.triple) { commit(n, () => { sfx.merge(a.lv + 1); sfx.merge(a.lv + 2); }); say(`✨ 3 for 2! Three ${nameOf(a)} made two ${nameOf(up)}!`); }
       else if (n.unboxed) { commit(n, () => sfx.merge(a.lv + 1)); say(`Unwrapped a ${nameOf(up)}! 🎀`); }
@@ -539,8 +552,12 @@
     // a treat: select it and say what it is
     sel = sel === i ? -1 : i; render();
     if (sel < 0) return;
+    if (c.ing) {
+      const uses = B.RECIPES.filter(([x, y, chn]) => L.chains.includes(chn) && (x === c.ing || y === c.ing)).map(([x, y, chn]) => { const other = x === c.ing ? y : x; return `+ ${B.ING[other].e} ${B.ING[other].name} = ${B.CHAINS[chn].items[0]} ${B.CHAINS[chn].names[0]}`; });
+      say(`${emojiOf(c)} ${nameOf(c)}: ${uses.length ? uses.join(", or ") : "not used in this level's recipes"}`); return;
+    }
     const ch = B.CHAINS[c.ch], next = c.lv < B.MAX ? `two make ${ch.names[c.lv]} ${ch.items[c.lv]}` : "the best in its chain!";
-    say(`${emojiOf(c)} ${nameOf(c)} (level ${c.lv} of ${B.MAX}): ${next}${c.box ? ". Drag a match onto it to unwrap it." : ""}`);
+    say(`${emojiOf(c)} ${nameOf(c)} (level ${c.lv} of ${B.MAX}): ${next}`);
   }
   function serveOrder(k, from) {
     if (!CAFE.arrived(k)) return;
@@ -552,24 +569,24 @@
   $("sceneUI").addEventListener("pointerup", e => { const o = e.target.closest(".bubble"); if (o && !drag && !finished) serveOrder(+o.dataset.k); });
 
   // ---------- the café: machines on the counter, customers at the counter ----------
-  const MACHINE_ORDER = ["oven", "mixer", "fridge", "espresso"];
+  const SPOTS = ["sack", "jar", "fridge", "grinder"];
   let shown = [null, null, null], incoming = -1, flyTimer = null;
   const seedFor = id => lvl * 131 + id * 17 + 3;
+  const genAt = spot => L.gens.findIndex(g => B.SPOT[g.k] === spot);
   function setupCafe() {
-    CAFE.setMachines(MACHINE_ORDER, L.gens.length); CAFE.setFlair(owned);
+    CAFE.setMachines(SPOTS, SPOTS.map((k, i) => genAt(i) >= 0)); CAFE.setFlair(owned);
     CAFE.clear(); CAFE.placeBaker(73); shown = [null, null, null]; incoming = -1;
     const ui = $("sceneUI"); ui.innerHTML = "";
-    MACHINE_ORDER.forEach((k, i) => {
-      const b = document.createElement("button"); b.className = "mach"; b.dataset.m = i;
-      const open = i < L.gens.length;
-      b.setAttribute("aria-label", open ? B.MACHINES[k].name : "Locked machine");
-      b.disabled = !open;
-      if (open) { const z = document.createElement("span"); z.className = "zap"; z.textContent = "⚡1"; b.appendChild(z); b.onclick = () => tapMachine(i); }
+    SPOTS.forEach((k, i) => {
+      const g = genAt(i), b = document.createElement("button"); b.className = "mach"; b.dataset.m = i; b.dataset.g = g;
+      b.setAttribute("aria-label", g >= 0 ? B.SOURCES[k].name : "Not in this level");
+      b.disabled = g < 0;
+      if (g >= 0) { const z = document.createElement("span"); z.className = "zap"; z.textContent = "⚡1"; b.appendChild(z); b.onclick = () => tapMachine(g); }
       ui.appendChild(b);
     });
     [0, 1, 2].forEach(k => { const z = document.createElement("div"); z.className = "custZone"; z.dataset.k = k; ui.appendChild(z); });
-    // "what's next" cards above each machine
-    L.gens.forEach((m, g) => { const p = document.createElement("div"); p.className = "preview"; p.dataset.m = g; ui.appendChild(p); });
+    // recipe card above the fridge (the others always give the same thing)
+    L.gens.forEach((m, g) => { if (m.k !== "fridge") return; const p = document.createElement("div"); p.className = "preview"; p.dataset.m = B.SPOT[m.k]; p.dataset.g = g; ui.appendChild(p); });
     placeSceneUI();
     syncCustomers(true);
   }
@@ -597,7 +614,7 @@
   }
   function renderPreviews() {
     document.querySelectorAll(".preview").forEach(p => {
-      const next = B.preview(s, L, +p.dataset.m, 3);
+      const next = B.preview(s, L, +p.dataset.g, 3);
       p.innerHTML = ""; p.classList.toggle("empty", !next.length);
       next.forEach(t => { const e = document.createElement("span"); e.textContent = emojiOf(t); if (t.lv > 1) e.className = "lv2"; p.appendChild(e); });
       p.title = next.length ? "Next: " + next.map(nameOf).join(", ") : "";
@@ -611,7 +628,8 @@
       const b = document.createElement("div"); b.className = "bubble"; b.dataset.k = k;
       const e = document.createElement("div"); e.className = "e"; e.textContent = B.CHAINS[o[0]].items[o[1] - 1];
       const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = B.CHAINS[o[0]].names[o[1] - 1];
-      b.append(e, nm);
+      const rc = B.RECIPES.find(r => r[2] === o[0]), how = document.createElement("div"); how.className = "how"; how.textContent = `${B.ING[rc[0]].e}+${B.ING[rc[1]].e}`;
+      b.append(e, nm, how);
       if (B.serveFrom(s, k) >= 0) b.classList.add("ready");
       const w = B.waitLeft(s, k);
       if (w != null) { const t = document.createElement("span"); t.className = "wait" + (w <= 2 ? " low" : ""); t.textContent = `⏳${Math.max(0, w)}`; b.appendChild(t); }
@@ -623,14 +641,14 @@
   // tap a machine: the baker goes over and the treat flies down to the board
   function tapMachine(g) {
     if (finished) return;
-    const btn = document.querySelector(`.mach[data-m="${g}"]`);
+    const btn = document.querySelector(`.mach[data-g="${g}"]`);
     if (s.energy <= 0) { sfx.nope(); shake(btn); say("Out of ⚡! Merge and serve what you have."); return; }
     const n = B.tap(s, L, g);
     if (!n) { sfx.nope(); shake(btn); say("The board is full! Merge treats or toss some in the 🗑️."); return; }
     const to = n.spawned, made = n.cells[to];
     CAFE.walkTo(g).then(() => setTimeout(() => CAFE.bakerHome(), 600));
     incoming = to; commit(n, sfx.bake);
-    say(`The ${B.MACHINES[L.gens[g].k].name.toLowerCase()} made ${made.lv > 1 ? "a lucky " : ""}${nameOf(made)} ${emojiOf(made)}`);
+    say(`From the ${B.SOURCES[L.gens[g].k].name.toLowerCase()}: ${nameOf(made)} ${emojiOf(made)}`);
     const fly = $("fly"), a = btn.getBoundingClientRect(), c = cells[to].getBoundingClientRect();
     clearTimeout(flyTimer);
     fly.textContent = emojiOf(made); fly.style.transition = "none"; fly.style.display = "block";
@@ -642,10 +660,16 @@
   }
   function trashCell(i) {
     const c = s.cells[i], n = B.trash(s, i);
-    if (!n) { sfx.nope(); render(); say(c && c.box ? "Wrapped treats can't go in the trash." : "Only treats can go in the trash."); return; }
+    if (!n) { sfx.nope(); render(); return; }
     commit(n, sfx.trash); say(`Tossed ${nameOf(c)}.`);
   }
-  $("trash").onclick = () => { if (sel >= 0 && B.isItem(s.cells[sel])) trashCell(sel); else say("Drag a treat here to toss it (or tap a treat, then 🗑️)."); };
+  $("bookBtn").onclick = () => {
+    $("bookList").innerHTML = "";
+    B.RECIPES.filter(r => L.chains.includes(r[2])).forEach(([a, b, ch]) => { const d = document.createElement("div"); d.textContent = `${B.ING[a].e} + ${B.ING[b].e} = ${B.CHAINS[ch].items[0]}  (${B.ING[a].name} + ${B.ING[b].name} = ${B.CHAINS[ch].names[0]})`; $("bookList").appendChild(d); });
+    show("book");
+  };
+  $("bookOk").onclick = () => { if (!popReady()) return; hide("book"); };
+  $("trash").onclick = () => { if (sel >= 0 && s.cells[sel]) trashCell(sel); else say("Drag a treat here to toss it (or tap a treat, then 🗑️)."); };
 
   // ---------- 💡 hint ----------
   let hintEls = [];
@@ -661,14 +685,15 @@
       const m = r && r.path && r.path[0];
       if (!m) { sfx.nope(); say("💡 There's no way to finish from here. Try Undo, or start the level over from the ☰ menu."); return; }
       const [ch, lv] = m.t !== undefined ? SOLVER.nameOf(m.t) : [];
-      const find = (ch, lv, box, skip = []) => s.cells.findIndex((c, i) => B.isItem(c) && !skip.includes(i) && c.ch === ch && c.lv === lv && !!c.box === !!box);
+      const find = (ch, lv, box, skip = []) => s.cells.findIndex((c, i) => c && !skip.includes(i) && (ch === "ing" ? c.ing === lv : c.ch === ch && c.lv === lv));
       const name = c => B.CHAINS[c.ch].names[c.lv - 1];
-      if (m.k === "tap") return hintOn([document.querySelector(`.mach[data-m="${m.g}"]`)], `Bake with the ${B.MACHINES[L.gens[m.g].k].name.toLowerCase()}.`);
+      if (m.k === "tap") return hintOn([document.querySelector(`.mach[data-g="${m.g}"]`)], `Tap the ${B.SOURCES[L.gens[m.g].k].name.toLowerCase()}.`);
+      if (m.k === "mix") { const [, a1] = SOLVER.nameOf(m.a), [, b1] = SOLVER.nameOf(m.b); const i = find("ing", a1), j = find("ing", b1); return hintOn([cells[i], cells[j]], `Mix ${B.ING[a1].name} with ${B.ING[b1].name}.`); }
       if (m.k === "serve") { const o = B.orders(s).find(({ k, o }) => o[0] === ch && o[1] === lv && B.waitLeft(s, k) === m.wait) || B.orders(s).find(({ o }) => o[0] === ch && o[1] === lv); if (o) return hintOn([document.querySelector(`.bubble[data-k="${o.k}"]`), cells[B.serveFrom(s, o.k)]], "Serve this customer!"); }
       if (m.k === "m3") { const i = find(ch, lv), j = find(ch, lv, false, [i]), k = find(ch, lv, false, [i, j]); return hintOn([cells[i], cells[j], cells[k]], `Line up these three ${name({ ch, lv })} and merge them: 3 for 2!`); }
       if (m.k === "m2") { const i = find(ch, lv), j = find(ch, lv, false, [i]); return hintOn([cells[i], cells[j]], `Merge these two ${name({ ch, lv })}.`); }
       if (m.k === "unbox") { const i = find(ch, lv), j = find(ch, lv, true); return hintOn([cells[i], cells[j]], `Drag this onto the gift box to unwrap it.`); }
-      if (m.k === "toss") { const i = find(ch, lv); return hintOn([cells[i], $("trash")], `Toss this ${name({ ch, lv })} to make room.`); }
+      if (m.k === "toss") { const i = find(ch, lv); return hintOn([cells[i], $("trash")], `Toss this to make room.`); }
       say("💡 Keep going!");
     }, 30);
   };
@@ -756,6 +781,7 @@
   CAFE.init($("cafe"));
   screen("home");
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
 })();
 </script>
 </body>
