@@ -347,7 +347,7 @@ const CAFE = (() => {
       }
       // sidewalk and street
       R(0, 104, FW, 9, "#d8d2c8"); for (let x = 0; x < FW; x += 16) R(x, 104, 1, 9, "#c4bdb2"); R(0, 104, FW, 1, "#c4bdb2");
-      R(0, 113, FW, 2, "#a9a39a"); R(0, 115, FW, 5, "#6b6f76"); for (let x = (t / 40) % 24 - 24; x < FW; x += 24) R(x, 117, 10, 1, "#e8e4d8");
+      R(0, 113, FW, 2, "#a9a39a"); R(0, 115, FW, 5, "#6b6f76"); for (let x = 4; x < FW; x += 24) R(x, 117, 10, 1, "#e8e4d8");   // lane markings
       // sidewalk things
       if (o("lamp")) {   // street lamp at the corner
         R(27, 56, 2, 48, "#3a3a3a"); R(24, 50, 8, 6, "#3a3a3a"); R(25, 51, 6, 4, "#ffe17a");
