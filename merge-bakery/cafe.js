@@ -8,7 +8,8 @@ const CAFE = (() => {
   const SEAT_X = [50, 96, 142];                 // where customers stand at the counter
   const MACHINE_X = [26, 72, 118, 164];         // centers of the machine spots along the front counter
   const DOOR_X = 170;
-  let ctx, machines = [], unlocked = 0, busyMachine = -1, busyUntil = 0;
+  let ctx, mainCtx, machines = [], unlocked = 0, busyMachine = -1, busyUntil = 0, flair = new Set();
+  const has = id => flair.has(id);
   const HOME_X = 73;                              // the baker rests between two customers
   const baker = { x: HOME_X, target: HOME_X, step: 0, resolve: null };
   const customers = [null, null, null];          // {x, target, seed, look, mood, leaving, resolve}
@@ -38,11 +39,7 @@ const CAFE = (() => {
     R(81, 11, 14, 1, "#e8efe9"); R(81, 14, 10, 1, "#c9d6cc"); R(81, 17, 13, 1, "#e8efe9"); R(81, 20, 9, 1, "#c9d6cc");
     R(101, 11, 7, 5, "#f2e6c9"); R(108, 12, 2, 3, "#f2e6c9"); R(102, 17, 6, 1, "#f2e6c9");   // a cup
     R(99, 20, 10, 3, "#e0b070"); R(100, 19, 8, 1, "#e0b070");                                  // a croissant
-    // hanging lamps
-    for (const lx of [60, 132]) {
-      R(lx, 0, 1, 8, "#5a4a3a"); R(lx - 5, 8, 11, 4, "#2f6b5a"); R(lx - 6, 12, 13, 1, "#255848");
-      ctx.globalAlpha = 0.18 + 0.04 * Math.sin(t / 500 + lx); R(lx - 9, 13, 19, 6, "#ffe9a8"); ctx.globalAlpha = 1; P(lx, 13, "#fff6c8");
-    }
+    lamps(t);
     // the door, with a little window and a bell
     R(DOOR_X - 15, 10, 30, 52, "#7d5236"); R(DOOR_X - 13, 12, 26, 50, "#a5714a");
     R(DOOR_X - 9, 16, 18, 14, "#bfe6f7"); R(DOOR_X - 9, 23, 18, 1, "#a5714a");
@@ -51,6 +48,7 @@ const CAFE = (() => {
     R(DOOR_X - 1, 8, 2, 3, "#f2c14e");
     // floor on the customers' side
     R(0, 62, W, 8, "#c99a6b"); for (let x = 0; x < W; x += 12) R(x + ((x / 12) % 2 ? 6 : 0), 62, 6, 8, "#b88a5c");
+    flairBack(t);
   }
 
   // ---------- customers (made up from a seed: skin, hair, clothes, hats) ----------
@@ -100,11 +98,13 @@ const CAFE = (() => {
     R(0, 76, W, 26, "#e4d8c4"); for (let y = 76; y < 102; y += 6) for (let x = (y / 6) % 2 ? 0 : 6; x < W; x += 12) R(x, y, 6, 6, "#d6c8b0");
   }
 
-  // ---------- the baker (seen from behind) ----------
+  // ---------- the baker: seen from behind, and turned to face a machine while he uses it ----------
   function drawBaker(t) {
     const walking = Math.abs(baker.target - baker.x) > 0.5;
     const bob = walking ? Math.floor(t / 110) % 2 : 0, swing = walking ? (Math.floor(t / 110) % 2 ? 1 : -1) : 0;
     const x = Math.round(baker.x) - 8, y = 44 + bob;
+    const working = !walking && busyMachine >= 0 && Math.abs(baker.x - MACHINE_X[busyMachine]) < 1 && t < busyUntil + 400;
+    if (working) return bakerFront(x, y, t);
     // chef's hat
     R(x + 3, y, 10, 6, "#ffffff"); R(x + 2, y + 1, 12, 4, "#ffffff"); R(x + 4, y - 1, 8, 1, "#ffffff"); R(x + 4, y + 6, 8, 2, "#ececec");
     // back of the head
@@ -116,6 +116,85 @@ const CAFE = (() => {
     R(x, y + 28 + swing, 2, 2, "#e8b88f"); R(x + 14, y + 28 - swing, 2, 2, "#e8b88f");
     R(x + 2, y + 26, 12, 1, "#d9534f"); R(x + 6, y + 26, 4, 3, "#d9534f"); R(x + 5, y + 28, 2, 4, "#c9443f"); R(x + 9, y + 28, 2, 4, "#c9443f");
     R(x + 3, y + 34, 4, 8, "#3c4a66"); R(x + 9, y + 34, 4, 8, "#3c4a66");
+  }
+
+  function bakerFront(x, y, t) {
+    const skin = "#e8b88f", hair = "#6b4226", work = Math.floor(t / 130) % 2;
+    // chef's hat
+    R(x + 3, y, 10, 6, "#ffffff"); R(x + 2, y + 1, 12, 4, "#ffffff"); R(x + 4, y - 1, 8, 1, "#ffffff"); R(x + 4, y + 6, 8, 2, "#ececec");
+    // face: sideburns, eyes, rosy cheeks, a big mustache and a smile
+    R(x + 4, y + 8, 8, 8, skin); R(x + 3, y + 8, 1, 4, hair); R(x + 12, y + 8, 1, 4, hair);
+    R(x + 6, y + 10, 1, 2, "#2b1d14"); R(x + 9, y + 10, 1, 2, "#2b1d14");
+    P(x + 5, y + 12, "#e88a8a"); P(x + 10, y + 12, "#e88a8a");
+    R(x + 6, y + 13, 4, 1, hair); P(x + 5, y + 14, hair); P(x + 10, y + 14, hair);
+    R(x + 7, y + 15, 2, 1, "#b0524a");
+    // jacket with two rows of buttons and a red neckerchief
+    R(x + 2, y + 16, 12, 18, "#fafafa"); R(x + 2, y + 16, 12, 1, "#e5e5e5");
+    R(x + 6, y + 16, 4, 2, "#d9534f"); P(x + 7, y + 18, "#d9534f"); P(x + 8, y + 18, "#c9443f");
+    for (let k = 0; k < 3; k++) { P(x + 5, y + 21 + k * 4, "#9aa0a8"); P(x + 10, y + 21 + k * 4, "#9aa0a8"); }
+    // arms reaching for the machine, hands busy
+    R(x, y + 17, 2, 8, "#f0f0f0"); R(x + 14, y + 17, 2, 8, "#f0f0f0");
+    R(x + 1, y + 25 + work, 3, 2, skin); R(x + 12, y + 26 - work, 3, 2, skin);
+    R(x + 3, y + 34, 4, 8, "#3c4a66"); R(x + 9, y + 34, 4, 8, "#3c4a66");
+  }
+
+  // ---------- café decorations bought with coins (drawn when owned) ----------
+  function flairBack(t) {
+    if (has("fairy")) {   // fairy lights around the window
+      for (let k = 0; k < 14; k++) { const [px, py] = k < 5 ? [6 + k * 10, 5] : k < 9 ? [46, 9 + (k - 5) * 8] : [46 - (k - 9) * 10, 41]; const on = (Math.floor(t / 300) + k) % 3 !== 0; P(px, py, on ? ["#ffe066", "#ff8fa3", "#8fd3ff"][k % 3] : "#c9a070"); }
+    }
+    if (has("wincat")) {  // a cat napping on the inside windowsill
+      const x = 12, y = 34, swish = Math.floor(t / 400) % 2;
+      R(x, y + 2, 9, 4, "#f0a35a"); R(x + 7, y - 1, 5, 5, "#f0a35a"); P(x + 7, y - 2, "#f0a35a"); P(x + 11, y - 2, "#f0a35a");
+      P(x + 9, y + 1, "#3a2a20"); R(x + 2, y + 3, 4, 1, "#d98a40"); R(x - 2, y + 4 - swish, 3, 1, "#f0a35a"); P(x - 2, y + 3 - swish, "#f0a35a");
+    }
+    if (has("clock")) {   // a wall clock with moving hands
+      const cx = 52, cy = 27; R(cx - 5, cy - 5, 11, 11, "#6b4226"); R(cx - 4, cy - 4, 9, 9, "#fff8ea"); R(cx - 5, cy - 3, 1, 7, "#6b4226"); R(cx + 5, cy - 3, 1, 7, "#6b4226");
+      P(cx, cy - 3, "#6b4226"); P(cx, cy + 3, "#6b4226"); P(cx - 3, cy, "#6b4226"); P(cx + 3, cy, "#6b4226");
+      const a = t / 1000 % (Math.PI * 2); R(cx, cy, 1, 1, "#2b1d14"); P(cx + Math.round(Math.cos(a) * 3), cy + Math.round(Math.sin(a) * 3), "#d9534f"); P(cx, cy - 2, "#2b1d14");
+    }
+    if (has("painting")) {  // a little landscape painting
+      R(120, 22, 30, 20, "#c9a23a"); R(121, 23, 28, 18, "#b08920"); R(122, 24, 26, 16, "#9fd8f2");
+      R(122, 34, 26, 6, "#6cc070"); R(126, 29, 8, 6, "#5aa060"); R(131, 27, 9, 8, "#4f9a44"); R(140, 26, 3, 3, "#ffe066"); R(122, 38, 26, 2, "#5aa2e8");
+    }
+    if (has("plant")) {   // a hanging plant
+      R(150, 0, 1, 14, "#5a4a3a"); R(146, 14, 9, 5, "#c4643a"); R(146, 14, 9, 1, "#a8512d");
+      for (let k = 0; k < 5; k++) { const sw = Math.round(Math.sin(t / 700 + k)); R(144 + k * 2 + sw, 18, 2, 4 + (k % 3) * 2, k % 2 ? "#4f9a44" : "#5cb052"); }
+    }
+    if (has("bunting")) {   // bunting flags across the top
+      const cols = ["#e86a7c", "#f2b134", "#5aa2e8", "#6cc070", "#9b6bd6"];
+      for (let x = 0; x < W; x += 8) { const y = 3 + Math.round(2 * Math.sin(x / 30)); R(x, y, 8, 1, "#8a6a4a"); for (let k = 0; k < 3; k++) R(x + 1 + k, y + 1 + k, 6 - 2 * k, 1, cols[(x / 8) % 5]); }
+    }
+  }
+  function lamps(t) {
+    for (const lx of [60, 132]) {
+      if (has("chandelier")) {   // brass chandeliers with little candle bulbs
+        R(lx, 0, 1, 6, "#8a6a2a"); R(lx - 6, 7, 13, 2, "#c9a23a"); R(lx - 6, 5, 1, 2, "#c9a23a"); R(lx + 6, 5, 1, 2, "#c9a23a"); R(lx, 5, 1, 2, "#c9a23a");
+        for (const dx of [-6, 0, 6]) { P(lx + dx, 4, Math.floor(t / 200 + dx) % 4 ? "#ffe066" : "#fff6c8"); }
+        ctx.globalAlpha = 0.22 + 0.05 * Math.sin(t / 400 + lx); R(lx - 10, 9, 21, 8, "#ffe9a8"); ctx.globalAlpha = 1;
+      } else {
+        R(lx, 0, 1, 8, "#5a4a3a"); R(lx - 5, 8, 11, 4, "#2f6b5a"); R(lx - 6, 12, 13, 1, "#255848");
+        ctx.globalAlpha = 0.18 + 0.04 * Math.sin(t / 500 + lx); R(lx - 9, 13, 19, 6, "#ffe9a8"); ctx.globalAlpha = 1; P(lx, 13, "#fff6c8");
+      }
+    }
+  }
+  const notes = [];
+  function flairCounter(t) {
+    if (has("record")) {   // a record player at the end of the counter, with floating notes
+      R(4, 60, 18, 7, "#8a5a3a"); R(4, 60, 18, 1, "#b0784f"); R(6, 58, 12, 3, "#2b2b2b"); R(11, 58, 2, 1, "#d9534f");
+      P(7 + (Math.floor(t / 150) % 10), 58, "#5a5a5a"); R(19, 56, 1, 4, "#c9ccd1");
+      if (!notes.length || t - notes[notes.length - 1].t0 > 1100) notes.push({ t0: t, x: 12 + Math.random() * 6 });
+      while (notes.length && t - notes[0].t0 > 2400) notes.shift();
+      notes.forEach(n => { const k = (t - n.t0) / 2400; ctx.globalAlpha = 1 - k; const nx = Math.round(n.x + 3 * Math.sin(k * 6)), ny = Math.round(54 - k * 22); R(nx, ny, 2, 2, "#4a2c17"); R(nx + 1, ny - 4, 1, 4, "#4a2c17"); P(nx + 2, ny - 4, "#4a2c17"); ctx.globalAlpha = 1; });
+    }
+    if (has("case")) {   // a glass cake case on the counter
+      const x = 160, y = 52;
+      R(x, y + 12, 28, 3, "#b07a4c"); ctx.globalAlpha = 0.45; R(x + 1, y, 26, 12, "#dff3fb"); ctx.globalAlpha = 1;
+      R(x, y, 28, 1, "#c9ccd1"); R(x, y, 1, 12, "#c9ccd1"); R(x + 27, y, 1, 12, "#c9ccd1");
+      R(x + 3, y + 6, 8, 6, "#f7c6d4"); R(x + 3, y + 6, 8, 1, "#fff"); P(x + 7, y + 5, "#d9534f");   // cake
+      R(x + 14, y + 8, 5, 4, "#c97f3e"); R(x + 14, y + 7, 5, 1, "#e0b070");                          // pie
+      R(x + 21, y + 8, 4, 4, "#d9b38c"); R(x + 20, y + 6, 6, 2, "#9b6bd6");                          // cupcake
+    }
   }
 
   // ---------- the machines ----------
@@ -170,6 +249,114 @@ const CAFE = (() => {
     for (let x = 6; x < W; x += 24) R(x, 106, 10, 1, "#cfc5b4");
   }
 
+  // ---------- the storefront (home screen): the bakery from the street, 192 × 120 ----------
+  // owned: the outside upgrades bought (paint, awning, sign, flowers, window, lights, table, board, bike,
+  // tree, cat, lamp, chimney, gold). Runs its own little animation loop while it's on screen.
+  const FONT = { B: "110101110101110", A: "010101111101101", K: "101110100110101", E: "111100110100111", R: "110101110101101", Y: "101101010010010", S: "011100010001110", T: "111010010010010" };
+  function text(str, x, y, c) { for (const ch of str) { const g = FONT[ch]; if (g) for (let k = 0; k < 15; k++) if (g[k] === "1") P(x + k % 3, y + Math.floor(k / 3), c); x += 4; } }
+  function storefront(canvas) {
+    const fctx = canvas.getContext("2d"); fctx.imageSmoothingEnabled = false;
+    let own = new Set(), walker = null;
+    const FW = 192;
+    function draw(t) {
+      if (!canvas.offsetParent) { requestAnimationFrame(draw); return; }
+      ctx = fctx;
+      const o = id => own.has(id);
+      // sky, sun, drifting clouds, rooftops in the distance
+      R(0, 0, FW, 24, "#8fd0f0"); R(0, 24, FW, 22, "#a9dcf4"); R(0, 46, FW, 30, "#c6e8f8");
+      for (let dy = -6; dy <= 6; dy++) { const w = Math.round(Math.sqrt(36 - dy * dy)); R(168 - w, 16 + dy, w * 2, 1, "#ffe17a"); }
+      [[0, 14, 0.006], [90, 26, 0.004], [150, 8, 0.005]].forEach(([x0, y0, v]) => { const x = ((x0 + t * v) % (FW + 40)) - 20; R(x, y0, 14, 3, "#fff"); R(x + 3, y0 - 2, 8, 2, "#fff"); R(x + 10, y0 - 1, 6, 2, "#fff"); });
+      for (const [x, w, h] of [[0, 22, 26], [20, 16, 34], [150, 20, 30], [168, 24, 22]]) R(x, 76 - h, w, h, "#bcd3e0");
+      // neighbors: a brick shop on the left, a blue one on the right
+      R(0, 44, 28, 60, "#b5654a"); for (let y = 46; y < 104; y += 4) for (let x = (y / 4) % 2 ? 0 : 3; x < 28; x += 7) R(x, y, 6, 1, "#a3573e");
+      R(5, 54, 16, 14, "#7d9fb5"); R(5, 76, 16, 14, "#7d9fb5"); R(12, 54, 1, 14, "#e8dcc8"); R(12, 76, 1, 14, "#e8dcc8");
+      R(164, 48, 28, 56, "#6d8fb3"); R(164, 48, 28, 2, "#5a7a9c"); R(170, 58, 16, 18, "#cfe6f2"); R(177, 58, 1, 18, "#5a7a9c"); R(168, 84, 20, 20, "#4a6a8c");
+      // our bakery
+      const wall = o("paint") ? "#f4b6a4" : "#cfc6bb", wallDark = o("paint") ? "#e8a090" : "#bdb3a7", trim = o("paint") ? "#fff4e6" : "#e6e0d8";
+      if (o("chimney")) {
+        R(134, 20, 12, 20, "#b5543c"); R(132, 18, 16, 3, "#8f3e2b"); for (let y = 22; y < 40; y += 4) R(134, y, 12, 1, "#a04a33");
+        for (let k = 0; k < 4; k++) { const age = ((t / 900) + k / 4) % 1; fctx.globalAlpha = 0.75 * (1 - age); const r = 2 + Math.round(age * 4); R(140 - r + Math.round(Math.sin(age * 6 + k) * 3), 16 - age * 18 - r, r * 2, r * 2, "#ffffff"); fctx.globalAlpha = 1; }
+      }
+      R(30, 40, 134, 64, wall); for (let y = 46; y < 104; y += 6) R(30, y, 134, 1, wallDark);
+      R(28, 36, 138, 5, "#8b5a3c"); R(28, 36, 138, 1, "#a8714a"); R(30, 41, 134, 2, trim);
+      if (o("gold")) {   // a golden star on the roof, and a ribbon
+        const tw = Math.floor(t / 250) % 4 === 0;
+        R(93, 22, 7, 7, "#f2b134"); R(95, 19, 3, 3, "#f2b134"); R(90, 24, 13, 3, "#f2b134"); R(92, 29, 3, 3, "#f2b134"); R(98, 29, 3, 3, "#f2b134"); P(96, 24, tw ? "#fff" : "#ffd96a");
+        R(80, 31, 33, 5, "#d9534f"); text("BEST", 89, 31, "#fff4c8");
+      }
+      // window and door
+      R(38, 58, 64, 36, trim); R(40, 60, 60, 32, "#bfe6f7");
+      for (let k = 0; k < 3; k++) R(46 + k * 18, 62 + k, 6, 1, "#e8f7fc");   // shine
+      R(69, 60, 2, 32, trim);
+      if (o("window")) {   // treats on display
+        R(40, 86, 60, 2, "#c58d52");
+        R(44, 82, 9, 4, "#e0b070"); R(45, 81, 7, 1, "#e9c58a"); P(44, 84, "#c08040"); P(52, 84, "#c08040");      // croissant
+        R(58, 78, 10, 8, "#f7c6d4"); R(58, 78, 10, 2, "#fff"); P(62, 77, "#d9534f");                              // cake
+        R(74, 81, 6, 5, "#d9b38c"); R(73, 79, 8, 3, "#9b6bd6"); P(76, 78, "#f2b134");                               // cupcake
+        R(85, 82, 11, 4, "#c97f3e"); R(85, 81, 11, 1, "#e0b070");                                                   // loaf
+      }
+      if (o("cat")) {   // the bakery cat naps in the window
+        const sw = Math.floor(t / 500) % 2, blink = Math.floor(t / 180) % 25 === 0;
+        R(80, 86, 12, 5, "#4a4a52"); R(89, 82, 6, 6, "#4a4a52"); P(89, 81, "#4a4a52"); P(94, 81, "#4a4a52");
+        if (!blink) { P(91, 84, "#9fe870"); P(93, 84, "#9fe870"); }
+        R(77, 88 - sw, 4, 1, "#4a4a52"); P(77, 87 - sw, "#4a4a52");
+      }
+      R(118, 56, 30, 48, trim); R(120, 58, 26, 46, "#8b5a3c"); R(123, 61, 20, 14, "#bfe6f7"); R(132, 61, 1, 14, "#8b5a3c");
+      R(123, 80, 20, 1, "#7a4c30"); R(123, 92, 20, 1, "#7a4c30"); R(141, 84, 2, 3, "#f2c14e");
+      R(116, 104, 34, 2, "#9a9085");
+      if (o("awning")) {   // striped awning over the window, with a scalloped edge
+        for (let x = 34, k = 0; x < 106; x += 4, k++) { const c = k % 2 ? "#ffffff" : "#e86a7c"; R(x, 51, 4, 6, c); R(x + 1, 57, 2, 1, c); }
+        R(34, 50, 72, 1, "#c94a5c");
+      }
+      if (o("sign")) { R(50, 43, 46, 8, "#6b3f22"); R(50, 43, 46, 1, "#8b5a3c"); text("BAKERY", 62, 44, "#ffe9b8"); R(49, 42, 1, 2, "#4a2c17"); R(96, 42, 1, 2, "#4a2c17"); }
+      if (o("lights")) {   // string lights along the roofline
+        for (let x = 28; x < 166; x += 2) P(x, 40 + Math.round(Math.sin(x / 7)), "#5a4a3a");
+        for (let x = 30, k = 0; x < 166; x += 7, k++) { const on = (Math.floor(t / 350) + k) % 4 !== 0; R(x, 41 + Math.round(Math.sin(x / 7)), 2, 2, on ? ["#ff5f6d", "#ffd93d", "#6bcb77", "#4d96ff"][k % 4] : "#8a7a6a"); }
+      }
+      if (o("flowers")) {   // flower box under the window
+        R(36, 94, 68, 5, "#8b5a3c"); R(36, 94, 68, 1, "#a8714a");
+        for (let k = 0; k < 11; k++) { const x = 39 + k * 6, sw = Math.round(Math.sin(t / 600 + k) * 0.6); R(x + sw, 90, 1, 4, "#4f9a44"); R(x - 1 + sw, 87, 3, 3, ["#e86a7c", "#f2b134", "#ff8fc7", "#ffffff"][k % 4]); }
+      }
+      // sidewalk and street
+      R(0, 104, FW, 9, "#d8d2c8"); for (let x = 0; x < FW; x += 16) R(x, 104, 1, 9, "#c4bdb2"); R(0, 104, FW, 1, "#c4bdb2");
+      R(0, 113, FW, 2, "#a9a39a"); R(0, 115, FW, 5, "#6b6f76"); for (let x = (t / 40) % 24 - 24; x < FW; x += 24) R(x, 117, 10, 1, "#e8e4d8");
+      // sidewalk things
+      if (o("lamp")) {   // street lamp at the corner
+        R(27, 56, 2, 48, "#3a3a3a"); R(24, 50, 8, 6, "#3a3a3a"); R(25, 51, 6, 4, "#ffe17a");
+        fctx.globalAlpha = 0.25 + 0.08 * Math.sin(t / 700); R(19, 46, 18, 14, "#fff2a8"); fctx.globalAlpha = 1; R(25, 102, 6, 2, "#3a3a3a");
+      }
+      if (o("table")) {   // a little table and two chairs on the sidewalk
+        R(6, 95, 12, 2, "#5a5a5a"); R(11, 97, 2, 7, "#5a5a5a"); R(8, 103, 8, 1, "#5a5a5a"); R(9, 92, 4, 3, "#fafafa"); P(13, 93, "#fafafa");
+        R(1, 92, 1, 12, "#5a5a5a"); R(1, 98, 5, 1, "#5a5a5a"); R(5, 98, 1, 6, "#5a5a5a");
+        R(22, 92, 1, 12, "#5a5a5a"); R(18, 98, 5, 1, "#5a5a5a"); R(18, 98, 1, 6, "#5a5a5a");
+      }
+      if (o("board")) {   // chalkboard sign by the door
+        R(104, 88, 10, 16, "#6b3f22"); R(105, 89, 8, 10, "#2f4a3a"); R(106, 91, 6, 1, "#e8efe9"); R(106, 94, 4, 1, "#e8efe9"); R(107, 96, 3, 2, "#f7c6d4");
+      }
+      if (o("tree")) {    // potted tree on the other side of the door
+        R(151, 96, 9, 8, "#b5543c"); R(151, 96, 9, 1, "#d0684c"); R(155, 84, 1, 12, "#6b3f22");
+        R(149, 74, 13, 11, "#4f9a44"); R(151, 72, 9, 2, "#5cb052"); R(147, 77, 2, 6, "#4f9a44"); R(162, 77, 2, 5, "#4f9a44"); P(152, 76, "#7fd06f"); P(157, 79, "#7fd06f");
+      }
+      if (o("bike")) {    // delivery bike with a basket of bread
+        const wh = (cx, cy) => { R(cx - 4, cy - 1, 9, 3, "#2b2b2b"); R(cx - 3, cy - 3, 7, 7, "#2b2b2b"); R(cx - 2, cy - 2, 5, 5, "#d8d2c8"); P(cx, cy, "#888"); };
+        wh(170, 99); wh(186, 99); R(170, 96, 16, 1, "#d9534f"); R(176, 92, 1, 5, "#d9534f"); R(174, 91, 4, 1, "#2b2b2b"); R(185, 91, 1, 6, "#d9534f"); R(184, 90, 3, 1, "#2b2b2b");
+        R(186, 92, 6, 4, "#c58d52"); R(187, 89, 2, 3, "#e0b070"); R(189, 88, 2, 4, "#e0b070");
+      }
+      // now and then someone strolls by
+      if (!walker && Math.random() < 0.004) walker = { x: Math.random() < 0.5 ? -8 : FW + 8, look: lookFor(Math.floor(Math.random() * 1e6)) };
+      if (walker) {
+        walker.dir = walker.dir || (walker.x < 0 ? 1 : -1); walker.x += walker.dir * 0.35;
+        const L = walker.look, x = Math.round(walker.x), y = 90, step = Math.floor(t / 150) % 2;
+        R(x - 2, y, 5, 5, L.skin); R(x - 2, y - 1, 5, 2, L.style >= 4 ? L.hat : L.hair); P(x + (walker.dir > 0 ? 1 : -1), y + 2, "#2b1d14");
+        R(x - 3, y + 5, 7, 7, L.shirt); R(x - 2, y + 12, 2, 2 + step, "#3c4a66"); R(x + 1, y + 12, 2, 3 - step, "#3c4a66");
+        if (x < -10 || x > FW + 10) walker = null;
+      }
+      requestAnimationFrame(draw);
+    }
+    requestAnimationFrame(draw);
+    return { set(list) { own = new Set(list); } };
+  }
+
   // ---------- frame loop ----------
   let last = 0;
   function frame(t) {
@@ -183,10 +370,13 @@ const CAFE = (() => {
       if (c.leaving) { c.alpha = Math.max(0, Math.min(1, (DOOR_X + 4 - c.x) / 20 + (Math.abs(c.x - DOOR_X) < 2 ? 0 : 0))); if (arrived) { customers[k] = null; c.resolve && c.resolve(); } }
       else if (arrived && c.resolve) { const r = c.resolve; c.resolve = null; r(); }
     });
+    if (!mainCtx.canvas.offsetParent) { requestAnimationFrame(frame); return; }   // not on screen
+    ctx = mainCtx;
     room(t);
     customers.forEach(c => c && drawCustomer(c, t));
     for (const h of hearts) { const k = (t - h.t0) / 900; if (k > 1) continue; ctx.globalAlpha = 1 - k; const y = h.y - k * 14; R(h.x - 2, y, 2, 2, "#e86a7c"); R(h.x + 1, y, 2, 2, "#e86a7c"); R(h.x - 2, y + 1, 5, 2, "#e86a7c"); R(h.x - 1, y + 3, 3, 1, "#e86a7c"); P(h.x, y + 4, "#e86a7c"); ctx.globalAlpha = 1; }
     counter();
+    flairCounter(t);
     drawBaker(t);
     frontCounter();
     MACHINE_X.forEach((mx, i) => { if (i >= machines.length) return; if (i >= unlocked) lockedSpot(mx); else DRAW[machines[i]](mx, t, busyMachine === i && t < busyUntil); });
@@ -197,7 +387,9 @@ const CAFE = (() => {
     W, H, SEAT_X, MACHINE_X,
     // where each machine sits (for the page's tap buttons), in scene pixels
     machineBox: i => ({ x: MACHINE_X[i] - 17, y: { oven: 70, mixer: 72, fridge: 58, espresso: 68 }[machines[i]] ?? 72, w: 34, h: 34 + ({ fridge: 46 - 34 }[machines[i]] || 0) }),
-    init(canvas) { ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false; requestAnimationFrame(frame); },
+    init(canvas) { mainCtx = ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false; requestAnimationFrame(frame); },
+    setFlair(list) { flair = new Set(list); },
+    storefront,
     setMachines(list, open) { machines = list.slice(); unlocked = open; },
     // the baker walks to a machine, which then runs for a moment
     walkTo(i) {

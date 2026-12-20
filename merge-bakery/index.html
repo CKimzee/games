@@ -40,7 +40,10 @@
   #home header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px 0; gap: 10px; }
   #home h1 { margin: 0; font-size: 28px; text-align: center; }
   #sceneWrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px 14px; }
-  #scene { width: 100%; height: 100%; max-width: 760px; }
+  #sceneWrap { position: relative; flex-direction: column; }
+  #front { image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 18px; box-shadow: 0 4px 0 #c58d52, 0 8px 20px rgba(0,0,0,0.18); }
+  #frontNote { font-size: 15px; margin-top: 8px; text-align: center; }
+  .shopHead { width: 100%; text-align: left; font-size: 18px; margin: 8px 0 0; }
   #homeBtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 0 14px 18px; }
 
   /* ---------- game ---------- */
@@ -161,7 +164,7 @@
     <h1>🥐 Merge Bakery</h1>
     <div class="coins" id="homeCoins">🪙 0</div>
   </header>
-  <div id="sceneWrap"><svg id="scene" viewBox="0 0 400 270" preserveAspectRatio="xMidYMid meet"></svg></div>
+  <div id="sceneWrap"><canvas id="front" width="192" height="120"></canvas><div id="frontNote"></div></div>
   <div id="homeBtns">
     <button class="btn big" id="playBtn">Play ▶</button>
     <button class="btn" id="levelsBtn">🗺️ Levels</button>
@@ -316,48 +319,36 @@
     { id: "cat",     e: "🐈", name: "Bakery cat",          about: "Naps in the window all day", cost: 300 },
     { id: "lamp",    e: "🏮", name: "Street lamp",         about: "Glows at the corner", cost: 350 },
     { id: "chimney", e: "💨", name: "Brick oven chimney",  about: "Puffs of bread-smelling smoke", cost: 420 },
-    { id: "gold",    e: "🏆", name: "Golden star",         about: "Best Bakery in Town!", cost: 600 }
+    { id: "gold",    e: "🏆", name: "Golden star",         about: "Best Bakery in Town!", cost: 600 },
+    // inside the café (you'll see these while you play)
+    { id: "bunting",    inside: 1, e: "🎏", name: "Bunting flags",      about: "Colorful flags across the ceiling", cost: 120 },
+    { id: "painting",   inside: 1, e: "🖼️", name: "A painting",         about: "A sunny landscape for the wall", cost: 160 },
+    { id: "plant",      inside: 1, e: "🪴", name: "Hanging plant",      about: "Leafy and gently swaying", cost: 190 },
+    { id: "clock",      inside: 1, e: "🕰️", name: "Wall clock",         about: "Tick, tock, time for treats", cost: 230 },
+    { id: "fairy",      inside: 1, e: "✨", name: "Fairy lights",       about: "Twinkling around the window", cost: 270 },
+    { id: "case",       inside: 1, e: "🍰", name: "Cake case",          about: "A glass case of goodies on the counter", cost: 320 },
+    { id: "record",     inside: 1, e: "🎶", name: "Record player",      about: "A little music for the customers", cost: 380 },
+    { id: "chandelier", inside: 1, e: "🕯️", name: "Brass chandeliers",  about: "Fancy lights with candle bulbs", cost: 450 },
+    { id: "wincat",     inside: 1, e: "🐈", name: "Window cat",         about: "A ginger cat naps on the windowsill", cost: 520 }
   ];
   const has = id => owned.includes(id);
+  const storefront = CAFE.storefront($("front"));
   function drawScene() {
-    const wall = has("paint") ? "#f7b9a8" : "#d9cfc4", trim = has("paint") ? "#fff6e8" : "#efe9e2";
-    let g = `
-      <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff"/><stop offset="1" stop-color="#eaf7ff"/></linearGradient></defs>
-      <rect width="400" height="270" fill="url(#sky)" rx="18"/>
-      <circle cx="350" cy="40" r="20" fill="#ffe17a"/>
-      <ellipse cx="80" cy="45" rx="34" ry="12" fill="#fff"/><ellipse cx="105" cy="38" rx="22" ry="12" fill="#fff"/>
-      <rect y="228" width="400" height="42" fill="#cfc6bb"/><rect y="226" width="400" height="5" fill="#b8ad9f"/>`;
-    if (has("chimney")) g += `<rect x="260" y="40" width="26" height="40" fill="#b5543c"/><rect x="256" y="36" width="34" height="8" fill="#8f3e2b"/>
-      <g fill="#fff" opacity="0.85"><circle cx="275" cy="26" r="8"><animate attributeName="cy" values="30;6" dur="3s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="3s" repeatCount="indefinite"/></circle>
-      <circle cx="282" cy="18" r="6"><animate attributeName="cy" values="26;0" dur="3s" begin="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.9;0" dur="3s" begin="1.4s" repeatCount="indefinite"/></circle></g>`;
-    // building
-    g += `<polygon points="90,80 200,50 310,80" fill="#8b5a3c"/>
-      <rect x="95" y="80" width="210" height="148" fill="${wall}"/>
-      <rect x="95" y="80" width="210" height="6" fill="${trim}"/>
-      <rect x="112" y="128" width="104" height="70" fill="#bfe3f5" stroke="${trim}" stroke-width="6"/>
-      <line x1="164" y1="128" x2="164" y2="198" stroke="${trim}" stroke-width="4"/>
-      <rect x="236" y="138" width="50" height="90" fill="#8b5a3c" stroke="${trim}" stroke-width="5"/>
-      <circle cx="277" cy="185" r="3" fill="#f2b134"/>
-      <rect x="244" y="148" width="34" height="26" fill="#bfe3f5"/>`;
-    if (has("window")) g += `<text x="130" y="190" font-size="20">🥐</text><text x="164" y="190" font-size="20" text-anchor="middle">🎂</text><text x="182" y="190" font-size="20">🧁</text><rect x="114" y="192" width="100" height="4" fill="#d9a66b"/>`;
-    if (has("cat")) g += `<text x="140" y="160" font-size="22">🐈</text>`;
-    if (has("awning")) { let s = ""; for (let i = 0; i < 8; i++) s += `<rect x="${106 + i * 15}" y="108" width="15" height="16" fill="${i % 2 ? "#fff" : "#e86a7c"}"/><circle cx="${113.5 + i * 15}" cy="124" r="7.5" fill="${i % 2 ? "#fff" : "#e86a7c"}"/>`; g += s; }
-    if (has("sign")) g += `<rect x="130" y="88" width="140" height="22" rx="6" fill="#6b3f22"/><text x="200" y="105" font-size="15" font-weight="800" fill="#ffe9b8" text-anchor="middle" font-family="ui-rounded, system-ui, sans-serif" letter-spacing="3">BAKERY</text>`;
-    if (has("flowers")) g += `<rect x="110" y="200" width="108" height="10" fill="#8b5a3c"/><text x="114" y="203" font-size="13">🌷🌷🌷🌷🌷🌷</text>`;
-    if (has("lights")) { let s = `<path d="M90,80 Q145,95 200,50 Q255,95 310,80" fill="none" stroke="#555" stroke-width="1"/>`; const cols = ["#ff5f6d", "#ffd93d", "#6bcB77", "#4d96ff"]; for (let i = 0; i <= 12; i++) { const t = i / 12, x = 90 + 220 * t; const y = t < 0.5 ? 80 - 60 * t + 10 * Math.sin(t * 2 * Math.PI) : 50 + 60 * (t - 0.5) + 10 * Math.sin(t * 2 * Math.PI); s += `<circle cx="${x}" cy="${y + 4}" r="3.2" fill="${cols[i % 4]}"><animate attributeName="opacity" values="1;0.4;1" dur="${1.2 + (i % 3) * 0.4}s" repeatCount="indefinite"/></circle>`; } g += s; }
-    if (has("tree")) g += `<rect x="296" y="212" width="20" height="16" fill="#b5543c"/><rect x="304" y="186" width="4" height="28" fill="#6b3f22"/><circle cx="306" cy="180" r="16" fill="#4caf50"/><circle cx="298" cy="172" r="9" fill="#5cc160"/>`;
-    if (has("table")) g += `<rect x="40" y="200" width="4" height="28" fill="#555"/><ellipse cx="42" cy="200" rx="18" ry="4" fill="#777"/><text x="34" y="198" font-size="12">☕</text><path d="M14,200 V228 M14,214 H26 V228 M14,214 V214" fill="none" stroke="#555" stroke-width="2.2" stroke-linecap="round"/><path d="M70,200 V228 M70,214 H58 V228" fill="none" stroke="#555" stroke-width="2.2" stroke-linecap="round"/>`;
-    if (has("board")) g += `<polygon points="330,228 342,190 354,228" fill="#6b3f22"/><rect x="331" y="194" width="22" height="24" fill="#2f3a35"/><text x="342" y="205" font-size="5.5" fill="#fff" text-anchor="middle">TODAY</text><text x="342" y="213" font-size="7" text-anchor="middle">🍰</text>`;
-    if (has("bike")) g += `<text x="76" y="226" font-size="28">🚲</text><text x="92" y="207" font-size="12">🥖</text>`;
-    if (has("lamp")) g += `<rect x="372" y="120" width="4" height="108" fill="#333"/><rect x="364" y="110" width="20" height="14" rx="3" fill="#333"/><rect x="367" y="113" width="14" height="9" fill="#ffe17a"><animate attributeName="opacity" values="1;0.75;1" dur="2.5s" repeatCount="indefinite"/></rect>`;
-    if (has("gold")) g += `<text x="200" y="76" font-size="22" text-anchor="middle">⭐</text><text x="200" y="40" font-size="9" font-weight="800" fill="#b97a0c" text-anchor="middle" font-family="ui-rounded, system-ui, sans-serif">BEST BAKERY IN TOWN</text>`;
-    if (!owned.length) g += `<text x="200" y="250" font-size="11" fill="#6b5a4a" text-anchor="middle" font-family="ui-rounded, system-ui, sans-serif">Earn coins in levels to fix up your bakery!</text>`;
-    $("scene").innerHTML = g;
+    storefront.set(owned);
+    // fit the picture into the space between the title and the buttons, keeping its pixels crisp
+    const wrap = $("sceneWrap"), w = wrap.clientWidth - 28, h = wrap.clientHeight - 40;
+    const scale = Math.max(1, Math.min(w / 192, h / 120));
+    Object.assign($("front").style, { width: Math.floor(192 * scale) + "px", height: Math.floor(120 * scale) + "px" });
+    $("frontNote").textContent = owned.length ? "" : "Earn coins in levels to fix up your bakery!";
   }
+  window.addEventListener("resize", () => { if ($("home").classList.contains("on")) drawScene(); });
   function showCoins() { $("homeCoins").textContent = `🪙 ${coins}`; $("shopCoins").textContent = `🪙 ${coins}`; }
   function openShop() {
     const list = $("shopList"); list.innerHTML = "";
+    let lastSide = null;
     UPGRADES.forEach(u => {
+      const side = u.inside ? "inside" : "outside";
+      if (side !== lastSide) { const h = document.createElement("h4"); h.className = "shopHead"; h.textContent = u.inside ? "🏠 Inside the café" : "🌳 Outside"; list.appendChild(h); lastSide = side; }
       const row = document.createElement("div"); row.className = "shopItem" + (has(u.id) ? " owned" : "");
       const e = document.createElement("div"); e.className = "se"; e.textContent = u.e;
       const t = document.createElement("div"); t.className = "st"; t.textContent = u.name; const sm = document.createElement("small"); sm.textContent = u.about; t.appendChild(sm);
@@ -565,7 +556,7 @@
   let shown = [null, null, null], incoming = -1, flyTimer = null;
   const seedFor = id => lvl * 131 + id * 17 + 3;
   function setupCafe() {
-    CAFE.setMachines(MACHINE_ORDER, L.gens.length);
+    CAFE.setMachines(MACHINE_ORDER, L.gens.length); CAFE.setFlair(owned);
     CAFE.clear(); CAFE.placeBaker(73); shown = [null, null, null]; incoming = -1;
     const ui = $("sceneUI"); ui.innerHTML = "";
     MACHINE_ORDER.forEach((k, i) => {
