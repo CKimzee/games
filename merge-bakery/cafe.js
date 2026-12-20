@@ -87,6 +87,7 @@ const CAFE = (() => {
     R(x + 4, y + 4, 1, blink ? 1 : 2, "#2b1d14"); R(x + 9, y + 4, 1, blink ? 1 : 2, "#2b1d14");
     if (L.glasses) { ctx.strokeStyle = "#3a3a3a"; ctx.lineWidth = 1; ctx.strokeRect(x + 3.5, y + 3.5, 3, 3); ctx.strokeRect(x + 8.5, y + 3.5, 3, 3); R(x + 6, y + 4, 2, 1, "#3a3a3a"); }
     if (c.mood === "happy") { R(x + 5, y + 7, 4, 1, "#7a2a2a"); P(x + 4, y + 6, "#7a2a2a"); P(x + 9, y + 6, "#7a2a2a"); R(x + 3, y + 6, 1, 1, "rgba(232,106,124,0.6)"); R(x + 10, y + 6, 1, 1, "rgba(232,106,124,0.6)"); }
+    else if (c.mood === "upset") { R(x + 5, y + 7, 4, 1, "#7a2a2a"); P(x + 4, y + 8, "#7a2a2a"); P(x + 9, y + 8, "#7a2a2a"); R(x + 3, y + 3, 3, 1, "#2b1d14"); R(x + 8, y + 3, 3, 1, "#2b1d14"); }
     else R(x + 6, y + 7, 2, 1, "#7a2a2a");
     ctx.globalAlpha = 1;
   }
@@ -219,6 +220,12 @@ const CAFE = (() => {
       const c = customers[k]; if (!c) return Promise.resolve();
       c.mood = "happy"; hearts.push({ x: SEAT_X[k], y: 36, t0: performance.now() });
       return new Promise(res => setTimeout(() => { c.leaving = true; c.target = DOOR_X + 6; c.resolve = res; }, 700));
+    },
+    // a customer who ran out of patience frowns and walks out
+    leaveUpset(k) {
+      const c = customers[k]; if (!c) return;
+      c.mood = "upset";
+      setTimeout(() => { if (customers[k] === c) { c.leaving = true; c.target = DOOR_X + 6; } }, 500);
     },
     clear() { for (let k = 0; k < 3; k++) customers[k] = null; hearts.length = 0; },
     hasCustomer: k => !!customers[k] && !customers[k].leaving,
