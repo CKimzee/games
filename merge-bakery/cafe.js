@@ -290,6 +290,7 @@ const CAFE = (() => {
       if (!canvas.offsetParent) { requestAnimationFrame(draw); return; }
       ctx = fctx;
       const o = id => own.has(id);
+      R(0, 0, FW, 120, "#c6e8f8");   // start every frame from a clean picture
       // sky, sun, drifting clouds, rooftops in the distance
       R(0, 0, FW, 24, "#8fd0f0"); R(0, 24, FW, 22, "#a9dcf4"); R(0, 46, FW, 30, "#c6e8f8");
       for (let dy = -6; dy <= 6; dy++) { const w = Math.round(Math.sqrt(36 - dy * dy)); R(168 - w, 16 + dy, w * 2, 1, "#ffe17a"); }
@@ -299,6 +300,7 @@ const CAFE = (() => {
       R(0, 44, 28, 60, "#b5654a"); for (let y = 46; y < 104; y += 4) for (let x = (y / 4) % 2 ? 0 : 3; x < 28; x += 7) R(x, y, 6, 1, "#a3573e");
       R(5, 54, 16, 14, "#7d9fb5"); R(5, 76, 16, 14, "#7d9fb5"); R(12, 54, 1, 14, "#e8dcc8"); R(12, 76, 1, 14, "#e8dcc8");
       R(164, 48, 28, 56, "#6d8fb3"); R(164, 48, 28, 2, "#5a7a9c"); R(170, 58, 16, 18, "#cfe6f2"); R(177, 58, 1, 18, "#5a7a9c"); R(168, 84, 20, 20, "#4a6a8c");
+      R(28, 44, 2, 60, "#6e4f42");   // the narrow alley between the brick shop and the bakery
       // our bakery
       const wall = o("paint") ? "#f4b6a4" : "#cfc6bb", wallDark = o("paint") ? "#e8a090" : "#bdb3a7", trim = o("paint") ? "#fff4e6" : "#e6e0d8";
       if (o("chimney")) {
