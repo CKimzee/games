@@ -206,7 +206,7 @@
     } else {
       const t = [
         { lit: { gold: [P.focus[0]], yellow: P.pair }, text: "Start with the lit-up 1. It touches only two hidden squares (yellow). One of them is a mole, but we can't tell which yet." },
-        { lit: { gold: [P.focus[1]], yellow: P.pair, blue: P.light }, text: `Now the 1 next to it. It touches that same yellow pair, plus ${P.light.length > 1 ? "more squares" : "one more square"} (blue).` },
+        { lit: { gold: [P.focus[1]], yellow: P.pair, blue: P.light }, text: L.id === "1-1+" ? `Now the 1 next to it. It touches that same yellow pair, plus ${P.light.length} more squares (blue), even around the corner.` : `Now the 1 next to it. It touches that same yellow pair, plus ${P.light.length > 1 ? "more squares" : "one more square"} (blue).` },
         { lit: { gold: P.focus, yellow: P.pair, blue: P.light, pulse: true }, text: `Its one mole is already somewhere in the yellow pair, so the blue square${P.light.length > 1 ? "s are" : " is"} safe. Dig ${P.light.length > 1 ? "them" : "it"} ⛏️.` },
       ][guideStep];
       lit = t.lit; say(t.text);

@@ -73,6 +73,7 @@ const TRAIN = (() => {
         const extra = Q.hid.filter(d => !P.hid.includes(d));
         out["1-1"].push({ focus: [P.c, Q.c], pair: P.hid, light: extra, targets: extra.map(d => [d, "safe"]), P, Q });
       }
+    out["1-1+"] = out["1-1"];   // 1-1+ is the same idea; its lessons use gardens where the second 1 has several extra squares
     return out;
   }
   return { parse, neighbors, counts, certain, patterns };
@@ -92,5 +93,9 @@ const LESSONS = [
   { id: "1-1", icon: "🔗", digOnly: true, name: "1-1 · Two 1s share a pair",
     idea: "When one 1 has just two hidden squares and a neighboring 1 touches both of them, the second 1's mole is in that pair, so its other hidden squares are safe.",
     guided: ["**###", "#*o##", "oooo#", "oooo*", "oooo#"], practice: [["*##*##", "ooo*#*", "ooo##*", "ooo###", "ooo*##", "ooo###"], ["#***###", "####*##", "**oooo#", "##oooo#", "##oooo*", "#*oooo#"]] },
+  { id: "1-1+", icon: "➕", digOnly: true, name: "1-1+ · Lots of extra squares",
+    idea: "Just like 1-1, but the second 1 touches several extra squares, even around a corner. Its mole is still in the shared pair, so every extra square is safe.",
+    guided: ["####*#", "#o*###", "#ooo##", "#ooo##", "#*##*#"],
+    practice: [["**#ooo", "#o*ooo", "*#oooo", "###ooo", "*##o*#", "##*##*"], ["##*####", "#*#*o##", "##oooo*", "#*oooo*", "**oooo#", "####*##"]] },
 ];
 if (typeof module !== "undefined") module.exports = { TRAIN, LESSONS };
