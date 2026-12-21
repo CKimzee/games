@@ -162,6 +162,7 @@
 
   // ---------- one garden ----------
   // part 0 = the guided walk-through, 1.. = practice gardens
+  let bonusSpot = null;
   let L, li, part, g, num, open, flag, targets, finished, guideStep, round = 1, roundOpen = null, mode = "dig", lit = null, hintTimer = 0;
   const cv = $("board"), ctx = cv.getContext("2d");
   let cell = 40;
@@ -178,7 +179,7 @@
     g = TRAIN.parse(rows); num = TRAIN.counts(g); open = g.open.slice(); flag = g.flag.slice();
     const ex = TRAIN.certain(g, num, open, flag);
     targets = new Map([...ex.cert].filter(([, v]) => v));   // the squares this garden asks you to find
-    finished = false; guideStep = 0; lit = null; round = 1; roundOpen = open.slice(); setMode("dig");
+    finished = false; guideStep = 0; lit = null; round = 1; bonusSpot = null; roundOpen = open.slice(); setMode("dig");
     $("modeSeg").style.display = L.digOnly ? "none" : "";
     $("where").textContent = part === 0 ? `${L.name} · Learn it` : `${L.name} · Your turn ${part} of ${L.practice.length}`;
     if (part === 0) guide(); else { const note = L.notes && L.notes[part - 1] ? L.notes[part - 1] + " " : "";
@@ -218,6 +219,15 @@
         { lit: { gold: P.focus, yellow: k.hid, pulse: true }, text: `So the other hidden square${h > 1 ? "s" : ""} touching it ${h > 1 ? "are" : "is"} safe. Dig ${h > 1 ? "them" : "it"} ⛏️.` },
       ][guideStep];
       lit = t.lit; say(t.text);
+    } else if (L.id === "1-2C") {
+      bonusSpot = P;   // remembered for the bonus step (once the mole is flagged, the pattern no longer shows)
+      const q = P.Q.n;
+      const t = [
+        { lit: { gold: [P.focus[0]], purple: P.purple }, text: "Look at the purple squares. Could they both be moles? No! The lit-up 1 touches both of them, and two moles would be too many for a 1. So the purple pair holds one mole at most." },
+        { lit: { gold: [P.focus[1]], purple: P.purple, red: P.light }, text: `Now the ${q}. It touches the purple pair, plus one more square (red).` },
+        { lit: { gold: P.focus, purple: P.purple, red: P.light, pulse: true }, text: `The purple pair can give the ${q} one mole at most, so its other mole must be the red square. Flag it 🚩 (tap 🚩 Flag at the bottom, or press and hold the square).` },
+      ][guideStep];
+      lit = t.lit; say(t.text);
     } else if (L.id === "1-2" || L.id === "1-2+") {
       const q = P.Q.n, k = P.light.length, more = q - 1;
       const t = [
@@ -254,10 +264,13 @@
   };
   // light up a pattern spot: its pair in yellow, the squares it proves in blue (safe) or red (moles)
   function litFor(P, pulse) {
+    if (P.classic) return { gold: P.focus, purple: P.purple, red: P.light, blue: P.safe, pulse };
     if (!P.pair) return { gold: P.focus, yellow: P.light, pulse };
     return P.moles ? { gold: P.focus, yellow: P.pair, red: P.light, pulse } : { gold: P.focus, yellow: P.pair, blue: P.light, pulse };
   }
   function explain(P) {
+    if (L.id === "1-2C") { const q = P.Q.n;
+      return `The purple pair can hold one mole at most (two would be too many for the 1). So the ${q}'s other mole must be the red square. That leaves exactly one mole in the purple pair, the 1's mole, so the 1's blue square is safe.`; }
     if (L.id === "1-2" || L.id === "1-2+") { const q = P.Q.n, k = P.light.length;
       return k === 1 ? `The 1's mole is in the yellow pair, which the ${q} also touches. That's one of the ${q}'s moles, so its other mole must be in the red square.`
                      : `The 1's mole is in the yellow pair, which the ${q} also touches. The ${q} needs ${q - 1} more moles and has exactly ${k} red squares left, so they're all moles.`; }
@@ -294,6 +307,11 @@
   }
   function check() {
     const n = left();
+    if (n > 0 && part === 0 && L.id === "1-2C" && [...targets].every(([c, v]) => v === "safe" || flag[c])) {
+      const P = bonusSpot;
+      if (P) { bonusSpot = P; lit = { gold: [P.focus[0]], purple: P.purple, blue: P.safe, pulse: true };
+        say(`Yes! Now a bonus: the ${P.Q.n} has its red mole, so the purple pair must hold exactly one more. That's the 1's mole, so the 1's other square (blue) is safe. Dig it ⛏️.`, "good"); draw(); return; }
+    }
     if (n > 0) { say(`Yes! ${n} more to find.`, "good"); if (part === 0) lit = null; draw(); return; }
     // chain lessons: the squares you just dug show new numbers; if they prove more, keep going
     if (L.chain && part > 0) {
@@ -343,6 +361,7 @@
       const ring = (list, col, w) => (list || []).forEach(c => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.strokeRect((c % g.W) * cell + w / 2 + 1, ((c / g.W) | 0) * cell + w / 2 + 1, cell - w - 2, cell - w - 2); });
       fill(lit.yellow, `rgba(255,225,60,${0.45 * pulse})`); ring(lit.yellow, `rgba(255,214,40,${pulse})`, Math.max(2, cell * 0.07));
       fill(lit.blue, `rgba(90,170,255,${0.45 * pulse})`); ring(lit.blue, `rgba(70,150,255,${pulse})`, Math.max(2, cell * 0.07));
+      fill(lit.purple, `rgba(190,110,255,${0.5 * pulse})`); ring(lit.purple, `rgba(170,90,245,${pulse})`, Math.max(2, cell * 0.07));
       fill(lit.red, `rgba(245,70,60,${0.55 * pulse})`); ring(lit.red, `rgba(230,60,50,${pulse})`, Math.max(2, cell * 0.07));
       ring(lit.gold, "#ffcf4a", Math.max(3, cell * 0.11));
     }

@@ -81,7 +81,18 @@ const TRAIN = (() => {
         const extra = Q.hid.filter(d => !P.hid.includes(d));
         out["1-2"].push({ focus: [P.c, Q.c], pair: P.hid, light: extra, targets: extra.map(d => [d, "mole"]), P, Q, moles: true });
       }
-    out["1-2+"] = out["1-2"];   // 1-2+ is the same idea with a bigger number and more extra squares
+    out["1-2+"] = out["1-2"];
+    // 1-2C (classic): a 1 touching a purple pair AND more; the pair can hold at most one mole (two would be too many for the 1).
+    //   A bigger number touching that pair plus extra squares that exactly fit its other moles: they're all moles. Then the
+    //   pair must hold exactly one, which is the 1's mole, so the 1's other hidden squares are safe.
+    out["1-2C"] = [];
+    for (const P of nums) for (const Q of nums) {
+      if (P === Q || P.need !== 1 || Q.need < 2) continue;
+      const S = P.hid.filter(d => Q.hid.includes(d)); if (S.length < 2 || S.length === P.hid.length) continue;
+      const extra = Q.hid.filter(d => !S.includes(d)); if (!extra.length || extra.length !== Q.need - 1) continue;
+      const pex = P.hid.filter(d => !S.includes(d));
+      out["1-2C"].push({ focus: [P.c, Q.c], purple: S, light: extra, safe: pex, targets: [...extra.map(d => [d, "mole"]), ...pex.map(d => [d, "safe"])], P, Q, classic: true });
+    }   // 1-2+ is the same idea with a bigger number and more extra squares
     out["1-1+"] = out["1-1"];   // 1-1+ is the same idea; its lessons use gardens where the second 1 has several extra squares
     return out;
   }
@@ -116,5 +127,9 @@ const LESSONS = [
     idea: "Like 1-2, but with a bigger number. Its first mole is in the 1's pair; if its other hidden squares exactly fit the moles it still needs, they're all moles.",
     guided: ["######", "##o*#*", "*oooo*", "##ooo*", "*o#*##"],
     practice: [["##***#", "*#oo##", "#*oo*#", "*#oooo", "*##ooo", "##*ooo"], ["##**ooo", "#**#ooo", "#*ooooo", "#oooo*#", "***#*##", "#######"]] },
+  { id: "1-2C", icon: "💜", name: "1-2C · Can't both be moles",
+    idea: "If a 1 touches two squares (and more), those two can't both be moles. So a 2 touching that pair plus one more square must have a mole in that extra square.",
+    guided: ["###**#", "*oooo#", "*oooo#", "#oooo*", "*#*###"],
+    practice: [["###*##", "*#ooo*", "**ooo*", "#*ooo#", "*#ooo#", "###*##"], ["*#**##*", "##oooo#", "#*oooo*", "#ooooo*", "*#*##*#", "#######"]] },
 ];
 if (typeof module !== "undefined") module.exports = { TRAIN, LESSONS };
