@@ -117,9 +117,14 @@ const CAFE = (() => {
     R(x, y + 28 + swing, 2, 2, B_SKIN); R(x + 14, y + 28 - swing, 2, 2, B_SKIN);
     R(x + 2, y + 26, 12, 1, "#d9534f"); R(x + 6, y + 26, 4, 3, "#d9534f"); R(x + 5, y + 28, 2, 4, "#c9443f"); R(x + 9, y + 28, 2, 4, "#c9443f");
     R(x + 3, y + 34, 4, 8, "#3c4a66"); R(x + 9, y + 34, 4, 8, "#3c4a66");
-    // the ponytail (a red hair tie, then it swings a little as she walks)
-    R(x + 6, y + 15, 4, 1, "#d9534f");
-    R(x + 6, y + 16, 4, 3, B_HAIR); R(x + 7 + (swing > 0 ? 1 : 0), y + 19, 2, 4, B_HAIR); P(x + 7, y + 16, B_HAIR_LIGHT); R(x + 7 + (swing > 0 ? 1 : 0), y + 23, 2, 1, B_HAIR_DARK);
+    // the ponytail: tied at the nape, full in the middle, tapering to a tip that sways as she walks
+    const sw = swing > 0 ? 1 : swing < 0 ? -1 : 0;
+    R(x + 6, y + 14, 4, 2, "#d9534f"); P(x + 6, y + 15, "#b8403c"); P(x + 9, y + 15, "#b8403c");
+    R(x + 6, y + 16, 4, 1, B_HAIR);
+    R(x + 5, y + 17, 6, 3, B_HAIR); R(x + 5, y + 17, 1, 3, B_HAIR_DARK); R(x + 10, y + 17, 1, 3, B_HAIR_DARK);
+    R(x + 6 + sw, y + 20, 4, 2, B_HAIR); P(x + 6 + sw, y + 21, B_HAIR_DARK); P(x + 9 + sw, y + 20, B_HAIR_DARK); P(x + 9 + sw, y + 21, B_HAIR_DARK);
+    R(x + 7 + sw, y + 22, 2, 1, B_HAIR_DARK); P(x + 7 + sw, y + 23, B_HAIR_DARK);
+    R(x + 7, y + 16, 1, 4, B_HAIR_LIGHT); P(x + 7 + sw, y + 20, B_HAIR_LIGHT);
   }
 
   function bakerFront(x, y, t) {
