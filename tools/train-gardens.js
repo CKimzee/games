@@ -3,7 +3,7 @@
 // Run: node tools/train-gardens.js <seed>   (prints the gardens; copy the rows into treasure-dig/training.js)
 // CHAIN=<rounds> W=<w> H=<h> searches B2 gardens that keep going round after round (dig, read the new number, dig again).
 // KIND=1-1+ or KIND=1-2 searches gardens for that lesson.
-// KIND=1-1R searches reduction gardens (flags start in place; numbers shrink by their flags).
+// KIND=1-1R or KIND=1-2R searches reduction gardens (flags start in place; numbers shrink by their flags).
 const { TRAIN } = require("../treasure-dig/training.js");
 const N = TRAIN.neighbors;
 let seed = +(process.argv[2] || 7);
@@ -32,7 +32,7 @@ function search(kind, W, H, guided, tries = 400000) {
       while (st.length) { const u = st.pop(); k++; for (const v of N(W, H, u)) if (open[v] && !seen[v]) { seen[v] = 1; st.push(v); } }
       if (k !== nOpen) continue; }   // one connected dug patch, like a real game
     // B2 lessons start with some flags on moles the simple rules could already prove
-    if (kind === "B2" || kind === "1-1R") { const i0 = info(g, num, open, flag); i0.b1.forEach(k => k.hid.forEach(d => (flag[d] = 1))); if (!flag.some(x => x)) continue; }
+    if (kind === "B2" || kind === "1-1R" || kind === "1-2R") { const i0 = info(g, num, open, flag); i0.b1.forEach(k => k.hid.forEach(d => (flag[d] = 1))); if (!flag.some(x => x)) continue; }
     const ex = TRAIN.certain({ ...g }, num, open, flag); if (!ex.ways) continue;
     const proven = new Map([...ex.cert].filter(([, v]) => v)); if (!proven.size) continue;
     const I = info(g, num, open, flag); let found = new Map(), focus = [], pair = [];
@@ -43,6 +43,11 @@ function search(kind, W, H, guided, tries = 400000) {
       I.p11.forEach(p => p.extra.forEach(d => found.set(d, "safe")));
       if (guided && (I.p11.length !== 1 || !I.p11[0].P.f || !I.p11[0].Q.f)) continue;   // the walk-through: both numbers reduce
       focus = I.p11.flatMap(p => [p.P.c, p.Q.c]); pair = I.p11.flatMap(p => p.P.hid); }
+    if (kind === "1-2R") { if (I.b1.length || I.b2.length || I.p11.length || !I.p12.length) continue;
+      if (I.p12.some(p => !p.P.f && !p.Q.f)) continue;                       // every spot needs flags counted first
+      I.p12.forEach(p => p.extra.forEach(d => found.set(d, "mole")));
+      if (guided && (I.p12.length !== 1 || !I.p12[0].P.f || !I.p12[0].Q.f)) continue;   // the walk-through: both numbers reduce
+      focus = I.p12.flatMap(p => [p.P.c, p.Q.c]); pair = I.p12.flatMap(p => p.P.hid); }
     if (kind === "1-2") { if (I.b1.length || I.b2.length || I.p11.length || !I.p12.length) continue;
       if (I.p12.some(p => p.Q.v !== 2)) continue;   // plain 1-2: the second number is a 2 with one extra square
       I.p12.forEach(p => p.extra.forEach(d => found.set(d, "mole")));

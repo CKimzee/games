@@ -82,6 +82,7 @@ const TRAIN = (() => {
         out["1-2"].push({ focus: [P.c, Q.c], pair: P.hid, light: extra, targets: extra.map(d => [d, "mole"]), P, Q, moles: true });
       }
     out["1-2+"] = out["1-2"];
+    out["1-2R"] = out["1-2"];   // reduction: count each number's flags first, and a 1-2 appears
     // 1-2C (classic): a 1 touching a purple pair AND more; the pair can hold at most one mole (two would be too many for the 1).
     //   A bigger number touching that pair plus extra squares that exactly fit its other moles: they're all moles. Then the
     //   pair must hold exactly one, which is the 1's mole, so the 1's other hidden squares are safe.
@@ -183,5 +184,9 @@ const LESSONS = [
     idea: "A number that already touches flags only needs the rest: a 2 with one flag acts like a 1. Shrink the numbers first, and a 1-1 can appear.",
     guided: ["#*##*#", "#ooooF", "#ooooo", "*ooooo", "#oFooo"],
     practice: [["#ooooo", "*ooooo", "#oFFoo", "#**#*#", "#*##*#", "###*#*"], ["ooooooo", "ooooooo", "ooooFoo", "oooFFoo", "oooF#*#", "ooFF###"]] },
+  { id: "1-2R", icon: "✂️", flagOnly: true, name: "1-2R · Shrink, then 1-2",
+    idea: "Count the flags first: a 2 with one flag acts like a 1, and a 3 with one flag acts like a 2. Shrink the numbers, and a 1-2 can appear.",
+    guided: ["##*###", "Fooo##", "Fooo##", "oooo*#", "#**##*"],
+    practice: [["######", "#**###", "ooF###", "ooFo##", "ooo**#", "ooo###"], ["###oooo", "*#*oooo", "##FFooo", "#*Foooo", "#*ooooo", "##ooooo"]] },
 ];
 if (typeof module !== "undefined") module.exports = { TRAIN, LESSONS };

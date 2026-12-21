@@ -237,6 +237,16 @@
         { lit: { gold: P.focus, yellow: P.pair, blue: P.light, pulse: true }, text: `Now it's a 1-1! The second number's last mole is already in the yellow pair, so the blue square${P.light.length > 1 ? "s are" : " is"} safe. Dig ${P.light.length > 1 ? "them" : "it"} ⛏️.` },
       ][guideStep];
       lit = t.lit; say(t.text);
+    } else if (L.id === "1-2R") {
+      const flagsOf = k => TRAIN.neighbors(g.W, g.H, k.c).filter(d => flag[d]);
+      const acts = k => k.flags ? `already touches ${k.flags} flag${k.flags > 1 ? "s" : ""} 🚩, so it only needs ${k.need} more. It acts like a ${k.need}!` : `is a plain ${k.n}.`;
+      const k = P.light.length;
+      const t = [
+        { lit: { gold: [P.P.c], ring: flagsOf(P.P), yellow: P.pair }, text: `Count the flags first. This ${P.P.n} ${acts(P.P)} Its last mole is somewhere in the yellow pair.` },
+        { lit: { gold: [P.Q.c], ring: flagsOf(P.Q), yellow: P.pair, red: P.light }, text: `This ${P.Q.n} ${P.Q.flags && P.P.flags ? "also " : ""}${acts(P.Q)} It touches the same yellow pair, plus ${k > 1 ? k + " more squares" : "one more square"} (red).` },
+        { lit: { gold: P.focus, yellow: P.pair, red: P.light, pulse: true }, text: `Now it's a 1-2! One of the moles it needs is in the yellow pair, so the rest must be the red square${k > 1 ? "s" : ""}. Flag ${k > 1 ? "them" : "it"} 🚩 (tap 🚩 Flag at the bottom, or press and hold).` },
+      ][guideStep];
+      lit = t.lit; say(t.text);
     } else if (L.id === "1-2-2-1") {
       const Lf = P.left, Rt = P.right;
       bonusSpot = { gold: P.focus, safe: P.safe, text: "Yes! Now both 2s and both 1s have all their moles. So every other square they touch (blue) is safe. Dig them ⛏️." };
@@ -301,6 +311,8 @@
     return P.moles ? { gold: P.focus, yellow: P.pair, red: P.light, pulse } : { gold: P.focus, yellow: P.pair, blue: P.light, pulse };
   }
   function explain(P) {
+    if (L.id === "1-2R") { const like = k => k.flags ? `this ${k.n} has ${k.flags} flag${k.flags > 1 ? "s" : ""}, so it acts like a ${k.need}` : `this ${k.n} stays a ${k.n}`;
+      return `Count the flags first: ${like(P.P)}, and ${like(P.Q)}. Now it's a 1-2: one of its moles is in the yellow pair, so the red square${P.light.length > 1 ? "s are moles" : " is a mole"}.`; }
     if (L.id === "1-1R") { const like = k => k.flags ? `this ${k.n} has ${k.flags} flag${k.flags > 1 ? "s" : ""}, so it acts like a 1` : "this 1 stays a 1";
       return `Count the flags first: ${like(P.P)}, and ${like(P.Q)}. Now it's a 1-1: the first one's mole is in the yellow pair, so the second one's blue square${P.light.length > 1 ? "s are" : " is"} safe.`; }
     if (L.id === "1-2-2-1") return "Two 1-2s facing each other: from the left, the first 2's other mole is the red square by the second 2; from the right, it's the red square by the first 2. With all their moles found, the blue squares are safe.";
