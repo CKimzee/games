@@ -228,6 +228,15 @@
         { lit: { gold: P.focus, red: P.light, pulse: true }, text: "So both red squares are moles. Flag them 🚩 (tap 🚩 Flag at the bottom, or press and hold)." },
       ][guideStep];
       lit = t.lit; say(t.text);
+    } else if (L.id === "1-1R") {
+      const flagsOf = k => TRAIN.neighbors(g.W, g.H, k.c).filter(d => flag[d]);
+      const acts = k => k.flags ? `already touches ${k.flags} flag${k.flags > 1 ? "s" : ""} 🚩, so it only needs 1 more mole. It acts like a 1!` : "is a plain 1.";
+      const t = [
+        { lit: { gold: [P.P.c], ring: flagsOf(P.P), yellow: P.pair }, text: `Count the flags first. This ${P.P.n} ${acts(P.P)} Its last mole is somewhere in the yellow pair.` },
+        { lit: { gold: [P.Q.c], ring: flagsOf(P.Q), yellow: P.pair, blue: P.light }, text: `This ${P.Q.n} ${P.Q.flags ? "also " : ""}${acts(P.Q)} It touches the same yellow pair, plus ${P.light.length > 1 ? "more squares" : "one more square"} (blue).` },
+        { lit: { gold: P.focus, yellow: P.pair, blue: P.light, pulse: true }, text: `Now it's a 1-1! The second number's last mole is already in the yellow pair, so the blue square${P.light.length > 1 ? "s are" : " is"} safe. Dig ${P.light.length > 1 ? "them" : "it"} ⛏️.` },
+      ][guideStep];
+      lit = t.lit; say(t.text);
     } else if (L.id === "1-2-2-1") {
       const Lf = P.left, Rt = P.right;
       bonusSpot = { gold: P.focus, safe: P.safe, text: "Yes! Now both 2s and both 1s have all their moles. So every other square they touch (blue) is safe. Dig them ⛏️." };
@@ -292,6 +301,8 @@
     return P.moles ? { gold: P.focus, yellow: P.pair, red: P.light, pulse } : { gold: P.focus, yellow: P.pair, blue: P.light, pulse };
   }
   function explain(P) {
+    if (L.id === "1-1R") { const like = k => k.flags ? `this ${k.n} has ${k.flags} flag${k.flags > 1 ? "s" : ""}, so it acts like a 1` : "this 1 stays a 1";
+      return `Count the flags first: ${like(P.P)}, and ${like(P.Q)}. Now it's a 1-1: the first one's mole is in the yellow pair, so the second one's blue square${P.light.length > 1 ? "s are" : " is"} safe.`; }
     if (L.id === "1-2-2-1") return "Two 1-2s facing each other: from the left, the first 2's other mole is the red square by the second 2; from the right, it's the red square by the first 2. With all their moles found, the blue squares are safe.";
     if (L.id === "1-2-1") return "Two 1-2s: from the left, the 2's other mole is the red square on the right; from the right, it's the red square on the left. With both moles found, the blue squares are safe.";
     if (L.id === "1-2C" || L.id === "1-2C+") { const q = P.Q.n, k = P.light.length;
@@ -388,6 +399,7 @@
       fill(lit.blue, `rgba(90,170,255,${0.45 * pulse})`); ring(lit.blue, `rgba(70,150,255,${pulse})`, Math.max(2, cell * 0.07));
       fill(lit.purple, `rgba(190,110,255,${0.5 * pulse})`); ring(lit.purple, `rgba(170,90,245,${pulse})`, Math.max(2, cell * 0.07));
       fill(lit.red, `rgba(245,70,60,${0.55 * pulse})`); ring(lit.red, `rgba(230,60,50,${pulse})`, Math.max(2, cell * 0.07));
+      ring(lit.ring, `rgba(255,240,170,${pulse})`, Math.max(2, cell * 0.06));   // flags being counted
       ring(lit.gold, "#ffcf4a", Math.max(3, cell * 0.11));
     }
     ctx.strokeStyle = "rgba(0,0,0,0.08)"; ctx.lineWidth = 1;

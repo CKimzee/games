@@ -128,7 +128,8 @@ const TRAIN = (() => {
           targets: [...moles.map(d => [d, "mole"]), ...safe.map(d => [d, "safe"])], trio: true, Q1, Q2 });
       }
     }   // the same idea with a bigger number and more red squares   // 1-2+ is the same idea with a bigger number and more extra squares
-    out["1-1+"] = out["1-1"];   // 1-1+ is the same idea; its lessons use gardens where the second 1 has several extra squares
+    out["1-1+"] = out["1-1"];
+    out["1-1R"] = out["1-1"];   // reduction: numbers count only the moles they still need (flags already found), so a 2 with a flag acts like a 1   // 1-1+ is the same idea; its lessons use gardens where the second 1 has several extra squares
     return out;
   }
   return { parse, neighbors, counts, certain, patterns };
@@ -178,5 +179,9 @@ const LESSONS = [
     idea: "Two 2s between two 1s: a 1-2 from the left and a 2-1 from the right. The squares next to the two 2s are moles, and every other square they touch is safe.",
     guided: ["####*###", "###**##*", "*oooooo*", "#oooooo#", "##*##*##"],
     practice: [["###*##", "###oo#", "###oo*", "##*oo#", "##*oo#", "#*#oo*", "#*#oo#", "####*#"], ["***###*#", "**#**#*#", "#oooooo#", "*oooooo*", "###**###", "*#######"]] },
+  { id: "1-1R", icon: "➖", digOnly: true, name: "1-1R · Count the flags first",
+    idea: "A number that already touches flags only needs the rest: a 2 with one flag acts like a 1. Shrink the numbers first, and a 1-1 can appear.",
+    guided: ["#*##*#", "#ooooF", "#ooooo", "*ooooo", "#oFooo"],
+    practice: [["#ooooo", "*ooooo", "#oFFoo", "#**#*#", "#*##*#", "###*#*"], ["ooooooo", "ooooooo", "ooooFoo", "oooFFoo", "oooF#*#", "ooFF###"]] },
 ];
 if (typeof module !== "undefined") module.exports = { TRAIN, LESSONS };
