@@ -172,7 +172,8 @@
     finished = false; guideStep = 0; lit = null; round = 1; roundOpen = open.slice(); setMode("dig");
     $("modeBtn").style.display = L.digOnly ? "none" : "";
     $("where").textContent = part === 0 ? `${L.name} · Learn it` : `${L.name} · Your turn ${part} of ${L.practice.length}`;
-    if (part === 0) guide(); else { say(L.digOnly ? `Find every square you can be sure is safe, and dig it ⛏️.${L.chain ? " Each square you dig might tell you more!" : ""} ${left()} to find.` : `Find every square you can be sure of: flag 🚩 the moles and dig ⛏️ the safe squares. ${left()} to find.`); $("showBtn").style.display = ""; $("nextBtn").style.display = "none"; }
+    if (part === 0) guide(); else { const note = L.notes && L.notes[part - 1] ? L.notes[part - 1] + " " : "";
+      say(note + (L.digOnly ? `Find every square you can be sure is safe, and dig it ⛏️.${L.chain ? " Each square you dig might tell you more!" : ""} ${left()} to find.` : `Find every square you can be sure of: flag 🚩 the moles and dig ⛏️ the safe squares. ${left()} to find.`)); $("showBtn").style.display = ""; $("nextBtn").style.display = "none"; }
     layout(); draw();
   }
   $("restartBtn").onclick = () => loadGarden();
