@@ -38,6 +38,11 @@
   footer { display: flex; justify-content: center; gap: 12px; padding: 0 12px 18px; flex-wrap: nowrap; }
   .btn { background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.3); border-radius: 18px; font-size: 21px; padding: 12px 22px; min-width: 120px; }
   .btn.on { background: #e8574a; border-color: #ffb3a8; }
+  /* the dig / flag switch: both choices always visible, the one in use lit up */
+  .seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 18px; background: rgba(0,0,0,0.28); border: 2px solid rgba(255,255,255,0.3); flex: none; }
+  .seg button { border: none; background: transparent; border-radius: 14px; font-size: 19px; padding: 9px 14px; opacity: 0.55; white-space: nowrap; }
+  .seg button.on { opacity: 1; background: rgba(255,255,255,0.92); color: #23461d; box-shadow: 0 2px 0 rgba(0,0,0,0.25); font-weight: bold; }
+  .seg button.on.flag { background: #e8574a; color: #fff; }
   .btn.big { background: var(--gold); color: #3b2400; border: none; font-size: 26px; padding: 14px 36px; }
   .overlay { position: fixed; inset: 0; display: none; z-index: 10; background: rgba(12,24,10,0.9);
     flex-direction: column; align-items: center; justify-content: flex-start; padding: 24px 20px; text-align: center; overflow-y: auto; }
@@ -59,6 +64,7 @@
     .status > div { font-size: 16px; } #msg { font-size: 14px; }
     footer { padding: 0 8px 8px; gap: 8px; }
     .btn { font-size: 16px; padding: 9px 12px; min-width: 0; }
+    .seg button { font-size: 15px; padding: 7px 9px; }
   }
   /* phones held sideways: status on the left, buttons on the right, board gets the full height */
   @media (max-height: 500px) and (orientation: landscape) {
@@ -69,11 +75,12 @@
     #msg { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: 200px; width: 150px; text-align: left; }
     main { padding: 6px 170px; }
     footer { position: absolute; right: calc(10px + env(safe-area-inset-right)); top: 64px; flex-direction: column; padding: 0; width: 140px; }
+    .seg { flex-direction: column; }
   }
   @media (max-height: 500px) and (orientation: landscape) and (max-width: 700px) {
     header h1 { width: 104px; font-size: 15px; } .status, #msg { width: 104px; } .status > div { font-size: 14px; padding: 2px 8px; }
     #msg { top: 186px; font-size: 13px; }
-    main { padding: 6px 116px; } footer { width: 100px; } .btn { font-size: 14px; padding: 8px 6px; }
+    main { padding: 6px 116px; } footer { width: 100px; } .btn { font-size: 14px; padding: 8px 6px; } .seg button { font-size: 14px; padding: 7px 4px; }
   }
 </style>
 </head>
@@ -91,7 +98,10 @@
 <div id="msg">Tap any square to start digging!</div>
 <main><canvas id="board"></canvas></main>
 <footer>
-  <button class="btn" id="modeBtn">⛏️ Dig</button>
+  <div class="seg" id="modeSeg" role="group" aria-label="What a tap does">
+    <button id="digBtn" class="on" aria-pressed="true">⛏️ Dig</button>
+    <button id="flagBtn" class="flag" aria-pressed="false">🚩 Flag</button>
+  </div>
   <button class="btn" id="hintBtn">💡 Hint</button>
   <button class="btn" id="newBtn">🌱 New</button>
 </footer>
@@ -389,7 +399,15 @@
   // ---------- buttons ----------
   let popAt = 0;
   const popReady = () => performance.now() - popAt > 500;   // ignore taps for the first half second of a pop-up
-  $("modeBtn").onclick = () => { mode = mode === "dig" ? "flag" : "dig"; $("modeBtn").textContent = mode === "dig" ? "⛏️ Dig" : "🚩 Flag"; $("modeBtn").classList.toggle("on", mode === "flag"); say(mode === "flag" ? "Flag mode: tap where you think a mole is sleeping." : "Dig mode: tap to dig."); };
+  function setMode(m) {
+    if (m === mode) return;
+    mode = m;
+    $("digBtn").classList.toggle("on", m === "dig"); $("flagBtn").classList.toggle("on", m === "flag");
+    $("digBtn").setAttribute("aria-pressed", m === "dig"); $("flagBtn").setAttribute("aria-pressed", m === "flag");
+    say(m === "flag" ? "Flag mode: tap where you think a mole is sleeping." : "Dig mode: tap to dig.");
+  }
+  $("digBtn").onclick = () => setMode("dig");
+  $("flagBtn").onclick = () => setMode("flag");
   $("newBtn").onclick = () => newGame(false);
   $("againBtn").onclick = () => { if (!popReady()) return; $("win").classList.remove("show"); newGame(false); };
   $("winMenu").onclick = () => { if (!popReady()) return; $("win").classList.remove("show"); openMenu(); };

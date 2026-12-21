@@ -1,5 +1,5 @@
 // Keeps Treasure Dig working offline. Bump VERSION whenever you upload new files.
-const VERSION = "treasure-dig-v11";
+const VERSION = "treasure-dig-v12";
 const PREFIX = "treasure-dig-v"; // all games share one site, so only clear this game's own old copies
 const FILES = ["./", "index.html", "logic.js", "training.html", "training.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
