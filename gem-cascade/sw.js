@@ -1,5 +1,5 @@
 // Keeps Gem Cascade working offline. Bump VERSION whenever you upload new files.
-const VERSION = "gem-cascade-v3";
+const VERSION = "gem-cascade-v4";
 const PREFIX = "gem-cascade-v"; // all games share one site, so only clear this game's own old copies
 const FILES = ["./", "index.html", "gems.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 

@@ -1,5 +1,5 @@
 // Keeps Potion Pour working offline. Bump VERSION whenever you upload new files.
-const VERSION = "potion-pour-v17";
+const VERSION = "potion-pour-v18";
 const PREFIX = "potion-pour-v"; // all games share one site, so only clear this game's own old copies
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "levels.js"];
 

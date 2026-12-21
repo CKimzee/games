@@ -1,5 +1,5 @@
 // Keeps Word Garden working offline. Bump VERSION whenever you upload new files.
-const VERSION = "word-garden-v10";
+const VERSION = "word-garden-v11";
 const PREFIX = "word-garden-v"; // all games share one site, so only clear this game's own old copies
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "levels.js", "music.js"];
 

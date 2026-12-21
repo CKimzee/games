@@ -647,5 +647,24 @@
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 })();
 </script>
+<script>
+// Quick update: when a new version of this game finishes downloading right after it opens (within 15 seconds,
+// before any tap or key), reload once so the new version shows now instead of next time. Never during play.
+(() => {
+  if (!("serviceWorker" in navigator)) return;
+  const opened = Date.now(), hadOld = !!navigator.serviceWorker.controller;
+  let touched = false;
+  const mark = () => { touched = true; };
+  addEventListener("pointerdown", mark, { capture: true, passive: true, once: true });
+  addEventListener("keydown", mark, { capture: true, passive: true, once: true });
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadOld || touched || Date.now() - opened > 15000) return;
+    let last = 0; try { last = +sessionStorage.getItem("quickUpdate") || 0; } catch {}
+    if (Date.now() - last < 60000) return;   // never twice in a row
+    try { sessionStorage.setItem("quickUpdate", String(Date.now())); } catch {}
+    location.reload();
+  });
+})();
+</script>
 </body>
 </html>
