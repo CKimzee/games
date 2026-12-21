@@ -6,9 +6,9 @@ const BAKERY = (() => {
   const MAX = 7;
   const CHAINS = {
     bread:     { name: "Bread",     items: ["🫓", "🥨", "🥯", "🥐", "🥖", "🍞", "🧺"], names: ["Dough", "Pretzel", "Bagel", "Croissant", "Baguette", "Fresh Loaf", "Bread Basket"] },
-    sweets:    { name: "Sweets",    items: ["🍪", "🍩", "🧁", "🥧", "🍰", "🎂", "🍫"], names: ["Cookie", "Donut", "Cupcake", "Pie", "Cake Slice", "Party Cake", "Fancy Chocolates"] },
-    breakfast: { name: "Breakfast", items: ["🥣", "🥞", "🧇", "🍮", "🍨", "🍦", "🍧"], names: ["Batter", "Pancakes", "Waffle", "Custard", "Sundae", "Soft Serve", "Snow Cone"] },
-    drinks:    { name: "Drinks",    items: ["☕", "🍵", "🧋", "🥤", "🍹", "🧃", "🫖"], names: ["Coffee", "Latte", "Bubble Tea", "Milkshake", "Fancy Punch", "Juice Box", "Tea Party"] }
+    sweets:    { name: "Sweets",    items: ["🍪", "🍩", "🍫", "🧁", "🥧", "🍰", "🎂"], names: ["Cookie", "Donut", "Fancy Chocolates", "Cupcake", "Pie", "Cake Slice", "Party Cake"] },
+    breakfast: { name: "Breakfast", items: ["🥣", "🥞", "🧇", "🍮", "🍦", "🍨", "🍌"], names: ["Batter", "Pancakes", "Waffle", "Custard", "Soft Serve", "Sundae", "Banana Split"] },
+    drinks:    { name: "Drinks",    items: ["☕", "🍵", "🧊", "🧋", "🫗", "🥤", "🫖"], names: ["Coffee", "Latte", "Cold Brew", "Bubble Tea", "Espresso", "Milkshake", "Tea Party"] }
   };
   const ING = {
     flour:  { e: "🌾", name: "Flour" },
