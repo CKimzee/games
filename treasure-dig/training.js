@@ -92,7 +92,8 @@ const TRAIN = (() => {
       const extra = Q.hid.filter(d => !S.includes(d)); if (!extra.length || extra.length !== Q.need - 1) continue;
       const pex = P.hid.filter(d => !S.includes(d));
       out["1-2C"].push({ focus: [P.c, Q.c], purple: S, light: extra, safe: pex, targets: [...extra.map(d => [d, "mole"]), ...pex.map(d => [d, "safe"])], P, Q, classic: true });
-    }   // 1-2+ is the same idea with a bigger number and more extra squares
+    }
+    out["1-2C+"] = out["1-2C"];   // the same idea with a bigger number and more red squares   // 1-2+ is the same idea with a bigger number and more extra squares
     out["1-1+"] = out["1-1"];   // 1-1+ is the same idea; its lessons use gardens where the second 1 has several extra squares
     return out;
   }
@@ -131,5 +132,9 @@ const LESSONS = [
     idea: "If a 1 touches two squares (and more), those two can't both be moles. So a 2 touching that pair plus one more square must have a mole in that extra square.",
     guided: ["###**#", "*oooo#", "*oooo#", "#oooo*", "*#*###"],
     practice: [["###*##", "*#ooo*", "**ooo*", "#*ooo#", "*#ooo#", "###*##"], ["*#**##*", "##oooo#", "#*oooo*", "#ooooo*", "*#*##*#", "#######"]] },
+  { id: "1-2C+", icon: "🔮", name: "1-2C+ · Can't both, bigger number",
+    idea: "Like 1-2C, but with a bigger number. The purple pair holds one mole at most, so if the number's other hidden squares exactly fit the moles it still needs, they're all moles.",
+    guided: ["####**", "##ooo*", "#*ooo*", "oo##*#", "oo*#*#"],
+    practice: [["####*oo", "*####oo", "###oo#*", "##*oo*#", "*##oo##", "#****##"], ["#*#**##", "#**o**#", "*#oo#oo", "#*ooooo", "##oo*oo", "*#*##oo"]] },
 ];
 if (typeof module !== "undefined") module.exports = { TRAIN, LESSONS };

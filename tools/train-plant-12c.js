@@ -1,6 +1,6 @@
-// Treasure Dig training ground: finds classic 1-2 gardens (1-2C, and 1-2C+ with EXTRAS=3): a 1 touching a purple pair plus one
-// more square, beside a bigger number touching the pair plus extra squares that are all moles. TURN=0..7 picks the direction.
-// Run: node tools/train-plant-12c.js <seed> <width> <height>
+// Treasure Dig training ground: finds classic 1-2 gardens: a 1 touching a purple pair plus one more square, beside a bigger
+// number touching the pair plus extra squares that are all moles. EXTRAS=1 is 1-2C (a 2); EXTRAS=2 or 3 is 1-2C+ (a 3, or a 4 around
+// a corner). TURN=0..7 picks the direction, MINOPEN the smallest dug share. Run: node tools/train-plant-12c.js <seed> <width> <height>
 const { TRAIN } = require("../treasure-dig/training.js");
 const N = TRAIN.neighbors;
 const W = +(process.argv[3] || 6), H = +(process.argv[4] || 5), n = W * H, at = (y, x) => y * W + x;
@@ -9,11 +9,12 @@ let seed = +(process.argv[2] || 1); const R = () => { seed |= 0; seed = seed + 0
 // Q touches the purple pair plus its extra squares (all moles). EXTRAS=1 is 1-2C (Q is a 2), EXTRAS=3 is 1-2C+ (a 4 around a corner)
 const NX = +(process.env.EXTRAS || 1);
 const SHAPE = NX === 1 ? { P: [0, -1], S: [[-1, -1], [-1, 0]], X: [[-1, 1]], PEX: [[-1, -2]] }
+            : NX === 2 ? { P: [0, -1], S: [[-1, -1], [-1, 0]], X: [[-1, 1], [0, 1]], PEX: [[-1, -2]] }
                        : { P: [0, -1], S: [[-1, -1], [-1, 0]], X: [[-1, 1], [0, 1], [1, 1]], PEX: [[-1, -2]] };
 const SYM = [([y, x]) => [y, x], ([y, x]) => [y, -x], ([y, x]) => [-y, x], ([y, x]) => [-y, -x], ([y, x]) => [x, y], ([y, x]) => [x, -y], ([y, x]) => [-x, y], ([y, x]) => [-x, -y]];
 const ONLY = process.env.TURN !== undefined ? +process.env.TURN : null;
 const found = [];
-for (let t = 0; t < 5000000 && found.length < 4; t++) {
+for (let t = 0; t < 20000000 && found.length < 2; t++) {
   const si = ONLY !== null ? ONLY : Math.floor(R() * 8), T = SYM[si];
   const qy = Math.floor(R() * H), qx = Math.floor(R() * W);
   const pos = ([dy, dx]) => { const [a, b] = T([dy, dx]); const y = qy + a, x = qx + b; return y >= 0 && x >= 0 && y < H && x < W ? at(y, x) : -1; };
@@ -33,13 +34,13 @@ for (let t = 0; t < 5000000 && found.length < 4; t++) {
   if ([...hidden].some(c => open[c])) continue;
   let ok = true; for (let c = 0; c < n; c++) if (open[c] && num[c] === 0 && N(W, H, c).some(d => !open[d])) ok = false;
   if (!ok) continue;
-  const nOpen = open.reduce((a, x) => a + x, 0); if (nOpen > n * 0.65 || nOpen < n * 0.3) continue;
+  const nOpen = open.reduce((a, x) => a + x, 0); if (nOpen > n * 0.65 || nOpen < n * (+process.env.MINOPEN || 0.3)) continue;
   { const first = open.indexOf(1), seen = new Uint8Array(n), st = [first]; seen[first] = 1; let k = 0;
     while (st.length) { const u = st.pop(); k++; for (const v of N(W, H, u)) if (open[v] && !seen[v]) { seen[v] = 1; st.push(v); } }
     if (k !== nOpen) continue; }
   if (num[P] !== 1 || num[Q] !== 1 + NX) continue;
   const Pt = TRAIN.patterns(g, num, open, flag);
-  if (Pt.B1.length || Pt.B2.length || Pt["1-1"].length || Pt["1-2"].length) continue;
+  if (Pt.B1.length || Pt.B2.length || Pt["1-1"].length || Pt["1-2"].length || Pt["1-2C"].length !== 1) continue;
   const ex = TRAIN.certain(g, num, open, flag); if (!ex.ways) continue;
   const proven = new Map([...ex.cert].filter(([, v]) => v));
   if (proven.size !== X.length + PEX.length || X.some(c => proven.get(c) !== "mole") || PEX.some(c => proven.get(c) !== "safe")) continue;
