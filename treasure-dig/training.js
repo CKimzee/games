@@ -87,8 +87,9 @@ const LESSONS = [
     guided: ["**###", "oo*#*", "ooo*#", "oo###", "oo*#*"], practice: [["oo*###", "ooo###", "ooo*##", "ooo#*#", "ooo#*#", "oo**##"], ["###*###", "#*ooo*#", "*oooo*#", "#oooo*#", "###*###", "**##*##"]] },
   { id: "B2", icon: "2️⃣", name: "B2 · All found already",
     idea: "If a number already touches as many flags as its value, every other hidden square around it is safe.",
-    guided: ["ooFF#", "oooo#", "oooo*", "oooo#", "ooF##"], practice: [["##Fooo", "##oooo", "**oooo", "*#oooo", "*#Fooo", "###ooo"], ["ooo####", "oooF#*#", "oooo*##", "oooo#*#", "oooo###", "oFFF*##"]] },
-  { id: "1-1", icon: "🔗", name: "1-1 · Two 1s share a pair",
+    guided: ["ooFF#", "oooo#", "oooo*", "oooo#", "ooF##"], practice: [["oooooo", "oooooo", "#Foooo", "#FFFF#", "###**#", "##*##*"], ["##ooooF", "#Fooooo", "#Fooooo", "#FFFooo", "#**oooo", "###oooo"]],
+    digOnly: true, chain: true },
+  { id: "1-1", icon: "🔗", digOnly: true, name: "1-1 · Two 1s share a pair",
     idea: "When one 1 has just two hidden squares and a neighboring 1 touches both of them, the second 1's mole is in that pair, so its other hidden squares are safe.",
     guided: ["**###", "#*o##", "oooo#", "oooo*", "oooo#"], practice: [["*##*##", "ooo*#*", "ooo##*", "ooo###", "ooo*##", "ooo###"], ["#***###", "####*##", "**oooo#", "##oooo#", "##oooo*", "#*oooo#"]] },
 ];

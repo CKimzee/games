@@ -153,7 +153,7 @@
 
   // ---------- one garden ----------
   // part 0 = the guided walk-through, 1.. = practice gardens
-  let L, li, part, g, num, open, flag, targets, finished, guideStep, mode = "dig", lit = null, hintTimer = 0;
+  let L, li, part, g, num, open, flag, targets, finished, guideStep, round = 1, mode = "dig", lit = null, hintTimer = 0;
   const cv = $("board"), ctx = cv.getContext("2d");
   let cell = 40;
   const NUMCOL = ["", "#2f6fd6", "#2e8b3a", "#d6402f", "#6a3fb5", "#9a3412", "#0f766e", "#222", "#666"];
@@ -169,9 +169,10 @@
     g = TRAIN.parse(rows); num = TRAIN.counts(g); open = g.open.slice(); flag = g.flag.slice();
     const ex = TRAIN.certain(g, num, open, flag);
     targets = new Map([...ex.cert].filter(([, v]) => v));   // the squares this garden asks you to find
-    finished = false; guideStep = 0; lit = null; setMode("dig");
+    finished = false; guideStep = 0; lit = null; round = 1; setMode("dig");
+    $("modeBtn").style.display = L.digOnly ? "none" : "";
     $("where").textContent = part === 0 ? `${L.name} · Learn it` : `${L.name} · Your turn ${part} of ${L.practice.length}`;
-    if (part === 0) guide(); else { say(`Find every square you can be sure of: flag 🚩 the moles and dig ⛏️ the safe squares. ${left()} to find.`); $("showBtn").style.display = ""; $("nextBtn").style.display = "none"; }
+    if (part === 0) guide(); else { say(L.digOnly ? `Find every square you can be sure is safe, and dig it ⛏️.${L.chain ? " Each square you dig might tell you more!" : ""} ${left()} to find.` : `Find every square you can be sure of: flag 🚩 the moles and dig ⛏️ the safe squares. ${left()} to find.`); $("showBtn").style.display = ""; $("nextBtn").style.display = "none"; }
     layout(); draw();
   }
   $("restartBtn").onclick = () => loadGarden();
@@ -261,6 +262,15 @@
   function check() {
     const n = left();
     if (n > 0) { say(`Yes! ${n} more to find.`, "good"); if (part === 0) lit = null; draw(); return; }
+    // chain lessons: the squares you just dug show new numbers; if they prove more, keep going
+    if (L.chain && part > 0) {
+      const more = new Map([...TRAIN.certain(g, num, open, flag).cert].filter(([, v]) => v));
+      if (more.size) {
+        targets = more; round++; lit = null; sfx.done();
+        say(`Nice! Look at the number${more.size > 1 ? "s" : ""} you just uncovered. Can you keep going? ${more.size} more safe square${more.size > 1 ? "s" : ""} to find.`, "good");
+        draw(); return;
+      }
+    }
     finished = true; lit = null; sfx.done();
     done[L.id] = done[L.id] || {}; done[L.id][part === 0 ? "guided" : "p" + (part - 1)] = 1; store.set("train", done);
     const more = part < L.practice.length;
