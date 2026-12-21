@@ -74,8 +74,11 @@ function score(P, s) {
   for (let i = 0; i < s.next; i++) if (!s.seats.includes(i)) v += 30 * Math.pow(1.5, lvOf(P.orders[i].t));
   const want = new Array(SIZE).fill(0); s.seats.forEach(oi => { if (oi >= 0) want[P.orders[oi].t]++; });
   for (let t = 0; t < NI; t++) { if (!s.inv[t]) continue; const lv = lvOf(t) + 1; if (lv > need[chOf(t)]) v -= 6 * s.inv[t]; else v += s.inv[t] * 2 * Math.pow(1.5, lv - 1) * (want[t] ? 3 : 1); }
-  for (const r of P.recipes) if (need[r.ch]) { const pairs = Math.min(s.inv[r.a], s.inv[r.b]); v += pairs * 1.2; }
-  for (let t = NI; t < SIZE; t++) if (s.inv[t]) { const useful = P.recipes.some(r => need[r.ch] && (r.a === t || r.b === t)); v += useful ? 0.5 * s.inv[t] : -5 * s.inv[t]; }
+  // ingredients: a pair that can be mixed is worth something; one spare waiting for its partner is worth a
+  // little; piles beyond that are clutter (otherwise the search happily hoards flour)
+  const left = s.inv.slice();
+  for (const r of P.recipes) if (need[r.ch]) { const pairs = Math.min(left[r.a], left[r.b]); v += pairs * 1.2; left[r.a] -= pairs; left[r.b] -= pairs; }
+  for (let t = NI; t < SIZE; t++) if (left[t]) { const useful = P.recipes.some(r => need[r.ch] && (r.a === t || r.b === t)); v += useful ? 0.5 - 3 * (left[t] - 1) : -5 * left[t]; }
   if (P.cap - count(s) <= 1) v -= 4;
   s.dl.forEach(d => { if (d !== Infinity) v -= Math.max(0, 6 - (d - s.used)) * 2; });
   return v - s.used * 0.01;
