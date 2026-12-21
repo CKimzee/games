@@ -84,7 +84,7 @@ const TRAIN = (() => {
 const LESSONS = [
   { id: "B1", icon: "1️⃣", name: "B1 · Nowhere else to hide",
     idea: "If a number touches exactly as many hidden squares as its value, every one of those squares is a mole.",
-    guided: ["**###", "oo*#*", "ooo*#", "oo###", "oo*#*"], practice: [["oo*###", "ooo###", "ooo*##", "ooo#*#", "ooo#*#", "oo**##"], ["#**#**#", "#*ooo##", "#oooo*#", "*oooo##", "#oooo##", "##*##*#"]] },
+    guided: ["**###", "oo*#*", "ooo*#", "oo###", "oo*#*"], practice: [["oo*###", "ooo###", "ooo*##", "ooo#*#", "ooo#*#", "oo**##"], ["###*###", "#*ooo*#", "*oooo*#", "#oooo*#", "###*###", "**##*##"]] },
   { id: "B2", icon: "2️⃣", name: "B2 · All found already",
     idea: "If a number already touches as many flags as its value, every other hidden square around it is safe.",
     guided: ["ooFF#", "oooo#", "oooo*", "oooo#", "ooF##"], practice: [["##Fooo", "##oooo", "**oooo", "*#oooo", "*#Fooo", "###ooo"], ["ooo####", "oooF#*#", "oooo*##", "oooo#*#", "oooo###", "oFFF*##"]] },
