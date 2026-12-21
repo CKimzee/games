@@ -93,7 +93,24 @@ const TRAIN = (() => {
       const pex = P.hid.filter(d => !S.includes(d));
       out["1-2C"].push({ focus: [P.c, Q.c], purple: S, light: extra, safe: pex, targets: [...extra.map(d => [d, "mole"]), ...pex.map(d => [d, "safe"])], P, Q, classic: true });
     }
-    out["1-2C+"] = out["1-2C"];   // the same idea with a bigger number and more red squares   // 1-2+ is the same idea with a bigger number and more extra squares
+    out["1-2C+"] = out["1-2C"];
+    // 1-2-1: a 2 between two 1s in a line, each 1 making a 1-2 with it. From the left, the 2's other mole is past the right 1's
+    //   side; from the right, past the left 1's side. Then the 2 and both 1s have all their moles, so their other squares are safe.
+    out["1-2-1"] = [];
+    const sideOf = (P, Q) => { const S = P.hid.filter(d => Q.hid.includes(d)); if (S.length !== 2) return null;
+      const X = Q.hid.filter(d => !S.includes(d)); return X.length === 1 ? { P, S, X, pex: P.hid.filter(d => !S.includes(d)) } : null; };
+    for (const Bq of nums) {
+      if (Bq.need !== 2) continue;
+      const bx = Bq.c % g.W, by = (Bq.c / g.W) | 0;
+      for (const [dx, dy] of [[1, 0], [0, 1]]) {
+        const A = nums.find(k => k.c === (by - dy) * g.W + bx - dx && bx - dx >= 0 && by - dy >= 0), C = nums.find(k => k.c === (by + dy) * g.W + bx + dx && bx + dx < g.W && by + dy < g.H);
+        if (!A || !C || A.need !== 1 || C.need !== 1) continue;
+        const L1 = sideOf(A, Bq), R1 = sideOf(C, Bq); if (!L1 || !R1 || L1.X[0] === R1.X[0]) continue;
+        const moles = [L1.X[0], R1.X[0]], safe = [...new Set([...Bq.hid.filter(d => !moles.includes(d)), ...L1.pex, ...R1.pex])];
+        out["1-2-1"].push({ focus: [A.c, Bq.c, C.c], left: L1, right: R1, light: moles, safe, purple: [...new Set([...L1.S, ...R1.S])],
+          targets: [...moles.map(d => [d, "mole"]), ...safe.map(d => [d, "safe"])], trio: true });
+      }
+    }   // the same idea with a bigger number and more red squares   // 1-2+ is the same idea with a bigger number and more extra squares
     out["1-1+"] = out["1-1"];   // 1-1+ is the same idea; its lessons use gardens where the second 1 has several extra squares
     return out;
   }
@@ -136,5 +153,9 @@ const LESSONS = [
     idea: "Like 1-2C, but with a bigger number. The purple pair holds one mole at most, so if the number's other hidden squares exactly fit the moles it still needs, they're all moles.",
     guided: ["####**", "##ooo*", "#*ooo*", "oo##*#", "oo*#*#"],
     practice: [["####*oo", "*####oo", "###oo#*", "##*oo*#", "*##oo##", "#****##"], ["#*#**##", "#**o**#", "*#oo#oo", "#*ooooo", "##oo*oo", "*#*##oo"]] },
+  { id: "1-2-1", icon: "🧩", name: "1-2-1 · Two 1-2s at once",
+    idea: "A 2 between two 1s is just two 1-2 patterns: one from each side. The squares past each 1 (next to the 2) are moles, and every other square they touch is safe.",
+    guided: ["*#*####", "##*#*##", "#ooooo#", "*ooooo*", "###*###"],
+    practice: [["*##**#", "#*ooo#", "##ooo*", "##ooo#", "#*ooo*", "##ooo#", "#*#**#"], ["o##*###", "*ooooo#", "*ooooo*", "##*#*##", "#######", "#######"]] },
 ];
 if (typeof module !== "undefined") module.exports = { TRAIN, LESSONS };
