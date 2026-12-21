@@ -96,6 +96,6 @@ const LESSONS = [
   { id: "1-1+", icon: "➕", digOnly: true, name: "1-1+ · Lots of extra squares",
     idea: "Just like 1-1, but the second 1 touches several extra squares, even around a corner. Its mole is still in the shared pair, so every extra square is safe.",
     guided: ["####*#", "#o*###", "#ooo##", "#ooo##", "#*##*#"],
-    practice: [["**#ooo", "#o*ooo", "*#oooo", "###ooo", "*##o*#", "##*##*"], ["##*####", "#*#*o##", "##oooo*", "#*oooo*", "**oooo#", "####*##"]] },
+    practice: [["oo###*", "oo**##", "#*ooo#", "###oo#", "*#*oo*", "*#####"], ["##*####", "#*#*o##", "##oooo*", "#*oooo*", "**oooo#", "####*##"]] },
 ];
 if (typeof module !== "undefined") module.exports = { TRAIN, LESSONS };
