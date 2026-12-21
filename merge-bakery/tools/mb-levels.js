@@ -28,7 +28,8 @@ function spec(n) {
     n, chains, newest, w, h, fresh,
     triple: n >= 3,
     orders: Math.max(2, (n <= 2 ? 3 : Math.min(7, 3 + Math.floor(n / 10))) - 2 * show.length), show,
-    lv: [2, Math.max(2, n <= 2 ? 2 : hi)],
+    // levels 2, 4 and 6 reach one step further than the level before, so no two levels play the same
+    lv: [2, n === 2 ? 3 : n === 4 ? 4 : n === 6 ? 3 : Math.max(2, n <= 2 ? 2 : hi)],
     hurry: n < HURRY || (fresh && n !== HURRY) ? 0 : Math.min(0.4, 0.2 + (n - HURRY) * 0.006),
     leftovers: n < LEFTOVERS ? 0 : Math.min(4, 1 + Math.floor((n - LEFTOVERS) / 7)),
     par: [Math.round(8 + n * 0.5) + extra[0], Math.round(18 + n * 0.8) + extra[1]]
@@ -90,10 +91,14 @@ const levels = [], t0 = Date.now();
 for (let n = 1; n <= COUNT; n++) {
   if (old && !REDO.includes(n)) { levels.push(old[n - 1]); continue; }
   let sp = spec(n), best = null, fallback = null;
+  // never a level that plays the same as another: same board, same machines, same set of orders
+  const feel = x => JSON.stringify({ w: x.w, h: x.h, orders: x.orders.map(o => o[0] + o[1] + (o[2] ? "h" : "")).sort(), gens: x.gens.map(m => m.k).sort(), items: (x.items || []).map(i => JSON.stringify(i)).sort() });
+  const taken = new Set([...levels, ...(old ? old.filter((_, i) => i !== n - 1 && !REDO.includes(i + 1)) : [])].map(feel));
   for (let a = 0; a < TRIES * 8 && (!best || a < TRIES); a++) {
     // nothing winnable yet? ease off a step: fewer customers in a hurry, then one order fewer
     if (!fallback && a > 0 && a % (TRIES * 2) === 0) { sp = { ...sp, hurry: sp.hurry / 2, orders: Math.max(3, sp.orders - (a >= TRIES * 4 ? 1 : 0)) }; console.log(`  (level ${n}: easing off)`); }
-    const L = make(sp, a + SEED_SHIFT), r = best3(L, 500, Math.round(sp.par[1] * 1.6));
+    const L = make(sp, a + SEED_SHIFT); if (taken.has(feel(L))) continue;
+    const r = best3(L, 500, Math.round(sp.par[1] * 1.6));
     if (r.par == null) continue;
     if (!fallback || Math.abs(r.par - sp.par[0]) < Math.abs(fallback.par - sp.par[0])) fallback = { L, par: r.par, grow: r.grow };
     if (r.par < sp.par[0] || r.par > sp.par[1]) continue;
