@@ -391,9 +391,21 @@ const CAFE = (() => {
       if (!walker && Math.random() < 0.004) walker = { x: Math.random() < 0.5 ? -8 : FW + 8, look: lookFor(Math.floor(Math.random() * 1e6)) };
       if (walker) {
         walker.dir = walker.dir || (walker.x < 0 ? 1 : -1); walker.x += walker.dir * 0.35;
-        const L = walker.look, x = Math.round(walker.x), y = 90, step = Math.floor(t / 150) % 2;
-        R(x - 2, y, 5, 5, L.skin); R(x - 2, y - 1, 5, 2, L.style >= 4 ? L.hat : L.hair); P(x + (walker.dir > 0 ? 1 : -1), y + 2, "#2b1d14");
-        R(x - 3, y + 5, 7, 7, L.shirt); R(x - 2, y + 12, 2, 2 + step, "#3c4a66"); R(x + 1, y + 12, 2, 3 - step, "#3c4a66");
+        // a grown-up, about three quarters as tall as the door, seen from the side
+        const L = walker.look, x = Math.round(walker.x), fy = 112, d = walker.dir, step = Math.floor(t / 150) % 2;
+        const pants = ["#3c4a66", "#5a4636", "#2f3a44", "#6a6f7a"][L.style % 4], shoe = "#2b1d14";
+        R(x - 3 + (step ? d : -d), fy - 12, 3, 11, pants); R(x + 1 - (step ? d : -d), fy - 12, 3, 11, pants);          // legs, mid-stride
+        R(x - 3 + (step ? d : -d) + (d > 0 ? 0 : -1), fy - 1, 4, 1, shoe); R(x + 1 - (step ? d : -d) + (d > 0 ? 0 : -1), fy - 1, 4, 1, shoe);
+        R(x - 4, fy - 25, 9, 14, L.shirt); R(x - 4, fy - 25, 9, 1, "rgba(0,0,0,0.12)");                                 // body
+        R(x - 1 - (step ? d : -d), fy - 24, 3, 10, L.shirt); R(x - 1 - (step ? d : -d), fy - 14, 3, 2, L.skin);       // swinging arm
+        R(x - 1, fy - 27, 3, 2, L.skin);                                                                                // neck
+        R(x - 3, fy - 34, 7, 7, L.skin);                                                                                // head
+        if (L.style >= 4) { R(x - 3, fy - 35, 7, 2, L.hat); R(x - 4 + (d > 0 ? 1 : 0), fy - 33, 9, 1, L.hat); }      // hat with a brim
+        else { R(x - 3, fy - 35, 7, 3, L.hair); R(d > 0 ? x - 3 : x + 2, fy - 33, 2, 3, L.hair);
+               if (L.style === 1 || L.style === 3) R(d > 0 ? x - 4 : x + 3, fy - 33, 2, 10, L.hair); }               // some have long hair
+        P(x + 2 * d, fy - 31, "#2b1d14");                                                                               // eye, looking the way they walk
+        if (L.glasses) { R(x + d, fy - 31, 3, 1, "#2b1d14"); P(x + 2 * d, fy - 31, "#9fd3f0"); }
+        P(x + 3 * d, fy - 29, "#c98f78");                                                                               // a bit of nose
         if (x < -10 || x > FW + 10) walker = null;
       }
       requestAnimationFrame(draw);
