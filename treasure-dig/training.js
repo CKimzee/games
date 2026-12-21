@@ -1,0 +1,95 @@
+// Treasure Dig training ground: small hand-made gardens that each teach one way of thinking,
+// and an exact checker that says, for every hidden square, whether the numbers on show PROVE it's a mole,
+// PROVE it's safe, or leave it unknown. (Used to make sure every lesson teaches what it says, and to explain wrong taps.)
+//
+// A garden is drawn as rows of letters:
+//   o  dug (shows its number)       #  hidden, safe       *  hidden mole       F  hidden mole with a flag already on it
+const TRAIN = (() => {
+  function parse(rows) {
+    const grid = rows.map(r => r.replace(/\s+/g, ""));
+    const H = grid.length, W = grid[0].length, n = W * H;
+    const mine = new Uint8Array(n), open = new Uint8Array(n), flag = new Uint8Array(n);
+    grid.forEach((r, y) => [...r].forEach((ch, x) => {
+      const c = y * W + x;
+      if (ch === "*" || ch === "F") mine[c] = 1;
+      if (ch === "F") flag[c] = 1;
+      if (ch === "o") open[c] = 1;
+    }));
+    return { W, H, n, mine, open, flag };
+  }
+  function neighbors(W, H, c) {
+    const x = c % W, y = (c / W) | 0, out = [];
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < W && ny < H) out.push(ny * W + nx);
+    }
+    return out;
+  }
+  function counts(g) {
+    const num = new Int8Array(g.n);
+    for (let c = 0; c < g.n; c++) num[c] = neighbors(g.W, g.H, c).filter(d => g.mine[d]).length;
+    return num;
+  }
+  // Exact reasoning: try every way of placing moles on the hidden squares next to a dug number
+  // (flags count as moles), keep the ways that fit every number, and see what's the same in all of them.
+  // Returns cert[c] = "mole" | "safe" | null for each hidden, unflagged square next to a number.
+  function certain(g, num, open, flag) {
+    const front = [], idx = new Map();
+    for (let c = 0; c < g.n; c++) if (!open[c] && !flag[c] && neighbors(g.W, g.H, c).some(d => open[d])) { idx.set(c, front.length); front.push(c); }
+    const cons = [];
+    for (let c = 0; c < g.n; c++) if (open[c]) {
+      const nb = neighbors(g.W, g.H, c), vars = nb.filter(d => idx.has(d)).map(d => idx.get(d));
+      cons.push({ vars, need: num[c] - nb.filter(d => flag[d]).length });
+    }
+    const byVar = front.map(() => []); cons.forEach((k, i) => k.vars.forEach(v => byVar[v].push(i)));
+    const val = new Int8Array(front.length).fill(-1), moleWays = new Array(front.length).fill(0);
+    let ways = 0;
+    const ok = i => { const k = cons[i]; let m = 0, u = 0; for (const v of k.vars) { if (val[v] === 1) m++; else if (val[v] < 0) u++; } return m <= k.need && m + u >= k.need; };
+    (function go(v) {
+      if (v === front.length) { ways++; for (let i = 0; i < front.length; i++) if (val[i] === 1) moleWays[i]++; return; }
+      for (const b of [0, 1]) { val[v] = b; if (byVar[v].every(ok)) go(v + 1); }
+      val[v] = -1;
+    })(0);
+    const cert = new Map();
+    front.forEach((c, i) => cert.set(c, ways === 0 ? null : moleWays[i] === ways ? "mole" : moleWays[i] === 0 ? "safe" : null));
+    return { cert, ways };
+  }
+  // Where each pattern shows up on the board right now (used to light things up and explain them).
+  //   B1: a number whose hidden squares (not counting flags) exactly match the moles it still needs
+  //   B2: a number whose flags already account for all its moles, with hidden squares left
+  //   1-1: a 1 with just two hidden squares, both shared by another 1 that has more hidden squares
+  function patterns(g, num, open, flag) {
+    const nums = [];
+    for (let c = 0; c < g.n; c++) if (open[c] && num[c] > 0) {
+      const nb = neighbors(g.W, g.H, c), hid = nb.filter(d => !open[d] && !flag[d]), f = nb.filter(d => flag[d]).length;
+      if (hid.length) nums.push({ c, hid, need: num[c] - f, flags: f, n: num[c] });
+    }
+    const out = { B1: [], B2: [], "1-1": [] };
+    nums.forEach(k => { if (k.need > 0 && k.need === k.hid.length) out.B1.push({ focus: [k.c], light: k.hid, targets: k.hid.map(d => [d, "mole"]), k }); });
+    nums.forEach(k => { if (k.need === 0 && k.flags > 0) out.B2.push({ focus: [k.c], light: k.hid, targets: k.hid.map(d => [d, "safe"]), k }); });
+    for (const P of nums) for (const Q of nums)
+      if (P !== Q && P.need === 1 && Q.need === 1 && P.hid.length === 2 && Q.hid.length > 2 && P.hid.every(d => Q.hid.includes(d))) {
+        const extra = Q.hid.filter(d => !P.hid.includes(d));
+        out["1-1"].push({ focus: [P.c, Q.c], pair: P.hid, light: extra, targets: extra.map(d => [d, "safe"]), P, Q });
+      }
+    return out;
+  }
+  return { parse, neighbors, counts, certain, patterns };
+})();
+
+// ---------- the lessons ----------
+// Gardens found by a search (tools/train-gardens.js: random small gardens, kept only when the exact checker
+// proves exactly the squares the lesson's pattern finds, nothing more). Guided gardens hold the pattern in one spot.
+const LESSONS = [
+  { id: "B1", icon: "1️⃣", name: "B1 · Nowhere else to hide",
+    idea: "If a number touches exactly as many hidden squares as its value, every one of those squares is a mole.",
+    guided: ["**###", "oo*#*", "ooo*#", "oo###", "oo*#*"], practice: [["oo*###", "ooo###", "ooo*##", "ooo#*#", "ooo#*#", "oo**##"], ["#**#**#", "#*ooo##", "#oooo*#", "*oooo##", "#oooo##", "##*##*#"]] },
+  { id: "B2", icon: "2️⃣", name: "B2 · All found already",
+    idea: "If a number already touches as many flags as its value, every other hidden square around it is safe.",
+    guided: ["ooFF#", "oooo#", "oooo*", "oooo#", "ooF##"], practice: [["##Fooo", "##oooo", "**oooo", "*#oooo", "*#Fooo", "###ooo"], ["ooo####", "oooF#*#", "oooo*##", "oooo#*#", "oooo###", "oFFF*##"]] },
+  { id: "1-1", icon: "🔗", name: "1-1 · Two 1s share a pair",
+    idea: "When one 1 has just two hidden squares and a neighboring 1 touches both of them, the second 1's mole is in that pair, so its other hidden squares are safe.",
+    guided: ["**###", "#*o##", "oooo#", "oooo*", "oooo#"], practice: [["*##*##", "ooo*#*", "ooo##*", "ooo###", "ooo*##", "ooo###"], ["#***###", "####*##", "**oooo#", "##oooo#", "##oooo*", "#*oooo#"]] },
+];
+if (typeof module !== "undefined") module.exports = { TRAIN, LESSONS };

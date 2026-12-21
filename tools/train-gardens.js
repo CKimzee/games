@@ -1,0 +1,50 @@
+// Treasure Dig training ground: searches for small gardens that teach exactly one pattern.
+// A garden is kept only if the exact checker proves exactly the squares the pattern finds. Guided gardens hold the pattern in one spot.
+// Run: node tools/train-gardens.js <seed>   (prints the gardens; copy the rows into treasure-dig/training.js)
+const { TRAIN } = require("../treasure-dig/training.js");
+const N = TRAIN.neighbors;
+let seed = +(process.argv[2] || 7);
+const R = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+function flood(g, num, open, c) { const st = [c]; open[c] = 1; while (st.length) { const u = st.pop(); if (num[u] === 0) for (const v of N(g.W, g.H, u)) if (!open[v] && !g.mine[v]) { open[v] = 1; st.push(v); } } }
+// what each pattern finds, as {cell: "mole"/"safe"} plus where it was found
+function info(g, num, open, flag) {
+  const nums = []; for (let c = 0; c < g.n; c++) if (open[c] && num[c] > 0) { const nb = N(g.W, g.H, c); const hid = nb.filter(d => !open[d] && !flag[d]); if (hid.length) nums.push({ c, hid, v: num[c] - nb.filter(d => flag[d]).length, f: nb.filter(d => flag[d]).length }); }
+  const b1 = nums.filter(k => k.v === k.hid.length && k.v > 0), b2 = nums.filter(k => k.v === 0 && k.f > 0);
+  const p11 = [];
+  for (const P of nums) for (const Q of nums) if (P !== Q && P.v === 1 && Q.v === 1 && P.hid.length === 2 && P.hid.every(d => Q.hid.includes(d)) && Q.hid.length > 2) p11.push({ P, Q, extra: Q.hid.filter(d => !P.hid.includes(d)) });
+  return { nums, b1, b2, p11 };
+}
+function sameSet(a, b) { return a.size === b.size && [...a].every(x => b.has(x)); }
+function search(kind, W, H, guided, tries = 400000) {
+  for (let t = 0; t < tries; t++) {
+    const n = W * H, mine = new Uint8Array(n), M = Math.round(n * (0.16 + R() * 0.12));
+    const sp = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [sp[i], sp[j]] = [sp[j], sp[i]]; } sp.slice(0, M).forEach(c => (mine[c] = 1));
+    const g = { W, H, n, mine }; const num = TRAIN.counts(g); const open = new Uint8Array(n), flag = new Uint8Array(n);
+    const digs = 1 + Math.floor(R() * 4); for (let k = 0; k < digs; k++) { const c = Math.floor(R() * n); if (!mine[c]) flood(g, num, open, c); }
+    const nOpen = open.reduce((a, x) => a + x, 0); if (nOpen < n * 0.3 || nOpen > n * 0.72) continue;
+    { const first = open.indexOf(1), seen = new Uint8Array(n), st = [first]; seen[first] = 1; let k = 0;
+      while (st.length) { const u = st.pop(); k++; for (const v of N(W, H, u)) if (open[v] && !seen[v]) { seen[v] = 1; st.push(v); } }
+      if (k !== nOpen) continue; }   // one connected dug patch, like a real game
+    // B2 lessons start with some flags on moles the simple rules could already prove
+    if (kind === "B2") { const i0 = info(g, num, open, flag); i0.b1.forEach(k => k.hid.forEach(d => (flag[d] = 1))); if (!flag.some(x => x)) continue; }
+    const ex = TRAIN.certain({ ...g }, num, open, flag); if (!ex.ways) continue;
+    const proven = new Map([...ex.cert].filter(([, v]) => v)); if (!proven.size) continue;
+    const I = info(g, num, open, flag); let found = new Map(), focus = [], pair = [];
+    if (kind === "B1") { if (!I.b1.length || I.b2.length) continue; I.b1.forEach(k => k.hid.forEach(d => found.set(d, "mole"))); if (guided && I.b1.length !== 1) continue; focus = I.b1.map(k => k.c); }
+    if (kind === "B2") { if (I.b1.length || !I.b2.length) continue; I.b2.forEach(k => k.hid.forEach(d => found.set(d, "safe"))); if (guided && I.b2.length !== 1) continue; focus = I.b2.map(k => k.c); }
+    if (kind === "1-1") { if (I.b1.length || I.b2.length || !I.p11.length) continue; I.p11.forEach(p => p.extra.forEach(d => found.set(d, "safe")));
+      if (guided && I.p11.length !== 1) continue; focus = I.p11.flatMap(p => [p.P.c, p.Q.c]); pair = I.p11.flatMap(p => p.P.hid); }
+    if (!sameSet(new Set(found.keys()), new Set(proven.keys())) || [...found].some(([c, v]) => proven.get(c) !== v)) continue;
+    if (found.size > (guided ? 3 : 5)) continue;
+    const rows = []; for (let y = 0; y < H; y++) { let s = ""; for (let x = 0; x < W; x++) { const c = y * W + x; s += open[c] ? "o" : flag[c] ? "F" : mine[c] ? "*" : "#"; } rows.push(s); }
+    return { rows, focus: [...new Set(focus)], pair: [...new Set(pair)], targets: [...found].map(([c, v]) => [c, v]), tries: t + 1 };
+  }
+  return null;
+}
+const out = {};
+for (const kind of ["B1", "B2", "1-1"]) {
+  out[kind] = { guided: search(kind, 5, 5, true), practice: [search(kind, 6, 6, false), search(kind, 7, 6, false)] };
+  const pr = (label, r) => { console.log(`${kind} ${label}: ${r ? `found after ${r.tries}, focus ${r.focus} pair ${r.pair} targets ${JSON.stringify(r.targets)}` : "NONE"}`); if (r) r.rows.forEach(l => console.log("    " + l)); };
+  pr("guided", out[kind].guided); out[kind].practice.forEach((p, i) => pr("practice " + (i + 1), p));
+}
+require("fs").writeFileSync(process.env.OUT || "train-gardens.json", JSON.stringify(out));
