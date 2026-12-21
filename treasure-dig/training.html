@@ -204,6 +204,13 @@
         { lit: { gold: P.focus, yellow: k.hid, pulse: true }, text: `So the other hidden square${h > 1 ? "s" : ""} touching it ${h > 1 ? "are" : "is"} safe. Dig ${h > 1 ? "them" : "it"} ⛏️.` },
       ][guideStep];
       lit = t.lit; say(t.text);
+    } else if (L.id === "1-2") {
+      const t = [
+        { lit: { gold: [P.focus[0]], yellow: P.pair }, text: "Start with the lit-up 1. It touches only two hidden squares (yellow). One of them is a mole, but we can't tell which yet." },
+        { lit: { gold: [P.focus[1]], yellow: P.pair, red: P.light }, text: "Now the 2 next to it. It touches that same yellow pair, plus one more square (red)." },
+        { lit: { gold: P.focus, yellow: P.pair, red: P.light, pulse: true }, text: "One of the 2's moles is in the yellow pair, whichever square it is. Its second mole has only one place left: the red square. Flag it 🚩 (switch to 🚩 Flag, or press and hold)." },
+      ][guideStep];
+      lit = t.lit; say(t.text);
     } else {
       const t = [
         { lit: { gold: [P.focus[0]], yellow: P.pair }, text: "Start with the lit-up 1. It touches only two hidden squares (yellow). One of them is a mole, but we can't tell which yet." },
@@ -225,10 +232,16 @@
     if (finished) return;
     const all = TRAIN.patterns(g, num, open, flag)[L.id].filter(P => P.targets.some(([c, v]) => v === "safe" ? !open[c] : !flag[c]));
     const P = all[0]; if (!P) return;
-    lit = { gold: P.focus, yellow: P.pair || P.light, blue: P.pair ? P.light : [] , pulse: true };
+    lit = litFor(P, true);
     say(explain(P), ""); draw();
   };
+  // light up a pattern spot: its pair in yellow, the squares it proves in blue (safe) or red (moles)
+  function litFor(P, pulse) {
+    if (!P.pair) return { gold: P.focus, yellow: P.light, pulse };
+    return P.moles ? { gold: P.focus, yellow: P.pair, red: P.light, pulse } : { gold: P.focus, yellow: P.pair, blue: P.light, pulse };
+  }
   function explain(P) {
+    if (L.id === "1-2") return `The 1's mole is in the yellow pair, which the ${P.Q.n} also touches. That's one of the ${P.Q.n}'s moles, so its other mole must be in the red square.`;
     if (L.id === "B1") return `This ${P.k.n} touches exactly ${P.k.hid.length} hidden square${P.k.hid.length > 1 ? "s" : ""}${P.k.flags ? ` (not counting its flag${P.k.flags > 1 ? "s" : ""})` : ""}, so ${P.k.hid.length > 1 ? "they're all moles" : "it's a mole"}.`;
     if (L.id === "B2") return `This ${P.k.n} already has ${P.k.flags} flag${P.k.flags > 1 ? "s" : ""}, so the other hidden square${P.k.hid.length > 1 ? "s" : ""} around it ${P.k.hid.length > 1 ? "are" : "is"} safe.`;
     return "The first 1's mole is in the yellow pair, which the second 1 also touches. So the second 1's blue square" + (P.light.length > 1 ? "s are" : " is") + " safe.";
@@ -257,7 +270,7 @@
   // which lit-up number proves it (from the lesson's pattern if we can find one)
   function why(c, what) {
     const P = TRAIN.patterns(g, num, open, flag)[L.id].find(P => P.targets.some(([d, v]) => d === c && v === what));
-    if (P) { lit = { gold: P.focus, yellow: P.pair || P.light, blue: P.pair ? P.light : [] }; return explain(P); }
+    if (P) { lit = litFor(P, false); return explain(P); }
     return "";
   }
   function check() {
@@ -306,11 +319,12 @@
       }
     }
     if (lit) {
-      const pulse = lit.pulse ? 0.55 + 0.45 * Math.sin(t / 200) : 1;
+      const pulse = lit.pulse ? 0.8 + 0.2 * Math.sin(t / 200) : 1;   // gently breathing, never faint
       const fill = (list, col) => (list || []).forEach(c => { ctx.fillStyle = col; ctx.fillRect((c % g.W) * cell, ((c / g.W) | 0) * cell, cell, cell); });
       const ring = (list, col, w) => (list || []).forEach(c => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.strokeRect((c % g.W) * cell + w / 2 + 1, ((c / g.W) | 0) * cell + w / 2 + 1, cell - w - 2, cell - w - 2); });
       fill(lit.yellow, `rgba(255,225,60,${0.45 * pulse})`); ring(lit.yellow, `rgba(255,214,40,${pulse})`, Math.max(2, cell * 0.07));
       fill(lit.blue, `rgba(90,170,255,${0.45 * pulse})`); ring(lit.blue, `rgba(70,150,255,${pulse})`, Math.max(2, cell * 0.07));
+      fill(lit.red, `rgba(245,70,60,${0.55 * pulse})`); ring(lit.red, `rgba(230,60,50,${pulse})`, Math.max(2, cell * 0.07));
       ring(lit.gold, "#ffcf4a", Math.max(3, cell * 0.11));
     }
     ctx.strokeStyle = "rgba(0,0,0,0.08)"; ctx.lineWidth = 1;

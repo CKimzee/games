@@ -73,6 +73,14 @@ const TRAIN = (() => {
         const extra = Q.hid.filter(d => !P.hid.includes(d));
         out["1-1"].push({ focus: [P.c, Q.c], pair: P.hid, light: extra, targets: extra.map(d => [d, "safe"]), P, Q });
       }
+    // 1-2: a 1 with just two hidden squares, all inside the hidden squares of a bigger number; when that number's
+    //   other hidden squares exactly fit its remaining moles, they're all moles
+    out["1-2"] = [];
+    for (const P of nums) for (const Q of nums)
+      if (P !== Q && P.need === 1 && P.hid.length === 2 && Q.need >= 2 && P.hid.every(d => Q.hid.includes(d)) && Q.hid.length - 2 === Q.need - 1) {
+        const extra = Q.hid.filter(d => !P.hid.includes(d));
+        out["1-2"].push({ focus: [P.c, Q.c], pair: P.hid, light: extra, targets: extra.map(d => [d, "mole"]), P, Q, moles: true });
+      }
     out["1-1+"] = out["1-1"];   // 1-1+ is the same idea; its lessons use gardens where the second 1 has several extra squares
     return out;
   }
@@ -99,5 +107,9 @@ const LESSONS = [
     practice: [["oo###*", "oo**##", "#*ooo#", "###oo#", "*#*oo*", "*#####"], ["##*####", "#*#*o##", "##oooo*", "#*oooo*", "**oooo#", "####*##"]],
     // a note shown at the top of a practice garden, before the usual instructions
     notes: [null, "A small twist on the same idea. Can you spot it?"] },
+  { id: "1-2", icon: "🎯", name: "1-2 · The second mole",
+    idea: "When a 1's two hidden squares are both touched by a 2 that has just one more hidden square, the 2's first mole is in the 1's pair, so its second mole must be in that extra square.",
+    guided: ["#####*", "*##*#*", "##oooo", "#**ooo", "###ooo"],
+    practice: [["#*####", "#**###", "###***", "#**#*o", "ooooo#", "ooooo*"], ["#######", "##*###*", "#oooo*#", "*oooo*#", "*oooo#*", "#oooo**"]] },
 ];
 if (typeof module !== "undefined") module.exports = { TRAIN, LESSONS };

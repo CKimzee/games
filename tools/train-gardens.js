@@ -2,6 +2,7 @@
 // A garden is kept only if the exact checker proves exactly the squares the pattern finds. Guided gardens hold the pattern in one spot.
 // Run: node tools/train-gardens.js <seed>   (prints the gardens; copy the rows into treasure-dig/training.js)
 // CHAIN=<rounds> W=<w> H=<h> searches B2 gardens that keep going round after round (dig, read the new number, dig again).
+// KIND=1-1+ or KIND=1-2 searches gardens for that lesson.
 const { TRAIN } = require("../treasure-dig/training.js");
 const N = TRAIN.neighbors;
 let seed = +(process.argv[2] || 7);
@@ -13,7 +14,9 @@ function info(g, num, open, flag) {
   const b1 = nums.filter(k => k.v === k.hid.length && k.v > 0), b2 = nums.filter(k => k.v === 0 && k.f > 0);
   const p11 = [];
   for (const P of nums) for (const Q of nums) if (P !== Q && P.v === 1 && Q.v === 1 && P.hid.length === 2 && P.hid.every(d => Q.hid.includes(d)) && Q.hid.length > 2) p11.push({ P, Q, extra: Q.hid.filter(d => !P.hid.includes(d)) });
-  return { nums, b1, b2, p11 };
+  const p12 = [];   // a 1 with just two hidden squares, inside the hidden squares of a 2 that has exactly one more
+  for (const P of nums) for (const Q of nums) if (P !== Q && P.v === 1 && P.hid.length === 2 && Q.v >= 2 && P.hid.every(d => Q.hid.includes(d)) && Q.hid.length - 2 === Q.v - 1) p12.push({ P, Q, extra: Q.hid.filter(d => !P.hid.includes(d)) });
+  return { nums, b1, b2, p11, p12 };
 }
 function sameSet(a, b) { return a.size === b.size && [...a].every(x => b.has(x)); }
 let chainRounds = 0;
@@ -34,6 +37,18 @@ function search(kind, W, H, guided, tries = 400000) {
     const I = info(g, num, open, flag); let found = new Map(), focus = [], pair = [];
     if (kind === "B1") { if (!I.b1.length || I.b2.length) continue; I.b1.forEach(k => k.hid.forEach(d => found.set(d, "mole"))); if (guided && I.b1.length !== 1) continue; focus = I.b1.map(k => k.c); }
     if (kind === "B2") { if (I.b1.length || !I.b2.length) continue; I.b2.forEach(k => k.hid.forEach(d => found.set(d, "safe"))); if (guided && I.b2.length !== 1) continue; focus = I.b2.map(k => k.c); }
+    if (kind === "1-2") { if (I.b1.length || I.b2.length || I.p11.length || !I.p12.length) continue;
+      if (I.p12.some(p => p.Q.v !== 2)) continue;   // plain 1-2: the second number is a 2 with one extra square
+      I.p12.forEach(p => p.extra.forEach(d => found.set(d, "mole")));
+      if (guided && I.p12.length !== 1) continue;
+      focus = I.p12.flatMap(p => [p.P.c, p.Q.c]); pair = I.p12.flatMap(p => p.P.hid); }
+    if (kind === "1-1+") { if (I.b1.length || I.b2.length || !I.p11.length) continue;
+      if (!I.p11.some(p => p.extra.length >= 2)) continue;
+      I.p11.forEach(p => p.extra.forEach(d => found.set(d, "safe")));
+      if (guided) { if (I.p11.length !== 1) continue; const ex3 = I.p11[0].extra; if (ex3.length < 3) continue;
+        const xs = new Set(ex3.map(d => d % W)), ys = new Set(ex3.map(d => (d / W) | 0)); if (xs.size < 2 || ys.size < 2) continue; }   // wraps a corner
+      else if (I.p11.some(p => p.extra.length < 2)) continue;
+      focus = I.p11.flatMap(p => [p.P.c, p.Q.c]); pair = I.p11.flatMap(p => p.P.hid); }
     if (kind === "1-1") { if (I.b1.length || I.b2.length || !I.p11.length) continue; I.p11.forEach(p => p.extra.forEach(d => found.set(d, "safe")));
       if (guided && I.p11.length !== 1) continue; focus = I.p11.flatMap(p => [p.P.c, p.Q.c]); pair = I.p11.flatMap(p => p.P.hid); }
     if (!sameSet(new Set(found.keys()), new Set(proven.keys())) || [...found].some(([c, v]) => proven.get(c) !== v)) continue;
@@ -49,13 +64,16 @@ function search(kind, W, H, guided, tries = 400000) {
       if (!okc || rounds < +process.env.CHAIN) continue;
       chainRounds = rounds;
     }
-    if (found.size > (guided ? 3 : process.env.CHAIN ? 3 : 5)) continue;
+    if (found.size > (guided ? (kind === "1-1+" ? 4 : 3) : process.env.CHAIN ? 3 : 6)) continue;
     const rows = []; for (let y = 0; y < H; y++) { let s = ""; for (let x = 0; x < W; x++) { const c = y * W + x; s += open[c] ? "o" : flag[c] ? "F" : mine[c] ? "*" : "#"; } rows.push(s); }
     return { rounds: chainRounds, rows, focus: [...new Set(focus)], pair: [...new Set(pair)], targets: [...found].map(([c, v]) => [c, v]), tries: t + 1 };
   }
   return null;
 }
 const out = {};
+if (process.env.KIND) { const kind = process.env.KIND, res = { guided: search(kind, 6, 5, true, 3000000), practice: [search(kind, 6, 6, false, 3000000), search(kind, 7, 6, false, 3000000)] };
+  for (const [lab, r] of [["guided", res.guided], ["practice 1", res.practice[0]], ["practice 2", res.practice[1]]]) { console.log(lab, r ? `after ${r.tries}` : "none"); if (r) { r.rows.forEach(l => console.log("    " + l)); console.log(JSON.stringify(r.rows)); } }
+  process.exit(0); }
 if (process.env.CHAIN) { const r = search("B2", +(process.env.W || 6), +(process.env.H || 6), false, 3000000); console.log(r ? `rounds ${r.rounds}, after ${r.tries}` : "none"); if (r) { r.rows.forEach(l => console.log("    " + l)); console.log(JSON.stringify(r.rows)); } process.exit(0); }
 for (const kind of ["B1", "B2", "1-1"]) {
   out[kind] = { guided: search(kind, 5, 5, true), practice: [search(kind, 6, 6, false), search(kind, 7, 6, false)] };
