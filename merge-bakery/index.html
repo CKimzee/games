@@ -681,7 +681,11 @@
     say("💡 Thinking…");
     setTimeout(() => {
       let r = null;
-      try { r = SOLVER.solve(L, { start: SOLVER.fromGame(L, s), width: 250, wantPath: true, maxUsed: s.used + s.energy }); } catch (e) { r = null; }
+      // a quick look first; if that finds nothing, look wider before saying there's no way
+      for (const width of [250, 900, 2500]) {
+        try { r = SOLVER.solve(L, { start: SOLVER.fromGame(L, s), width, wantPath: true, maxUsed: s.used + s.energy }); } catch (e) { r = null; }
+        if (r && r.path) break;
+      }
       const m = r && r.path && r.path[0];
       if (!m) { sfx.nope(); say("💡 There's no way to finish from here. Try Undo, or start the level over from the ☰ menu."); return; }
       const [ch, lv] = m.t !== undefined ? SOLVER.nameOf(m.t) : [];
