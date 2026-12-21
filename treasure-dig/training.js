@@ -92,7 +92,7 @@ const TRAIN = (() => {
 // Gardens found by a search (tools/train-gardens.js: random small gardens, kept only when the exact checker
 // proves exactly the squares the lesson's pattern finds, nothing more). Guided gardens hold the pattern in one spot.
 const LESSONS = [
-  { id: "B1", icon: "1️⃣", name: "B1 · Nowhere else to hide",
+  { id: "B1", icon: "1️⃣", flagOnly: true, name: "B1 · Nowhere else to hide",
     idea: "If a number touches exactly as many hidden squares as its value, every one of those squares is a mole.",
     guided: ["**###", "oo*#*", "ooo*#", "oo###", "oo*#*"], practice: [["oo*###", "ooo###", "ooo*##", "ooo#*#", "ooo#*#", "oo**##"], ["###*###", "#*ooo*#", "*oooo*#", "#oooo*#", "###*###", "**##*##"]] },
   { id: "B2", icon: "2️⃣", name: "B2 · All found already",
@@ -108,11 +108,11 @@ const LESSONS = [
     practice: [["oo###*", "oo**##", "#*ooo#", "###oo#", "*#*oo*", "*#####"], ["##*####", "#*#*o##", "##oooo*", "#*oooo*", "**oooo#", "####*##"]],
     // a note shown at the top of a practice garden, before the usual instructions
     notes: [null, "A small twist on the same idea. Can you spot it?"] },
-  { id: "1-2", icon: "🎯", name: "1-2 · The second mole",
+  { id: "1-2", icon: "🎯", flagOnly: true, name: "1-2 · The second mole",
     idea: "When a 1's two hidden squares are both touched by a 2 that has just one more hidden square, the 2's first mole is in the 1's pair, so its second mole must be in that extra square.",
     guided: ["#####*", "*##*#*", "##oooo", "#**ooo", "###ooo"],
     practice: [["#*####", "#**###", "###***", "#**#*o", "ooooo#", "ooooo*"], ["#######", "##*###*", "#oooo*#", "*oooo*#", "*oooo#*", "#oooo**"]] },
-  { id: "1-2+", icon: "🏹", name: "1-2+ · Fill every spot",
+  { id: "1-2+", icon: "🏹", flagOnly: true, name: "1-2+ · Fill every spot",
     idea: "Like 1-2, but with a bigger number. Its first mole is in the 1's pair; if its other hidden squares exactly fit the moles it still needs, they're all moles.",
     guided: ["######", "##o*#*", "*oooo*", "##ooo*", "*o#*##"],
     practice: [["##***#", "*#oo##", "#*oo*#", "*#oooo", "*##ooo", "##*ooo"], ["##**ooo", "#**#ooo", "#*ooooo", "#oooo*#", "***#*##", "#######"]] },
