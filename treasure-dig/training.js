@@ -81,6 +81,7 @@ const TRAIN = (() => {
         const extra = Q.hid.filter(d => !P.hid.includes(d));
         out["1-2"].push({ focus: [P.c, Q.c], pair: P.hid, light: extra, targets: extra.map(d => [d, "mole"]), P, Q, moles: true });
       }
+    out["1-2+"] = out["1-2"];   // 1-2+ is the same idea with a bigger number and more extra squares
     out["1-1+"] = out["1-1"];   // 1-1+ is the same idea; its lessons use gardens where the second 1 has several extra squares
     return out;
   }
@@ -111,5 +112,9 @@ const LESSONS = [
     idea: "When a 1's two hidden squares are both touched by a 2 that has just one more hidden square, the 2's first mole is in the 1's pair, so its second mole must be in that extra square.",
     guided: ["#####*", "*##*#*", "##oooo", "#**ooo", "###ooo"],
     practice: [["#*####", "#**###", "###***", "#**#*o", "ooooo#", "ooooo*"], ["#######", "##*###*", "#oooo*#", "*oooo*#", "*oooo#*", "#oooo**"]] },
+  { id: "1-2+", icon: "🏹", name: "1-2+ · Fill every spot",
+    idea: "Like 1-2, but with a bigger number. Its first mole is in the 1's pair; if its other hidden squares exactly fit the moles it still needs, they're all moles.",
+    guided: ["######", "##o*#*", "*oooo*", "##ooo*", "*o#*##"],
+    practice: [["##***#", "*#oo##", "#*oo*#", "*#oooo", "*##ooo", "##*ooo"], ["##**ooo", "#**#ooo", "#*ooooo", "#oooo*#", "***#*##", "#######"]] },
 ];
 if (typeof module !== "undefined") module.exports = { TRAIN, LESSONS };

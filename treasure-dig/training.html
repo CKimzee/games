@@ -218,11 +218,14 @@
         { lit: { gold: P.focus, yellow: k.hid, pulse: true }, text: `So the other hidden square${h > 1 ? "s" : ""} touching it ${h > 1 ? "are" : "is"} safe. Dig ${h > 1 ? "them" : "it"} ⛏️.` },
       ][guideStep];
       lit = t.lit; say(t.text);
-    } else if (L.id === "1-2") {
+    } else if (L.id === "1-2" || L.id === "1-2+") {
+      const q = P.Q.n, k = P.light.length, more = q - 1;
       const t = [
         { lit: { gold: [P.focus[0]], yellow: P.pair }, text: "Start with the lit-up 1. It touches only two hidden squares (yellow). One of them is a mole, but we can't tell which yet." },
-        { lit: { gold: [P.focus[1]], yellow: P.pair, red: P.light }, text: "Now the 2 next to it. It touches that same yellow pair, plus one more square (red)." },
-        { lit: { gold: P.focus, yellow: P.pair, red: P.light, pulse: true }, text: "One of the 2's moles is in the yellow pair, whichever square it is. Its second mole has only one place left: the red square. Flag it 🚩 (tap 🚩 Flag at the bottom, or press and hold the square)." },
+        { lit: { gold: [P.focus[1]], yellow: P.pair, red: P.light }, text: `Now the ${q} next to it. It touches that same yellow pair, plus ${k === 1 ? "one more square" : k + " more squares"} (red).` },
+        { lit: { gold: P.focus, yellow: P.pair, red: P.light, pulse: true }, text: k === 1
+            ? `One of the ${q}'s moles is in the yellow pair, whichever square it is. Its second mole has only one place left: the red square. Flag it 🚩 (tap 🚩 Flag at the bottom, or press and hold the square).`
+            : `One of the ${q}'s moles is in the yellow pair. That leaves ${more} more moles, and exactly ${k} red squares for them, so they're all moles. Flag them 🚩 (tap 🚩 Flag at the bottom, or press and hold).` },
       ][guideStep];
       lit = t.lit; say(t.text);
     } else {
@@ -255,7 +258,9 @@
     return P.moles ? { gold: P.focus, yellow: P.pair, red: P.light, pulse } : { gold: P.focus, yellow: P.pair, blue: P.light, pulse };
   }
   function explain(P) {
-    if (L.id === "1-2") return `The 1's mole is in the yellow pair, which the ${P.Q.n} also touches. That's one of the ${P.Q.n}'s moles, so its other mole must be in the red square.`;
+    if (L.id === "1-2" || L.id === "1-2+") { const q = P.Q.n, k = P.light.length;
+      return k === 1 ? `The 1's mole is in the yellow pair, which the ${q} also touches. That's one of the ${q}'s moles, so its other mole must be in the red square.`
+                     : `The 1's mole is in the yellow pair, which the ${q} also touches. The ${q} needs ${q - 1} more moles and has exactly ${k} red squares left, so they're all moles.`; }
     if (L.id === "B1") return `This ${P.k.n} touches exactly ${P.k.hid.length} hidden square${P.k.hid.length > 1 ? "s" : ""}${P.k.flags ? ` (not counting its flag${P.k.flags > 1 ? "s" : ""})` : ""}, so ${P.k.hid.length > 1 ? "they're all moles" : "it's a mole"}.`;
     if (L.id === "B2") return `This ${P.k.n} already has ${P.k.flags} flag${P.k.flags > 1 ? "s" : ""}, so the other hidden square${P.k.hid.length > 1 ? "s" : ""} around it ${P.k.hid.length > 1 ? "are" : "is"} safe.`;
     return "The first 1's mole is in the yellow pair, which the second 1 also touches. So the second 1's blue square" + (P.light.length > 1 ? "s are" : " is") + " safe.";
