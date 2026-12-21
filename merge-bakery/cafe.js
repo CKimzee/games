@@ -98,7 +98,8 @@ const CAFE = (() => {
     R(0, 76, W, 26, "#e4d8c4"); for (let y = 76; y < 102; y += 6) for (let x = (y / 6) % 2 ? 0 : 6; x < W; x += 12) R(x, y, 6, 6, "#d6c8b0");
   }
 
-  // ---------- the baker: seen from behind, and turned to face a machine while he uses it ----------
+  // ---------- the baker: seen from behind, and turned to face a machine while she uses it ----------
+  const B_HAIR = "#b07f4f", B_HAIR_LIGHT = "#cd9c68", B_HAIR_DARK = "#8a5d35", B_SKIN = "#f0c4a0";
   function drawBaker(t) {
     const walking = Math.abs(baker.target - baker.x) > 0.5;
     const bob = walking ? Math.floor(t / 110) % 2 : 0, swing = walking ? (Math.floor(t / 110) % 2 ? 1 : -1) : 0;
@@ -107,36 +108,45 @@ const CAFE = (() => {
     if (working) return bakerFront(x, y, t);
     // chef's hat
     R(x + 3, y, 10, 6, "#ffffff"); R(x + 2, y + 1, 12, 4, "#ffffff"); R(x + 4, y - 1, 8, 1, "#ffffff"); R(x + 4, y + 6, 8, 2, "#ececec");
-    // back of the head
-    R(x + 4, y + 8, 8, 7, "#6b4226"); R(x + 3, y + 10, 1, 3, "#e8b88f"); R(x + 12, y + 10, 1, 3, "#e8b88f");
-    R(x + 6, y + 15, 4, 1, "#e8b88f");
+    // back of the head: light brown hair gathered into a ponytail
+    R(x + 3, y + 8, 10, 7, B_HAIR); R(x + 4, y + 8, 8, 1, B_HAIR_LIGHT); R(x + 3, y + 14, 10, 1, B_HAIR_DARK);
+    P(x + 2, y + 10, B_SKIN); P(x + 13, y + 10, B_SKIN);
     // jacket, arms, apron strings
     R(x + 2, y + 16, 12, 18, "#fafafa"); R(x + 2, y + 16, 12, 1, "#e5e5e5"); R(x + 7, y + 17, 1, 16, "#e5e5e5");
     R(x, y + 17 + swing, 2, 11, "#f0f0f0"); R(x + 14, y + 17 - swing, 2, 11, "#f0f0f0");
-    R(x, y + 28 + swing, 2, 2, "#e8b88f"); R(x + 14, y + 28 - swing, 2, 2, "#e8b88f");
+    R(x, y + 28 + swing, 2, 2, B_SKIN); R(x + 14, y + 28 - swing, 2, 2, B_SKIN);
     R(x + 2, y + 26, 12, 1, "#d9534f"); R(x + 6, y + 26, 4, 3, "#d9534f"); R(x + 5, y + 28, 2, 4, "#c9443f"); R(x + 9, y + 28, 2, 4, "#c9443f");
     R(x + 3, y + 34, 4, 8, "#3c4a66"); R(x + 9, y + 34, 4, 8, "#3c4a66");
+    // the ponytail (a red hair tie, then it swings a little as she walks)
+    R(x + 6, y + 15, 4, 1, "#d9534f");
+    R(x + 6, y + 16, 4, 3, B_HAIR); R(x + 7 + (swing > 0 ? 1 : 0), y + 19, 2, 4, B_HAIR); P(x + 7, y + 16, B_HAIR_LIGHT); R(x + 7 + (swing > 0 ? 1 : 0), y + 23, 2, 1, B_HAIR_DARK);
   }
 
   function bakerFront(x, y, t) {
-    const skin = "#e8b88f", hair = "#6b4226", work = Math.floor(t / 130) % 2;
+    const work = Math.floor(t / 130) % 2;
     // chef's hat
     R(x + 3, y, 10, 6, "#ffffff"); R(x + 2, y + 1, 12, 4, "#ffffff"); R(x + 4, y - 1, 8, 1, "#ffffff"); R(x + 4, y + 6, 8, 2, "#ececec");
-    // face: sideburns, eyes, rosy cheeks, a big mustache and a smile
-    R(x + 4, y + 8, 8, 8, skin); R(x + 3, y + 8, 1, 4, hair); R(x + 12, y + 8, 1, 4, hair);
-    R(x + 6, y + 10, 1, 2, "#2b1d14"); R(x + 9, y + 10, 1, 2, "#2b1d14");
-    P(x + 5, y + 12, "#e88a8a"); P(x + 10, y + 12, "#e88a8a");
-    R(x + 6, y + 13, 4, 1, hair); P(x + 5, y + 14, hair); P(x + 10, y + 14, hair);
-    R(x + 7, y + 15, 2, 1, "#b0524a");
+    // face framed by light brown hair: side-swept bangs, hair down past her ears
+    R(x + 4, y + 8, 8, 8, B_SKIN);
+    R(x + 3, y + 8, 1, 9, B_HAIR); R(x + 12, y + 8, 1, 9, B_HAIR); R(x + 2, y + 11, 1, 5, B_HAIR_DARK); R(x + 13, y + 11, 1, 5, B_HAIR_DARK);
+    R(x + 4, y + 8, 8, 1, B_HAIR); R(x + 4, y + 9, 4, 1, B_HAIR); P(x + 5, y + 8, B_HAIR_LIGHT); P(x + 6, y + 8, B_HAIR_LIGHT); P(x + 11, y + 9, B_HAIR);
+    // hazel-green eyes with dark lashes
+    R(x + 5, y + 10, 2, 1, "#2b1d14"); R(x + 9, y + 10, 2, 1, "#2b1d14");
+    P(x + 5, y + 11, "#8a9a4a"); P(x + 6, y + 11, "#4f6e2e"); P(x + 9, y + 11, "#4f6e2e"); P(x + 10, y + 11, "#8a9a4a");
+    // rosy cheeks and a smile
+    P(x + 4, y + 12, "#ec9a9a"); P(x + 11, y + 12, "#ec9a9a");
+    R(x + 7, y + 14, 2, 1, "#c0525a"); P(x + 6, y + 13, "#c0525a"); P(x + 9, y + 13, "#c0525a");
     // jacket with two rows of buttons and a red neckerchief
     R(x + 2, y + 16, 12, 18, "#fafafa"); R(x + 2, y + 16, 12, 1, "#e5e5e5");
+    R(x + 3, y + 16, 1, 2, B_HAIR); R(x + 12, y + 16, 1, 2, B_HAIR);
     R(x + 6, y + 16, 4, 2, "#d9534f"); P(x + 7, y + 18, "#d9534f"); P(x + 8, y + 18, "#c9443f");
     for (let k = 0; k < 3; k++) { P(x + 5, y + 21 + k * 4, "#9aa0a8"); P(x + 10, y + 21 + k * 4, "#9aa0a8"); }
     // arms reaching for the machine, hands busy
     R(x, y + 17, 2, 8, "#f0f0f0"); R(x + 14, y + 17, 2, 8, "#f0f0f0");
-    R(x + 1, y + 25 + work, 3, 2, skin); R(x + 12, y + 26 - work, 3, 2, skin);
+    R(x + 1, y + 25 + work, 3, 2, B_SKIN); R(x + 12, y + 26 - work, 3, 2, B_SKIN);
     R(x + 3, y + 34, 4, 8, "#3c4a66"); R(x + 9, y + 34, 4, 8, "#3c4a66");
   }
+
 
   // ---------- café decorations bought with coins (drawn when owned) ----------
   function flairBack(t) {
