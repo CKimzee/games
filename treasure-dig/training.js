@@ -110,6 +110,23 @@ const TRAIN = (() => {
         out["1-2-1"].push({ focus: [A.c, Bq.c, C.c], left: L1, right: R1, light: moles, safe, purple: [...new Set([...L1.S, ...R1.S])],
           targets: [...moles.map(d => [d, "mole"]), ...safe.map(d => [d, "safe"])], trio: true });
       }
+    }
+    // 1-2-2-1: two 2s side by side between two 1s. The 1-2 from the left puts the first 2's other mole over the second 2;
+    //   the 2-1 from the right puts the second 2's other mole over the first 2. Then everything else they touch is safe.
+    out["1-2-2-1"] = [];
+    for (const Q1 of nums) {
+      if (Q1.need !== 2) continue;
+      const qx = Q1.c % g.W, qy = (Q1.c / g.W) | 0;
+      for (const [dx, dy] of [[1, 0], [0, 1]]) {
+        const at2 = (k) => { const x = qx + dx * k, y = qy + dy * k; return x >= 0 && y >= 0 && x < g.W && y < g.H ? nums.find(m => m.c === y * g.W + x) : null; };
+        const A = at2(-1), Q2 = at2(1), C = at2(2);
+        if (!A || !Q2 || !C || A.need !== 1 || Q2.need !== 2 || C.need !== 1) continue;
+        const L1 = sideOf(A, Q1), R1 = sideOf(C, Q2); if (!L1 || !R1 || L1.X[0] === R1.X[0]) continue;
+        const moles = [L1.X[0], R1.X[0]];
+        const safe = [...new Set([...A.hid, ...Q1.hid, ...Q2.hid, ...C.hid].filter(d => !moles.includes(d)))];
+        out["1-2-2-1"].push({ focus: [A.c, Q1.c, Q2.c, C.c], left: L1, right: R1, light: moles, safe, purple: [...new Set([...L1.S, ...R1.S])],
+          targets: [...moles.map(d => [d, "mole"]), ...safe.map(d => [d, "safe"])], trio: true, Q1, Q2 });
+      }
     }   // the same idea with a bigger number and more red squares   // 1-2+ is the same idea with a bigger number and more extra squares
     out["1-1+"] = out["1-1"];   // 1-1+ is the same idea; its lessons use gardens where the second 1 has several extra squares
     return out;
@@ -157,5 +174,9 @@ const LESSONS = [
     idea: "A 2 between two 1s is just two 1-2 patterns: one from each side. The squares past each 1 (next to the 2) are moles, and every other square they touch is safe.",
     guided: ["*#*####", "##*#*##", "#ooooo#", "*ooooo*", "###*###"],
     practice: [["*##**#", "#*ooo#", "##ooo*", "##ooo#", "#*ooo*", "##ooo#", "#*#**#"], ["o##*###", "*ooooo#", "*ooooo*", "##*#*##", "#######", "#######"]] },
+  { id: "1-2-2-1", icon: "🪞", name: "1-2-2-1 · Two 1-2s facing each other",
+    idea: "Two 2s between two 1s: a 1-2 from the left and a 2-1 from the right. The squares next to the two 2s are moles, and every other square they touch is safe.",
+    guided: ["####*###", "###**##*", "*oooooo*", "#oooooo#", "##*##*##"],
+    practice: [["###*##", "###oo#", "###oo*", "##*oo#", "##*oo#", "#*#oo*", "#*#oo#", "####*#"], ["***###*#", "**#**#*#", "#oooooo#", "*oooooo*", "###**###", "*#######"]] },
 ];
 if (typeof module !== "undefined") module.exports = { TRAIN, LESSONS };

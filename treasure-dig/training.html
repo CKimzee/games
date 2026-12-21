@@ -228,6 +228,15 @@
         { lit: { gold: P.focus, red: P.light, pulse: true }, text: "So both red squares are moles. Flag them 🚩 (tap 🚩 Flag at the bottom, or press and hold)." },
       ][guideStep];
       lit = t.lit; say(t.text);
+    } else if (L.id === "1-2-2-1") {
+      const Lf = P.left, Rt = P.right;
+      bonusSpot = { gold: P.focus, safe: P.safe, text: "Yes! Now both 2s and both 1s have all their moles. So every other square they touch (blue) is safe. Dig them ⛏️." };
+      const t = [
+        { lit: { gold: [Lf.P.c, P.Q1.c], purple: Lf.S, red: Lf.X }, text: "Start with the 1-2 on the left: the left 1 touches both purple squares, so they hold one mole at most. That means the first 2's other mole is the red square." },
+        { lit: { gold: [Rt.P.c, P.Q2.c], purple: Rt.S, red: Rt.X }, text: "Now the 2-1 on the right, the same idea in a mirror: its purple pair holds one mole at most, so the second 2's other mole is this red square." },
+        { lit: { gold: P.focus, red: P.light, pulse: true }, text: "So both red squares are moles. Flag them 🚩 (tap 🚩 Flag at the bottom, or press and hold)." },
+      ][guideStep];
+      lit = t.lit; say(t.text);
     } else if (L.id === "1-2C" || L.id === "1-2C+") {
       const q = P.Q.n, k = P.light.length;
       // remembered for the bonus step (once the moles are flagged, the pattern no longer shows)
@@ -283,6 +292,7 @@
     return P.moles ? { gold: P.focus, yellow: P.pair, red: P.light, pulse } : { gold: P.focus, yellow: P.pair, blue: P.light, pulse };
   }
   function explain(P) {
+    if (L.id === "1-2-2-1") return "Two 1-2s facing each other: from the left, the first 2's other mole is the red square by the second 2; from the right, it's the red square by the first 2. With all their moles found, the blue squares are safe.";
     if (L.id === "1-2-1") return "Two 1-2s: from the left, the 2's other mole is the red square on the right; from the right, it's the red square on the left. With both moles found, the blue squares are safe.";
     if (L.id === "1-2C" || L.id === "1-2C+") { const q = P.Q.n, k = P.light.length;
       return `The purple pair can hold one mole at most (two would be too many for the 1). So the ${q}'s ${k === 1 ? "other mole must be the red square" : `other ${q - 1} moles must be the ${k} red squares`}. That leaves exactly one mole in the purple pair, the 1's mole, so the 1's blue square is safe.`; }
