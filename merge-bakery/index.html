@@ -66,6 +66,8 @@
   .bubble .e { font-size: max(22px, calc(var(--sceneW) * 0.055)); line-height: 1.1; }
   .bubble .nm { font-size: max(10px, calc(var(--sceneW) * 0.02)); font-weight: 700; line-height: 1.1; white-space: nowrap; }
   .bubble .how { font-size: max(10px, calc(var(--sceneW) * 0.019)); line-height: 1.1; opacity: 0.85; }
+  .bubble.show { border-color: #d49a12; background: #fff8dc; box-shadow: 0 0 0 2px #ffe28a; }
+  .bubble.show .nm::before { content: "★ "; color: #d49a12; }
   .bubble.ready { border-color: #2f8a3a; background: #effff0; }
   .bubble.ready::after { border-top-color: #2f8a3a; }
   .bubble.ready::before { content: "✓"; position: absolute; right: -9px; top: -9px; width: 20px; height: 20px; border-radius: 50%; background: #4caf50; color: #fff; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
@@ -127,6 +129,8 @@
   .bubble .how img.px, #info img.px, .preview span:not(:first-child) img.px { width: 1.5em; height: 1.5em; vertical-align: -0.45em; }
   .cell > span > img.px { width: 1.12em; height: 1.12em; vertical-align: middle; }
   #bookList .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: 26px; margin: 2px 0 10px; }
+  #bookList .chain img.px.unfound { filter: brightness(0) opacity(0.25); }
+  #game.relaxed #hintBtn, #game.relaxed .mach .zap, #game.relaxed #line { display: none; }
   #bookList .chain i { font-size: 14px; font-style: normal; opacity: 0.6; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .sticky { position: sticky; top: -20px; background: var(--cream); padding: 8px 0; z-index: 2; width: 100%; display: flex; justify-content: space-between; align-items: center; }
@@ -175,6 +179,7 @@
   <div id="homeBtns">
     <button class="btn big" id="playBtn">Play ▶</button>
     <button class="btn" id="levelsBtn">🗺️ Levels</button>
+    <button class="btn" id="relaxBtn">🌸 Relaxed baking</button>
     <button class="btn" id="shopBtn">🎨 Fix up the bakery</button>
   </div>
 </section>
@@ -393,6 +398,7 @@
     11: ["breakfast1", "Sharing the flour", "{flour} Flour + {milk} Milk makes {breakfast1} Batter for pancakes. Flour now goes into two recipes, so plan which one gets it!"],
     17: ["⏳", "In a hurry", "Some customers can't wait long. The ⏳ number is how many more taps they'll wait. Mixing, merging and serving don't use up their patience."],
     23: ["drinks1", "Coffee time", "{milk} Milk + {beans} Coffee Beans = {drinks1} Coffee. Now milk is wanted by batter AND coffee."],
+    25: ["sweets7", "Showpieces!", "A customer with a gold ★ bubble wants a big treat from near the top of a chain. It takes lots of merging, so start early and line up 3-for-2s to save ⚡. Tap 📖 to see every step of each chain."],
     31: ["bread7", "Leftovers", "Some ingredients and treats are already on the board. Use them if you can, or toss them to make room."]
   };
 
@@ -409,20 +415,67 @@
   const nameOf = c => B.name(c), keyOf = c => (c.ing ? c.ing : c.ch + c.lv), pic = c => ICONS.img(keyOf(c)), tag = c => `{${keyOf(c)}}`;
   // text with {key} marks becomes words plus little pixel pictures (built as nodes, never as HTML)
   function rich(el, str) { el.replaceChildren(...String(str).split(/\{([a-z]+[0-9]?)\}/).map((part, i) => (i % 2 && ICONS.has(part) ? ICONS.img(part) : document.createTextNode(i % 2 ? `{${part}}` : part)))); }
+  // ---------- relaxed baking: a big board, every machine, no ⚡ limit, no stars or coins, customers who never rush ----------
+  let found = new Set(store.get("found", []));
+  const RELAX_FRIDGE = ["egg", "milk", "butter"];
+  const relaxSeq = (k, from, to) => Array.from({ length: to - from }, (_, i) => k === "sack" ? "flour" : k === "jar" ? "sugar" : k === "grinder" ? "beans" : RELAX_FRIDGE[(from + i) % 3]);
+  function relaxLevel() {
+    return { n: 0, relaxed: true, w: 6, h: 7, chains: Object.keys(B.CHAINS), triple: true, items: [], orders: [], par: 0, energy: 1e9,
+      gens: ["sack", "jar", "fridge", "grinder"].map(k => ({ k, seq: relaxSeq(k, 0, 600) })) };
+  }
+  // the next customer's order: mostly small and middling treats, now and then a big showpiece
+  const RELAX_WEIGHTS = [10, 14, 14, 12, 9, 6, 4];
+  function relaxOrder() {
+    const chs = Object.keys(B.CHAINS), ch = chs[Math.floor(Math.random() * chs.length)];
+    let r = Math.random() * RELAX_WEIGHTS.reduce((a, x) => a + x, 0), lv = 1;
+    while (r >= RELAX_WEIGHTS[lv - 1]) { r -= RELAX_WEIGHTS[lv - 1]; lv++; }
+    return [ch, lv, s.nextId++, null];
+  }
+  function relaxTopUp() {
+    if (!L || !L.relaxed) return;
+    s.energy = 1e9; s.nextId = s.nextId || 100;
+    while (s.queue.length < 3) s.queue.push(relaxOrder());
+    s.seats.forEach((o, k) => { if (!o) { const q = s.queue.shift(); s.seats[k] = q.slice(); s.queue.push(relaxOrder()); } });
+    L.gens.forEach((m, g) => { if (s.taps[g] > m.seq.length - 100) m.seq.push(...relaxSeq(m.k, m.seq.length, m.seq.length + 600)); });
+  }
+  // remember every treat ever made; in relaxed baking, a first one gets a little fanfare
+  function noteFound() {
+    const fresh = [];
+    s.cells.forEach(c => { if (c && c.ch !== undefined) { const k = c.ch + c.lv; if (!found.has(k)) { found.add(k); fresh.push(c); } } });
+    if (!fresh.length) return;
+    store.set("found", [...found]);
+    if (L.relaxed) { const c = fresh.sort((a, b) => b.lv - a.lv)[0]; setTimeout(() => { say(`New treat discovered: ${nameOf(c)} ${tag(c)}!`); if (c.lv >= 3) sfx.win(); }, 60); }
+  }
+  function startRelaxed(fresh) {
+    lvl = 0; L = relaxLevel(); history = []; sel = -1; finished = false;
+    const g = fresh ? null : store.get("relax", null);
+    if (g && g.cells && g.seats && g.cells.length === L.w * L.h) {
+      s = g; L.gens.forEach((m, i) => { while (m.seq.length < s.taps[i] + 100) m.seq.push(...relaxSeq(m.k, m.seq.length, m.seq.length + 600)); });
+      say("Welcome back to your relaxed bakery!");
+    } else { s = B.start(L); s.nextId = 100; s.served = 0; say("No ⚡ limit here. Bake as much as you like and see how far each treat goes!"); }
+    relaxTopUp();
+    $("lvlTitle").textContent = "🌸 Relaxed baking";
+    $("game").classList.add("relaxed"); $("mRestart").textContent = "⟲ Start a fresh board";
+    hideAll(); screen("game"); buildBoard(); setupCafe(); render(); layout(); save();
+    if (!tips.relax) { tips.relax = 1; store.set("tips", tips); rich($("tipEmoji"), "{sweets7}"); $("tipTitle").textContent = "Relaxed baking"; rich($("tipText"), "No ⚡ limit, no stars and no hurry. Customers wait as long as you like, and now and then someone wants a big showpiece. Can you make a {sweets7} Party Cake? Tap 📖 to see every treat you've found so far."); show("tip", 350); }
+  }
   function startLevel(n) {
     lvl = n; L = LEVELS[n - 1]; s = B.start(L); history = []; sel = -1; finished = false;
+    $("game").classList.remove("relaxed"); $("mRestart").textContent = "⟲ Start this level over";
     store.set("game", null);
     $("lvlTitle").textContent = `Level ${n}`;
     say(n === 1 ? "Tap the flour sack and the fridge to get ingredients!" : "Tap a machine to bake. Drag matching treats together!");
     hideAll(); screen("game"); buildBoard(); setupCafe(); render(); layout(); maybeTip(n);
   }
-  function save() { if (!finished) store.set("game", { n: lvl, s }); }
+  function save() { if (L && L.relaxed) store.set("relax", s); else if (!finished) store.set("game", { n: lvl, s }); }
   function hideAll() { ["win", "lose", "menu", "levels", "shop", "tip", "book"].forEach(hide); }
   function screen(id) { ["home", "game"].forEach(x => $(x).classList.toggle("on", x === id)); if (id === "home") { drawScene(); showCoins(); $("playBtn").textContent = `Play level ${Math.min(unlocked, N)} ▶`; } }
   function say(t) { rich($("info"), t); }
   function commit(n, sound) {
     history.push(s); if (history.length > 300) history.shift();
-    s = n; sel = -1; clearHint(); if (sound) sound(); save(); render(); syncCustomers();
+    s = n; sel = -1; clearHint(); if (sound) sound();
+    if (L.relaxed) { if (s.servedAt !== undefined) s.served = (s.served || 0) + 1; relaxTopUp(); }
+    noteFound(); save(); render(); syncCustomers();
     if (B.won(s)) return win();
     if (s.gaveUp !== undefined) { CAFE.leaveUpset(s.gaveUp); shown[s.gaveUp] = -1; setTimeout(() => { if (!finished && s.gaveUp !== undefined) { $("loseTitle").textContent = "A customer got tired of waiting"; $("loseText").textContent = "They left without their treat. Undo to try a different plan, or start the level over."; $("loseEmoji").textContent = "😤"; show("lose"); } }, 900); return; }
     if (B.stuck(s, L)) setTimeout(() => { if (B.stuck(s, L) && !finished) { $("loseTitle").textContent = "Out of energy"; $("loseText").textContent = "No more ⚡, and nothing left to merge or serve. Undo a few moves, or start the level over."; $("loseEmoji").textContent = "😴"; show("lose"); } }, 600);
@@ -455,8 +508,11 @@
     if (s.mixed !== undefined) { cells[s.mixed].classList.add("pop", "spark"); delete s.mixed; }
     renderBubbles(); renderPreviews();
     // status
+    if (L.relaxed) { $("energy").textContent = "⚡ no limit"; $("energy").classList.remove("low"); $("target").textContent = `🧺 ${s.served || 0} served · ${found.size} of 28 treats found`; }
+    else {
     $("energy").innerHTML = `⚡ <b>${s.energy}</b> left`; $("energy").classList.toggle("low", s.energy <= Math.max(3, L.energy * 0.1));
     $("target").textContent = (s.used <= L.par ? `⭐⭐⭐ ≤ ${L.par}` : s.used <= par2() ? `⭐⭐ ≤ ${par2()}` : "⭐") + ` · used ${s.used}`;
+    }
     $("undoBtn").disabled = !history.length || finished;
   }
   // Fit the café and the board to the screen. Sideways screens put the board on the right.
@@ -637,7 +693,7 @@
       const e = document.createElement("div"); e.className = "e"; e.appendChild(ICONS.img(o[0] + o[1]));
       const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = B.CHAINS[o[0]].names[o[1] - 1];
       const rc = B.RECIPES.find(r => r[2] === o[0]), how = document.createElement("div"); how.className = "how"; rich(how, `{${rc[0]}}+{${rc[1]}}`);
-      b.append(e, nm, how);
+      b.append(e, nm, how); if (o[1] >= 6) b.classList.add("show");
       if (B.serveFrom(s, k) >= 0) b.classList.add("ready");
       const w = B.waitLeft(s, k);
       if (w != null) { const t = document.createElement("span"); t.className = "wait" + (w <= 2 ? " low" : ""); t.textContent = `⏳${Math.max(0, w)}`; b.appendChild(t); }
@@ -676,7 +732,7 @@
     B.RECIPES.filter(r => L.chains.includes(r[2])).forEach(([a, b, ch]) => {
       const d = document.createElement("div"); rich(d, `{${a}} ${B.ING[a].name} + {${b}} ${B.ING[b].name} = {${ch}1} ${B.CHAINS[ch].names[0]}`);
       const row = document.createElement("div"); row.className = "chain";
-      B.CHAINS[ch].names.forEach((nm, i) => { if (i) { const ar = document.createElement("i"); ar.textContent = "›"; row.appendChild(ar); } const im = ICONS.img(ch + (i + 1)); im.title = nm; row.appendChild(im); });
+      B.CHAINS[ch].names.forEach((nm, i) => { if (i) { const ar = document.createElement("i"); ar.textContent = "›"; row.appendChild(ar); } const im = ICONS.img(ch + (i + 1)), unfound = L.relaxed && !found.has(ch + (i + 1)); im.title = unfound ? "Not found yet" : nm; if (unfound) im.classList.add("unfound"); row.appendChild(im); });
       $("bookList").append(d, row);
     });
     show("book");
@@ -695,8 +751,10 @@
     setTimeout(() => {
       let r = null;
       // a quick look first; if that finds nothing, look wider before saying there's no way
-      for (const width of [250, 900, 2500]) {
-        try { r = SOLVER.solve(L, { start: SOLVER.fromGame(L, s), width, wantPath: true, maxUsed: s.used + s.energy }); } catch (e) { r = null; }
+      // the hint only needs a good next move: showpiece levels look with the steeper value curve first (fast and sure)
+      const big = L.orders.some(o => o[1] >= 6), tries = big ? [[250, 2.0], [900, 2.0], [250, null], [900, null], [2500, 2.0]] : [[250, null], [900, null], [2500, null]];
+      for (const [width, grow] of tries) {
+        try { r = SOLVER.solve(L, { start: SOLVER.fromGame(L, s), width, wantPath: true, maxUsed: s.used + s.energy, grow }); } catch (e) { r = null; }
         if (r && r.path) break;
       }
       const m = r && r.path && r.path[0];
@@ -757,7 +815,7 @@
 
   // ---------- buttons ----------
   $("playBtn").onclick = () => { const g = store.get("game", null); if (g && g.n === Math.min(unlocked, N) && g.s && g.s.seats && g.s.w) { resume(g); } else startLevel(Math.min(unlocked, N)); };
-  function resume(g) { lvl = g.n; L = LEVELS[lvl - 1]; s = g.s; history = []; sel = -1; finished = false; $("lvlTitle").textContent = `Level ${lvl}`; say("Welcome back!"); screen("game"); buildBoard(); setupCafe(); render(); layout(); }
+  function resume(g) { lvl = g.n; L = LEVELS[lvl - 1]; s = g.s; history = []; sel = -1; finished = false; $("game").classList.remove("relaxed"); $("mRestart").textContent = "⟲ Start this level over"; $("lvlTitle").textContent = `Level ${lvl}`; say("Welcome back!"); screen("game"); buildBoard(); setupCafe(); render(); layout(); }
   $("levelsBtn").onclick = openLevels;
   $("shopBtn").onclick = openShop;
   $("shopClose").onclick = () => hide("shop");
@@ -765,7 +823,8 @@
   $("homeBtn").onclick = () => { screen("home"); };
   $("menuBtn").onclick = () => show("menu");
   $("mClose").onclick = () => hide("menu");
-  $("mRestart").onclick = () => { hide("menu"); startLevel(lvl); };
+  $("mRestart").onclick = () => { hide("menu"); if (L && L.relaxed) startRelaxed(true); else startLevel(lvl); };
+  $("relaxBtn").onclick = () => startRelaxed(false);
   $("mHow").onclick = () => { hide("menu"); maybeTip(1, true); };
   $("mLevels").onclick = () => { hide("menu"); openLevels(); };
   $("mSound").onclick = () => setSound(!soundOn);

@@ -73,7 +73,7 @@ function score(P, s) {
   let v = 0;
   for (let i = 0; i < s.next; i++) if (!s.seats.includes(i)) v += 30 * Math.pow(1.5, lvOf(P.orders[i].t));
   const want = new Array(SIZE).fill(0); s.seats.forEach(oi => { if (oi >= 0) want[P.orders[oi].t]++; });
-  for (let t = 0; t < NI; t++) { if (!s.inv[t]) continue; const lv = lvOf(t) + 1; if (lv > need[chOf(t)]) v -= 6 * s.inv[t]; else v += s.inv[t] * 2 * Math.pow(1.5, lv - 1) * (want[t] ? 3 : 1); }
+  for (let t = 0; t < NI; t++) { if (!s.inv[t]) continue; const lv = lvOf(t) + 1; if (lv > need[chOf(t)]) v -= 6 * s.inv[t]; else v += s.inv[t] * 2 * Math.pow(P.grow, lv - 1) * (want[t] ? 3 : 1); }
   // ingredients: a pair that can be mixed is worth something; one spare waiting for its partner is worth a
   // little; piles beyond that are clutter (otherwise the search happily hoards flour)
   const left = s.inv.slice();
@@ -83,8 +83,8 @@ function score(P, s) {
   s.dl.forEach(d => { if (d !== Infinity) v -= Math.max(0, 6 - (d - s.used)) * 2; });
   return v - s.used * 0.01;
 }
-function solve(L, { width = 1500, wantPath = false, maxUsed = 300, start = null } = {}) {
-  const P = prepare(L);
+function solve(L, { width = 1500, wantPath = false, maxUsed = 300, start = null, grow = null } = {}) {
+  const P = prepare(L); P.grow = grow ?? L.grow ?? 1.5;   // how much more each step up is worth (big showpiece orders search better with more)
   let layer = [start || startState(P)], visited = 0;
   for (let used = layer[0].used; used <= maxUsed; used++) {
     const seen = new Set(), all = [];
