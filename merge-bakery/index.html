@@ -123,6 +123,11 @@
   .stars { font-size: 44px; letter-spacing: 4px; }
   .stars .off { filter: grayscale(1); opacity: 0.35; }
   .tipEmoji { font-size: 50px; }
+  img.px { width: 1em; height: 1em; image-rendering: pixelated; image-rendering: crisp-edges; vertical-align: -0.18em; display: inline-block; pointer-events: none; -webkit-user-select: none; user-select: none; }
+  .bubble .how img.px, #info img.px, .preview span:not(:first-child) img.px { width: 1.5em; height: 1.5em; vertical-align: -0.45em; }
+  .cell > span > img.px { width: 1.12em; height: 1.12em; vertical-align: middle; }
+  #bookList .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: 26px; margin: 2px 0 10px; }
+  #bookList .chain i { font-size: 14px; font-style: normal; opacity: 0.6; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .sticky { position: sticky; top: -20px; background: var(--cream); padding: 8px 0; z-index: 2; width: 100%; display: flex; justify-content: space-between; align-items: center; }
   #levelGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 8px; width: 100%; }
@@ -249,6 +254,7 @@
 </div></div>
 
 <script src="bakery.js"></script>
+<script src="icons.js"></script>
 <script src="solver.js"></script>
 <script src="cafe.js"></script>
 <script src="levels.js"></script>
@@ -381,37 +387,39 @@
   function show(id, delay = 0) { const go = () => { $(id).classList.add("show"); popAt = performance.now(); }; delay ? setTimeout(go, delay) : go(); }
   const hide = id => $(id).classList.remove("show");
   const TIPS = {
-    1:  ["🥐", "Welcome to the bakery!", "Tap the flour sack and the fridge to get ingredients (each tap uses ⚡1). Drag 🌾 Flour onto 🥚 Egg to make 🫓 Dough. Then merge: two Doughs make a 🥨 Pretzel. Each customer's bubble shows what they want and how it starts. Tap 📖 any time for the recipes."],
+    1:  ["bread4", "Welcome to the bakery!", "Tap the flour sack and the fridge to get ingredients (each tap uses ⚡1). Drag {flour} Flour onto {egg} Egg to make {bread1} Dough. Then merge: two Doughs make a {bread2} Pretzel. Each customer's bubble shows what they want and how it starts. Tap 📖 any time for the recipes."],
     3:  ["✨", "3 for 2!", "Put three matching treats side by side, then drag one onto another: you get TWO of the next treat. Saving up for three takes room on the board, but it saves ⚡."],
-    5:  ["🍪", "Sugar + butter", "The sugar jar is open! 🍬 Sugar + 🧈 Butter = 🍪 Cookie. The fridge now hands out eggs AND butter, in the order shown on its card."],
-    11: ["🥣", "Sharing the flour", "🌾 Flour + 🥛 Milk makes 🥣 Batter for pancakes. Flour now goes into two recipes, so plan which one gets it!"],
+    5:  ["sweets1", "Sugar + butter", "The sugar jar is open! {sugar} Sugar + {butter} Butter = {sweets1} Cookie. The fridge now hands out eggs AND butter, in the order shown on its card."],
+    11: ["breakfast1", "Sharing the flour", "{flour} Flour + {milk} Milk makes {breakfast1} Batter for pancakes. Flour now goes into two recipes, so plan which one gets it!"],
     17: ["⏳", "In a hurry", "Some customers can't wait long. The ⏳ number is how many more taps they'll wait. Mixing, merging and serving don't use up their patience."],
-    23: ["☕", "Coffee time", "🥛 Milk + 🫘 Coffee Beans = ☕ Coffee. Now milk is wanted by batter AND coffee."],
-    31: ["🧺", "Leftovers", "Some ingredients and treats are already on the board. Use them if you can, or toss them to make room."]
+    23: ["drinks1", "Coffee time", "{milk} Milk + {beans} Coffee Beans = {drinks1} Coffee. Now milk is wanted by batter AND coffee."],
+    31: ["bread7", "Leftovers", "Some ingredients and treats are already on the board. Use them if you can, or toss them to make room."]
   };
 
 
 
   function maybeTip(n, force) {
     const t = TIPS[n]; if (!t || (tips[n] && !force)) return;
-    $("tipEmoji").textContent = t[0]; $("tipTitle").textContent = t[1]; $("tipText").textContent = t[2];
+    rich($("tipEmoji"), ICONS.has(t[0]) ? `{${t[0]}}` : t[0]); $("tipTitle").textContent = t[1]; rich($("tipText"), t[2]);
     tips[n] = 1; store.set("tips", tips); show("tip", 350);
   }
 
   // ---------- a level ----------
   let L, s, history = [], lvl = 1, sel = -1, finished = false;
-  const nameOf = c => B.name(c), emojiOf = c => B.emoji(c);
+  const nameOf = c => B.name(c), keyOf = c => (c.ing ? c.ing : c.ch + c.lv), pic = c => ICONS.img(keyOf(c)), tag = c => `{${keyOf(c)}}`;
+  // text with {key} marks becomes words plus little pixel pictures (built as nodes, never as HTML)
+  function rich(el, str) { el.replaceChildren(...String(str).split(/\{([a-z]+[0-9]?)\}/).map((part, i) => (i % 2 && ICONS.has(part) ? ICONS.img(part) : document.createTextNode(i % 2 ? `{${part}}` : part)))); }
   function startLevel(n) {
     lvl = n; L = LEVELS[n - 1]; s = B.start(L); history = []; sel = -1; finished = false;
     store.set("game", null);
     $("lvlTitle").textContent = `Level ${n}`;
-    say(n === 1 ? "Tap the oven to bake!" : "Tap a machine to bake. Drag matching treats together!");
+    say(n === 1 ? "Tap the flour sack and the fridge to get ingredients!" : "Tap a machine to bake. Drag matching treats together!");
     hideAll(); screen("game"); buildBoard(); setupCafe(); render(); layout(); maybeTip(n);
   }
   function save() { if (!finished) store.set("game", { n: lvl, s }); }
   function hideAll() { ["win", "lose", "menu", "levels", "shop", "tip", "book"].forEach(hide); }
   function screen(id) { ["home", "game"].forEach(x => $(x).classList.toggle("on", x === id)); if (id === "home") { drawScene(); showCoins(); $("playBtn").textContent = `Play level ${Math.min(unlocked, N)} ▶`; } }
-  function say(t) { $("info").textContent = t; }
+  function say(t) { rich($("info"), t); }
   function commit(n, sound) {
     history.push(s); if (history.length > 300) history.shift();
     s = n; sel = -1; clearHint(); if (sound) sound(); save(); render(); syncCustomers();
@@ -432,9 +440,9 @@
       const d = cells[i], sp = d.firstChild;
       d.className = "cell";
       d.querySelector(".lv")?.remove();
-      if (!c) { sp.textContent = ""; }
+      if (!c) { sp.replaceChildren(); delete sp.dataset.k; }
       else {
-        sp.textContent = emojiOf(c); if (c.box) d.classList.add("box");
+        if (sp.dataset.k !== keyOf(c) || !sp.firstChild) { sp.replaceChildren(pic(c)); sp.dataset.k = keyOf(c); } if (c.box) d.classList.add("box");
         if (c.ing) d.classList.add("ing");
         else { const lv = document.createElement("i"); lv.className = "lv"; lv.textContent = c.lv; d.appendChild(lv); }
       }
@@ -509,7 +517,7 @@
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 10) return;
     if (drag.box) return;   // wrapped treats stay put
-    if (!drag.moved) { drag.moved = true; cells[drag.i].classList.add("dragging"); ghost.textContent = cells[drag.i].firstChild.textContent; ghost.style.display = "block"; clearHint(); }
+    if (!drag.moved) { drag.moved = true; cells[drag.i].classList.add("dragging"); ghost.replaceChildren(...[...cells[drag.i].firstChild.childNodes].map(x => x.cloneNode(true))); ghost.style.display = "block"; clearHint(); }
     ghost.style.left = e.clientX + "px"; ghost.style.top = e.clientY + "px";
     clearDropMarks();
     const t = dropAt(e.clientX, e.clientY);
@@ -532,7 +540,7 @@
       const a = s.cells[d.i], b = s.cells[t.cell];
       const n = B.move(s, L, d.i, t.cell);
       if (!n) { sfx.nope(); shake(cells[t.cell]); render(); return; }
-      if (n.mixed !== undefined) { const made = n.cells[n.mixed]; commit(n, () => { sfx.merge(1); sfx.bake(); }); say(`${nameOf(a)} + ${nameOf(b)} = ${nameOf(made)} ${emojiOf(made)}!`); return; }
+      if (n.mixed !== undefined) { const made = n.cells[n.mixed]; commit(n, () => { sfx.merge(1); sfx.bake(); }); say(`${nameOf(a)} + ${nameOf(b)} = ${nameOf(made)} ${tag(made)}!`); return; }
       const up = { ch: a.ch, lv: a.lv + 1 };
       if (n.triple) { commit(n, () => { sfx.merge(a.lv + 1); sfx.merge(a.lv + 2); }); say(`✨ 3 for 2! Three ${nameOf(a)} made two ${nameOf(up)}!`); }
       else if (n.unboxed) { commit(n, () => sfx.merge(a.lv + 1)); say(`Unwrapped a ${nameOf(up)}! 🎀`); }
@@ -553,11 +561,11 @@
     sel = sel === i ? -1 : i; render();
     if (sel < 0) return;
     if (c.ing) {
-      const uses = B.RECIPES.filter(([x, y, chn]) => L.chains.includes(chn) && (x === c.ing || y === c.ing)).map(([x, y, chn]) => { const other = x === c.ing ? y : x; return `+ ${B.ING[other].e} ${B.ING[other].name} = ${B.CHAINS[chn].items[0]} ${B.CHAINS[chn].names[0]}`; });
-      say(`${emojiOf(c)} ${nameOf(c)}: ${uses.length ? uses.join(", or ") : "not used in this level's recipes"}`); return;
+      const uses = B.RECIPES.filter(([x, y, chn]) => L.chains.includes(chn) && (x === c.ing || y === c.ing)).map(([x, y, chn]) => { const other = x === c.ing ? y : x; return `+ {${other}} ${B.ING[other].name} = {${chn}1} ${B.CHAINS[chn].names[0]}`; });
+      say(`${tag(c)} ${nameOf(c)}: ${uses.length ? uses.join(", or ") : "not used in this level's recipes"}`); return;
     }
-    const ch = B.CHAINS[c.ch], next = c.lv < B.MAX ? `two make ${ch.names[c.lv]} ${ch.items[c.lv]}` : "the best in its chain!";
-    say(`${emojiOf(c)} ${nameOf(c)} (level ${c.lv} of ${B.MAX}): ${next}`);
+    const ch = B.CHAINS[c.ch], next = c.lv < B.MAX ? `two make ${ch.names[c.lv]} {${c.ch}${c.lv + 1}}` : "the best in its chain!";
+    say(`${tag(c)} ${nameOf(c)} (level ${c.lv} of ${B.MAX}): ${next}`);
   }
   function serveOrder(k, from) {
     if (!CAFE.arrived(k)) return;
@@ -616,7 +624,7 @@
     document.querySelectorAll(".preview").forEach(p => {
       const next = B.preview(s, L, +p.dataset.g, 3);
       p.innerHTML = ""; p.classList.toggle("empty", !next.length);
-      next.forEach(t => { const e = document.createElement("span"); e.textContent = emojiOf(t); if (t.lv > 1) e.className = "lv2"; p.appendChild(e); });
+      next.forEach(t => { const e = document.createElement("span"); e.appendChild(pic(t)); if (t.lv > 1) e.className = "lv2"; p.appendChild(e); });
       p.title = next.length ? "Next: " + next.map(nameOf).join(", ") : "";
     });
   }
@@ -626,9 +634,9 @@
     s.seats.forEach((o, k) => {
       if (!o || shown[k] !== o[2] || !CAFE.arrived(k)) return;
       const b = document.createElement("div"); b.className = "bubble"; b.dataset.k = k;
-      const e = document.createElement("div"); e.className = "e"; e.textContent = B.CHAINS[o[0]].items[o[1] - 1];
+      const e = document.createElement("div"); e.className = "e"; e.appendChild(ICONS.img(o[0] + o[1]));
       const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = B.CHAINS[o[0]].names[o[1] - 1];
-      const rc = B.RECIPES.find(r => r[2] === o[0]), how = document.createElement("div"); how.className = "how"; how.textContent = `${B.ING[rc[0]].e}+${B.ING[rc[1]].e}`;
+      const rc = B.RECIPES.find(r => r[2] === o[0]), how = document.createElement("div"); how.className = "how"; rich(how, `{${rc[0]}}+{${rc[1]}}`);
       b.append(e, nm, how);
       if (B.serveFrom(s, k) >= 0) b.classList.add("ready");
       const w = B.waitLeft(s, k);
@@ -648,10 +656,10 @@
     const to = n.spawned, made = n.cells[to];
     CAFE.walkTo(g).then(() => setTimeout(() => CAFE.bakerHome(), 600));
     incoming = to; commit(n, sfx.bake);
-    say(`From the ${B.SOURCES[L.gens[g].k].name.toLowerCase()}: ${nameOf(made)} ${emojiOf(made)}`);
+    say(`From the ${B.SOURCES[L.gens[g].k].name.toLowerCase()}: ${nameOf(made)} ${tag(made)}`);
     const fly = $("fly"), a = btn.getBoundingClientRect(), c = cells[to].getBoundingClientRect();
     clearTimeout(flyTimer);
-    fly.textContent = emojiOf(made); fly.style.transition = "none"; fly.style.display = "block";
+    fly.replaceChildren(pic(made)); fly.style.transition = "none"; fly.style.display = "block";
     fly.style.left = a.left + a.width / 2 + "px"; fly.style.top = a.top + a.height * 0.4 + "px"; void fly.offsetWidth;
     const ms = reduceMotion ? 0 : 320;
     fly.style.transition = `left ${ms}ms ease-in, top ${ms}ms cubic-bezier(.5,-0.4,.8,1)`;
@@ -665,7 +673,12 @@
   }
   $("bookBtn").onclick = () => {
     $("bookList").innerHTML = "";
-    B.RECIPES.filter(r => L.chains.includes(r[2])).forEach(([a, b, ch]) => { const d = document.createElement("div"); d.textContent = `${B.ING[a].e} + ${B.ING[b].e} = ${B.CHAINS[ch].items[0]}  (${B.ING[a].name} + ${B.ING[b].name} = ${B.CHAINS[ch].names[0]})`; $("bookList").appendChild(d); });
+    B.RECIPES.filter(r => L.chains.includes(r[2])).forEach(([a, b, ch]) => {
+      const d = document.createElement("div"); rich(d, `{${a}} ${B.ING[a].name} + {${b}} ${B.ING[b].name} = {${ch}1} ${B.CHAINS[ch].names[0]}`);
+      const row = document.createElement("div"); row.className = "chain";
+      B.CHAINS[ch].names.forEach((nm, i) => { if (i) { const ar = document.createElement("i"); ar.textContent = "›"; row.appendChild(ar); } const im = ICONS.img(ch + (i + 1)); im.title = nm; row.appendChild(im); });
+      $("bookList").append(d, row);
+    });
     show("book");
   };
   $("bookOk").onclick = () => { if (!popReady()) return; hide("book"); };
@@ -722,7 +735,7 @@
       $("winNext").style.display = lvl < N ? "" : "none";
       show("win");
       if (!reduceMotion) for (let i = 0; i < 24; i++) {
-        const p = document.createElement("div"); p.className = "confetti"; p.textContent = ["🥐", "🧁", "🍪", "⭐", "🪙"][i % 5];
+        const p = document.createElement("div"); p.className = "confetti"; const pk = ["bread4", "sweets4", "sweets1", "⭐", "🪙"][i % 5]; if (ICONS.has(pk)) p.appendChild(ICONS.img(pk)); else p.textContent = pk;
         p.style.left = Math.random() * 100 + "vw"; p.style.animationDuration = 2 + Math.random() * 2 + "s"; p.style.animationDelay = Math.random() * 0.6 + "s";
         document.body.appendChild(p); setTimeout(() => p.remove(), 5000);
       }
