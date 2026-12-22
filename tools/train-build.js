@@ -24,7 +24,7 @@ if (mode === "plant") {
   for (const id of ids) {
     const L = LESSONS.find(l => l.id === id); if (!L) throw new Error("no lesson " + id);
     console.log(id);
-    out[id] = { guided: plantOne(L.spec, L.guided, id + " guided"), practice: L.practice.map((slot, i) => plantOne(L.spec, slot, `${id} practice ${i + 1}`)) };
+    out[id] = { guided: plantOne(L.guided.spec || L.spec, L.guided, id + " guided"), practice: L.practice.map((slot, i) => plantOne(slot.spec || L.spec, slot, `${id} practice ${i + 1}`)) };
     fs.writeFileSync(args[1], JSON.stringify(out));
   }
 } else if (mode === "write") {
