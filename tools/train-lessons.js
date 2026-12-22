@@ -170,6 +170,24 @@ module.exports = [
     hint: { lit: { gold: ["A", "B", "C", "D", "E"], blue: ["g"] }, text: "Follow the numbers along the edge from the end where a number touches only one pair: that pair holds exactly 1 mole. Each next number touches the previous pair and one new pair, so you know how many moles the new pair holds. At the far end, the last number is already full, so the blue pair is safe." },
   },
   {
+    id: "Chain2", sayName: "Long chains", icon: "🔗", digOnly: true, targetRoles: true, name: "Dependency chain II",
+    idea: "A longer chain that works in from both ends: links that use effective numbers, a safe square uncovered partway along, and a payoff where the two halves meet.",
+    spec: { template: ["Aom###", "yyx###", "Bom###", "ppx###", "Com###", "Fgx###", "Dom###", "qqg###", "FEg###", "bbg###", "Gom###", "hhx###", "Hom###"],
+      values: { A: 1, B: 2, C: 2, D: 2, E: 3, G: 2, H: 1 }, sets: { y: 1, p: 1, q: 1, b: 1, h: 1 }, solve: true, fixed: true, noDigs: true, connected: false, atLeast: true,
+      simpler: ["B1", "B2", "1-1", "1-2", "1-2C", "1-2-1", "1-2-2-1"] },
+    guided: { turns: [0], tries: 40000 }, practice: [{ turns: [3], tries: 40000 }, { W: 13, H: 6, turns: [5], tries: 40000 }],
+    steps: [
+      { lit: { gold: ["A"], yellow: ["y"] }, text: "A longer chain, worked from both ends. As before, ignore the second column of numbers: they also touch the unexplored grass. Start at the top: the {A} on the edge touches only the yellow pair, so exactly one of those two squares is a mole." },
+      { lit: { gold: ["B"], yellow: ["y"], purple: ["p"] }, text: "The {B} touches the yellow pair (exactly 1 mole) and the purple pair, and nothing else hidden. So the purple pair holds exactly 1." },
+      { lit: { gold: ["C"], ring: ["F"], purple: ["p"], blue: ["g.0"] }, pulse: true, text: "Now a link that changes shape. The {C} touches a flag, so it's an effective 1. Its hidden squares are the purple pair and the single square beside the flag. Purple already holds its 1 mole, so that square (blue) is safe. Dig it ⛏️." },
+      { lit: { gold: ["D"], ring: ["F"], orange: ["q"] }, text: "Keep going. The {D} touches the same flag, so it's an effective 1 too. The square beside the flag is safe (we just proved it), so the {D}'s only other hidden squares are the orange pair: exactly 1 mole there." },
+      { lit: { gold: ["H"], yellow: ["h"] }, text: "Now jump to the other end of the chain. The {H} on the bottom edge touches only the yellow pair above it: exactly 1 mole there." },
+      { lit: { gold: ["G"], yellow: ["h"], purple: ["b"] }, text: "The {G} touches that yellow pair (1 mole) and the purple pair, so the purple pair holds exactly 1." },
+      { lit: { gold: ["E"], ring: ["F"], orange: ["q"], purple: ["b"], blue: ["g.1", "g.2", "g.3"] }, pulse: true, text: "Here's where the two halves meet. The {E} touches a flag, so it's an effective 2. It touches the orange pair (1 mole, from the top half) and the purple pair (1 mole, from the bottom half). That's both its moles, so its three squares on the grass side (blue) are safe. Dig them ⛏️." },
+    ],
+    hint: { lit: { gold: ["A", "B", "C", "D", "E", "G", "H"] }, text: "Follow the edge numbers in from both ends, one pair at a time, using effective numbers where a number touches a flag. Each pair holds exactly 1 mole. Where a number's pairs already give it all its moles, its other squares are safe." },
+  },
+  {
     id: "Box", sayName: "4-square box", icon: "🔲", digOnly: true, targetRoles: true, bonusLast: true, name: "4-square box",
     idea: "A 2×2 block of hidden squares, framed by moles on its corners. If three sides each say \"one mole in these two\", the box holds two moles on a diagonal, so the fourth side holds exactly one too. Then a safe corner, once dug, tells you which diagonal.",
     // hand-made gardens in tools/train-box-gardens.json (pass it last to train-build.js write): the box only opens up after the first digs

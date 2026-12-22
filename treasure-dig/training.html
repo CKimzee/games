@@ -146,7 +146,7 @@
 
   // ---------- lesson list ----------
   // The high-complexity patterns get a warning so players know what they're getting into.
-  const HARD = new Set(["1-3-1C", "2-2-2C", "1>2<1", "T-pattern", "Chain", "Box", "Donut"]);
+  const HARD = new Set(["1-3-1C", "2-2-2C", "1>2<1", "T-pattern", "Chain", "Chain2", "Box", "Donut"]);
   function lessonDone(L) { const d = done[L.id] || {}; return d.guided && L.practice.every((_, i) => d["p" + i]); }
   function showList() {
     $("list").classList.add("show"); $("lesson").classList.remove("show");
@@ -186,7 +186,7 @@
     if (out.ring && out.gold) out.ring = out.ring.filter(c => out.gold.some(k => TRAIN.neighbors(g.W, g.H, k).includes(c)));
     return out;
   }
-  const fill = t => t.replace(/\{([A-E])\}/g, (_, k) => (roles && roles[k] ? num[roles[k][0]] : k));
+  const fill = t => t.replace(/\{([A-EG-L])\}/g, (_, k) => (roles && roles[k] ? num[roles[k][0]] : k));
   let L, li, part, g, num, open, flag, targets, finished, guideStep, round = 1, roundOpen = null, mode = "dig", lit = null, hintTimer = 0;
   const cv = $("board"), ctx = cv.getContext("2d");
   let cell = 40;

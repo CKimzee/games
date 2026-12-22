@@ -5,7 +5,7 @@
 //
 // Picture letters:
 //   .  outside the picture: random            o  dug (any number)            0-8  dug, showing exactly this number
-//   A-E  the key numbers, dug, with the values given in "values"            #  hidden, random
+//   A-E, G-L  the key numbers, dug, with the values given in "values"            #  hidden, random
 //   other lowercase letters (y, p, q, w, c, ...)  hidden squares in a colored group; "sets" says how many moles a group really
 //      holds (leave a group out of "sets" and its squares are random, so only the numbers decide)
 //   r  hidden mole the lesson proves          g  hidden safe square the lesson proves
@@ -30,7 +30,7 @@ const found = [];
 function solveFit(role, mine) {
   const free = [], want = [];
   for (const [c, ch] of role) if (ch === "#" || (/[a-z]/.test(ch) && !"orgmx".includes(ch) && (spec.sets || {})[ch] === undefined)) free.push(c);
-  for (const [c, ch] of role) { const v = /[0-9]/.test(ch) ? +ch : /[A-E]/.test(ch) ? spec.values[ch] : null; if (v !== null) want.push([c, v]); }
+  for (const [c, ch] of role) { const v = /[0-9]/.test(ch) ? +ch : /[A-EG-L]/.test(ch) ? spec.values[ch] : null; if (v !== null) want.push([c, v]); }
   const st = Int8Array.from(mine);   // -1 = not decided yet (the mole array itself can't hold -1)
   const byCell = new Map(); want.forEach(([c, v], i) => N(W, H, c).forEach(d => { if (!byCell.has(d)) byCell.set(d, []); byCell.get(d).push(i); }));
   // squares no number touches stay as they are (random); only squares next to numbers are searched
@@ -69,14 +69,14 @@ for (let t = 0; t < tries && found.length < want; t++) {
   if (spec.total && mine.reduce((a, x) => a + x, 0) !== spec.total) continue;   // whole-board endgames: the counter must match
   const g = { W, H, n, mine }, num = TRAIN.counts(g), open = new Uint8Array(n), flag = new Uint8Array(n);
   const dig = c => { const st = [c]; open[c] = 1; while (st.length) { const u = st.pop(); if (num[u] === 0) for (const v of N(W, H, u)) if (!open[v] && !mine[v]) { open[v] = 1; st.push(v); } } };
-  for (const [c, ch] of role) { if (ch === "F") flag[c] = 1; if (ch === "o" || /[0-9A-E]/.test(ch)) dig(c); }
+  for (const [c, ch] of role) { if (ch === "F") flag[c] = 1; if (ch === "o" || /[0-9A-EG-L]/.test(ch)) dig(c); }
   if (!spec.noDigs) for (let k = 0, ex = Math.floor(R() * 3); k < ex; k++) { const c = Math.floor(R() * n); if (!mine[c] && !role.has(c)) dig(c); }
   // the picture's hidden squares must stay hidden, and its numbers must say what the picture says
   let ok = true;
   for (const [c, ch] of role) {
     if ((/[#rgFmx]/.test(ch) || isGroup(ch)) && open[c]) ok = false;
     if (/[0-9]/.test(ch) && num[c] !== +ch) ok = false;
-    if (/[A-E]/.test(ch) && num[c] !== spec.values[ch]) ok = false;
+    if (/[A-EG-L]/.test(ch) && num[c] !== spec.values[ch]) ok = false;
   }
   if (!ok) continue;
   for (let c = 0; c < n; c++) if (open[c] && num[c] === 0 && N(W, H, c).some(d => !open[d])) ok = false;
@@ -97,7 +97,7 @@ for (let t = 0; t < tries && found.length < want; t++) {
   // atLeast (whole-board lessons): the marked squares must be proven; other proven squares are allowed
   if ((!spec.atLeast && proven.size !== expect.size) || [...expect].some(([c, v]) => proven.get(c) !== v)) continue;
   const rows = []; for (let y = 0; y < H; y++) { let s = ""; for (let x = 0; x < W; x++) { const c = at(y, x); s += flag[c] ? "F" : open[c] ? "o" : mine[c] ? "*" : "#"; } rows.push(s); }
-  const roles = {}; for (const [c, ch] of role) if (/[A-E]/.test(ch) || "rgF".includes(ch) || isGroup(ch)) (roles[ch] = roles[ch] || []).push(c);
+  const roles = {}; for (const [c, ch] of role) if (/[A-EG-L]/.test(ch) || "rgF".includes(ch) || isGroup(ch)) (roles[ch] = roles[ch] || []).push(c);
   for (const k of Object.keys(roles)) roles[k].sort((a, b) => a - b);
   found.push({ rows, roles, turn: si });
   console.log(JSON.stringify({ rows, roles, turn: si }));
