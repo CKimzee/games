@@ -1,7 +1,7 @@
 # games
 iPad Games
 
-Simple family puzzle games that run in Safari and can be added to the Home Screen.
+Kid-friendly puzzle games with enough strategy for grown-ups. They run in Safari and can be added to the Home Screen.
 
 Live at **https://www.kimzeegames.com** (this repo, served by GitHub Pages; the `CNAME` file holds the address).
 
