@@ -115,7 +115,7 @@
     get(k, d) { try { const v = localStorage.getItem("pipeslab:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem("pipeslab:" + k, JSON.stringify(v)); } catch {} }
   };
-  let level = store.get("level", 1), maxLevel = Math.max(LEVELS.length, store.get("maxLevel", 1)), done = store.get("done", {});
+  let level = Math.min(LEVELS.length, store.get("level", 1)), maxLevel = Math.max(LEVELS.length, store.get("maxLevel", 1)), done = store.get("done", {});
   let soundOn = store.get("sound", true);
 
   // ---------- Sound ----------
@@ -346,11 +346,12 @@
       document.body.appendChild(el); setTimeout(() => el.remove(), 4000);
     }
   }
-  $("nextBtn").onclick = () => { $("win").classList.remove("show"); startLevel(level + 1); };
+  // test page: only the test levels, then back to the first one
+  $("nextBtn").onclick = () => { $("win").classList.remove("show"); startLevel(level >= LEVELS.length ? 1 : level + 1); };
 
   $("levelsBtn").onclick = () => {
     const box = $("levelGrid"); box.innerHTML = "";
-    for (let L = 1; L <= maxLevel; L++) {
+    for (let L = 1; L <= Math.min(maxLevel, LEVELS.length); L++) {
       const b = document.createElement("button"); b.className = "btn";
       const s = PUZZLES.spec(L);
       b.innerHTML = `<span>${L}${done[L] === 2 ? "⭐" : done[L] ? "✓" : ""}</span><span class="size">${s.n}×${s.n}</span>`;

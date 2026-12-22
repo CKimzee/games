@@ -7,7 +7,7 @@ function analyze(n, paths){
   const legal=(k,h)=>nb(heads[k][h]).filter(c=>col[c]===-1 || (c===heads[k][1-h]));
   function connectedOK(mode){   // mode "pocket": no empty pocket out of every pipe's reach; mode "colors": every unfinished color's ends can still meet
     const comp=new Int32Array(N).fill(-1); let id=0;
-    for(let c=0;c<N;c++) if(col[c]===-1&&comp[c]<0){const st=[c];comp[c]=id;while(st.length){const u=st.pop();for(const v of nb(u)) if(col[v]===-1&&comp[v]<0){comp[v]=id;st.push(v);}} id++;}
+    for(let c=0;c<N;c++) if(col[c]===-1&&comp[c]<0){const st=[c];comp[c]=id;while(st.length){const u=st.pop();for(const v of NB[u]) if(col[v]===-1&&comp[v]<0){comp[v]=id;st.push(v);}} id++;}
     const used=new Set();
     for(let k=0;k<K;k++){ if(done[k]) continue; const [a,b]=heads[k]; if(nb(a).includes(b)) continue;
       const ta=new Set(),tb=new Set(); for(const v of nb(a)) if(col[v]===-1) ta.add(comp[v]); for(const v of nb(b)) if(col[v]===-1) tb.add(comp[v]);
@@ -15,7 +15,9 @@ function analyze(n, paths){
       if(!ok) { for(const x of ta) used.add(x); for(const x of tb) used.add(x); } }
     if(mode==="pocket") for(let x=0;x<id;x++) if(!used.has(x)) return false;
     return true; }
-  function deadEnds(){ for(let c=0;c<N;c++){ if(col[c]!==-1) continue; let free=0; for(const v of nb(c)){ if(col[v]===-1) free++; else { for(let k=0;k<K;k++) if(!done[k]&&heads[k].includes(v)) {free++;break;} } } if(free<2) return true; } return false; }
+  const NB=[]; for(let c=0;c<N;c++) NB.push(nb(c));
+  function deadEnds(){ const isHead=new Uint8Array(N); for(let k=0;k<K;k++) if(!done[k]) { isHead[heads[k][0]]=1; isHead[heads[k][1]]=1; }
+    for(let c=0;c<N;c++){ if(col[c]!==-1) continue; let free=0; for(const v of NB[c]){ if(col[v]===-1||isHead[v]) { if(++free>=2) break; } } if(free<2) return true; } return false; }
   function move(k,h,c){ const prev=heads[k][h]; if(c===heads[k][1-h]){ done[k]=true; return ()=>{done[k]=false;}; } col[c]=k; heads[k][h]=c; return ()=>{col[c]=-1; heads[k][h]=prev;}; }
   for(let it=0; it<N*4; it++){
     if(done.every(x=>x)) break;
