@@ -393,7 +393,10 @@
     if (L.count) $("where").textContent = $("where").textContent.replace(/Moles left: \d+/, `Moles left: ${molesLeft()}`);
     const n = left();
     // walk-throughs with a bonus: once the moles are flagged, point at the safe squares that follow from them
-    if (n > 0 && part === 0 && bonusSpot && [...targets].every(([c, v]) => v === "safe" || flag[c])) {
+    const todo = [...targets].filter(([c, v]) => v === "safe" ? !open[c] : !flag[c]).map(([c]) => c);
+    // bonusLast lessons: the bonus comes once only its own squares are left (they're proven by numbers the first digs uncover)
+    const bonusNow = bonusSpot && (L.bonusLast ? todo.length > 0 && todo.every(c => bonusSpot.safe.includes(c)) : [...targets].every(([c, v]) => v === "safe" || flag[c]));
+    if (n > 0 && part === 0 && bonusNow) {
       const B = bonusSpot; lit = { gold: B.gold, purple: B.purple || [], orange: B.orange || [], blue: B.safe.filter(c => !open[c]), pulse: true };
       say(B.text, "good"); draw(); return;
     }
