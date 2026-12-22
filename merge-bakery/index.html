@@ -188,6 +188,7 @@
   <h1>🥐 Merge Bakery</h1>
   <h2>Who's baking today?</h2>
   <div id="slots"></div>
+  <button class="btn" id="trashBtn" style="display:none">🗑️ Recently deleted</button>
 </div></section>
 
 <!-- ======== home: the bakery ======== -->
@@ -288,6 +289,12 @@
   <div class="row"><button class="btn" id="delKeep">Keep it</button><button class="btn" id="delGo" disabled>Delete</button></div>
 </div></div>
 
+<div class="overlay" id="trashBox"><div class="card">
+  <div class="sticky"><h3 style="font-size:24px">🗑️ Recently deleted</h3><button class="btn" id="trashClose">Close</button></div>
+  <p style="font-size:15px">Deleted bakeries wait here for 30 days, then they're gone for good.</p>
+  <div id="trashList" style="display:flex;flex-direction:column;gap:8px;width:100%"></div>
+</div></div>
+
 <div class="overlay" id="shop"><div class="card">
   <div class="sticky"><h3 style="font-size:24px">🎨 Fix up the bakery</h3><button class="btn" id="shopClose">Close</button></div>
   <div class="coins" id="shopCoins">🪙 0</div>
@@ -308,7 +315,7 @@
   // ---------- saved progress (on this device only) ----------
   // Each bakery (player profile) keeps its own progress under "mb:p0:", "mb:p1:" ...; the sound setting and the
   // list of bakeries are shared. Bakeries are picked by baker, never by typing a name.
-  const SHARED = new Set(["sound", "rules", "profiles"]), PKEYS = ["coins", "best", "stars", "unlocked", "owned", "tips", "found", "game", "relax"];
+  const SHARED = new Set(["sound", "rules", "profiles", "trash"]), PKEYS = ["coins", "best", "stars", "unlocked", "owned", "tips", "found", "game", "relax"];
   let cur = null;
   const slotKey = k => SHARED.has(k) || cur === null ? "mb:" + k : `mb:p${cur}:${k}`;
   const store = {
@@ -929,8 +936,40 @@
       }
       box.appendChild(wrap);
     });
+    $("trashBtn").style.display = trash.length ? "" : "none";
+    $("trashBtn").textContent = `🗑️ Recently deleted (${trash.length})`;
   }
   function enter(i) { loadProfile(i); screen("home"); }
+  // ---------- recently deleted (30 days) ----------
+  const KEEP_DAYS = 30;
+  let trash = store.get("trash", []).filter(x => x && x.baker && Date.now() - x.at < KEEP_DAYS * 864e5);
+  store.set("trash", trash);
+  function openTrash() {
+    const box = $("trashList"); box.replaceChildren();
+    trash.forEach((x, k) => {
+      const row = document.createElement("div"); row.style.cssText = "display:flex;align-items:center;gap:10px;text-align:left;background:rgba(255,255,255,0.6);border-radius:16px;padding:8px 10px";
+      const pic = picture(x.baker); pic.style.cssText = "width:40px;height:60px;image-rendering:pixelated;flex:none";
+      const info = document.createElement("div"); info.style.cssText = "flex:1;font-size:15px;line-height:1.35";
+      const days = Math.max(1, Math.ceil((KEEP_DAYS * 864e5 - (Date.now() - x.at)) / 864e5));
+      const get = (k, d) => { try { return x.data[k] !== undefined ? JSON.parse(x.data[k]) : d; } catch { return d; } };
+      const stars = Object.values(get("stars", {})).reduce((a, v) => a + Math.min(3, v), 0);
+      const nm = document.createElement("b"); nm.textContent = CAFE.BAKERS[x.baker].name;
+      info.append(nm, ` · Level ${Math.min(get("unlocked", 1), N)} · ⭐ ${stars} · 🪙 ${get("coins", 0)}`, document.createElement("br"), `Gone for good in ${days} day${days === 1 ? "" : "s"}`);
+      const b = document.createElement("button"); b.className = "btn"; b.textContent = "Bring back";
+      b.onclick = () => {
+        const to = profiles[x.slot] ? profiles.findIndex(z => !z) : x.slot;
+        if (to < 0) { info.textContent = "All 4 bakery spots are full. Delete one first, then bring this bakery back."; return; }
+        try { Object.entries(x.data).forEach(([k, v]) => localStorage.setItem(`mb:p${to}:${k}`, v)); } catch {}
+        profiles[to] = { baker: x.baker }; store.set("profiles", profiles);
+        trash.splice(k, 1); store.set("trash", trash); renderWho();
+        if (trash.length) openTrash(); else hide("trashBox");
+      };
+      row.append(pic, info, b); box.appendChild(row);
+    });
+    show("trashBox");
+  }
+  $("trashBtn").onclick = openTrash;
+  $("trashClose").onclick = () => hide("trashBox");
   function pickBaker(i) {
     const box = $("pickList"); box.replaceChildren();
     BAKER_IDS.forEach(id => {
@@ -946,7 +985,7 @@
   function askDelete(i) {
     delSlot = i; const name = CAFE.BAKERS[profiles[i].baker].name;
     $("delTitle").textContent = `Delete ${name}'s bakery?`;
-    $("delText").textContent = `All of ${name}'s levels, stars, coins and decorations will be gone for good.`;
+    $("delText").textContent = `${name}'s bakery moves to Recently deleted, where you can bring it back for 30 days. After that, its levels, stars, coins and decorations are gone for good.`;
     // the Delete button wakes up after 3 seconds, so nobody deletes a bakery by accident
     const go = $("delGo"); let n = 3; go.disabled = true; go.textContent = `Delete (${n})`; clearInterval(delTimer);
     delTimer = setInterval(() => { n--; if (n > 0) go.textContent = `Delete (${n})`; else { clearInterval(delTimer); go.disabled = false; go.textContent = "Delete"; } }, 1000);
@@ -955,7 +994,9 @@
   $("delKeep").onclick = () => { clearInterval(delTimer); hide("delAsk"); };
   $("delGo").onclick = () => {
     if (delSlot < 0) return; clearInterval(delTimer);
-    try { PKEYS.forEach(k => localStorage.removeItem(`mb:p${delSlot}:${k}`)); } catch {}
+    // keep everything in Recently deleted for 30 days, then let it go
+    const data = {}; try { PKEYS.forEach(k => { const v = localStorage.getItem(`mb:p${delSlot}:${k}`); if (v !== null) data[k] = v; localStorage.removeItem(`mb:p${delSlot}:${k}`); }); } catch {}
+    trash.unshift({ baker: profiles[delSlot].baker, slot: delSlot, at: Date.now(), data }); store.set("trash", trash);
     profiles[delSlot] = null; store.set("profiles", profiles); delSlot = -1; hide("delAsk"); renderWho();
   };
   $("whoBtn").onclick = () => { cur = null; renderWho(); screen("who"); };
