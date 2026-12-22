@@ -50,6 +50,10 @@
   .card .ic { font-size: 34px; min-width: 44px; text-align: center; }
   .card b { font-size: 20px; display: block; }
   .card small { display: block; font-size: 15px; line-height: 1.35; opacity: 0.88; margin-top: 3px; }
+  .hard-head { margin: 14px 4px 2px; padding: 12px 14px; border-radius: 14px; background: rgba(255,170,40,0.18); border: 2px solid rgba(255,190,80,0.55); font-size: 15px; line-height: 1.4; text-align: left; }
+  .hard-head b { display: block; font-size: 18px; margin-bottom: 2px; }
+  .card.hard { border-color: rgba(255,190,80,0.6); }
+  .card .tagh { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: rgba(255,170,40,0.85); color: #3a2200; font-size: 12px; font-weight: 800; vertical-align: 3px; }
   .card .done { margin-left: auto; font-size: 26px; min-width: 30px; text-align: center; }
   .soon { opacity: 0.55; text-align: center; font-size: 15px; margin-top: 6px; }
 
@@ -142,16 +146,26 @@
     done: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.18, "triangle"), i * 110)) };
 
   // ---------- lesson list ----------
+  // The high-complexity patterns get a warning so players know what they're getting into.
+  const HARD = new Set(["1-3-1C", "2-2-2C", "1>2<1", "T-pattern", "Chain"]);
   function lessonDone(L) { const d = done[L.id] || {}; return d.guided && L.practice.every((_, i) => d["p" + i]); }
   function showList() {
     $("list").classList.add("show"); $("lesson").classList.remove("show");
     $("title").textContent = "🎓 Training ground"; $("restartBtn").style.visibility = "hidden";
     const box = $("cards"); box.replaceChildren();
     LESSONS.forEach((L, i) => {
-      const b = document.createElement("button"); b.className = "card";
+      if (HARD.has(L.id) && !HARD.has((LESSONS[i - 1] || {}).id)) {
+        const h = document.createElement("div"); h.className = "hard-head";
+        const hb = document.createElement("b"); hb.textContent = "⚠️ Advanced patterns ahead";
+        h.append(hb, "These next ones are high-complexity: they show up rarely in real games and need several steps of reasoning, often across a big part of the board. Worth learning once the basics feel easy.");
+        box.appendChild(h);
+      }
+      const b = document.createElement("button"); b.className = "card" + (HARD.has(L.id) ? " hard" : "");
       const ic = document.createElement("span"); ic.className = "ic"; ic.textContent = L.icon;
       const t = document.createElement("span"), nm = document.createElement("b"), sm = document.createElement("small");
-      nm.textContent = L.name; sm.textContent = L.idea; t.append(nm, sm);
+      nm.textContent = L.name;
+      if (HARD.has(L.id)) { const tg = document.createElement("span"); tg.className = "tagh"; tg.textContent = "ADVANCED"; nm.append(tg); }
+      sm.textContent = L.idea; t.append(nm, sm);
       const d = done[L.id] || {}, parts = (d.guided ? 1 : 0) + L.practice.filter((_, k) => d["p" + k]).length;
       const ck = document.createElement("span"); ck.className = "done"; ck.textContent = lessonDone(L) ? "✅" : parts ? `${parts}/${1 + L.practice.length}` : "";
       b.append(ic, t, ck); b.onclick = () => openLesson(i, d.guided && !lessonDone(L) ? L.practice.findIndex((_, k) => !d["p" + k]) + 1 : 0);
@@ -195,7 +209,7 @@
     if (L.targetRoles && roles) targets = new Map([...(roles.r || []).map(c => [c, "mole"]), ...(roles.g || []).map(c => [c, "safe"])]);
     finished = false; guideStep = 0; lit = null; round = 1; bonusSpot = null; roundOpen = open.slice(); setMode("dig");
     $("modeSeg").style.display = L.digOnly ? "none" : "";
-    $("where").textContent = (part === 0 ? `${L.name} · Learn it` : `${L.name} · Your turn ${part} of ${L.practice.length}`) + (L.count ? ` · 🐾 Moles left: ${molesLeft()}` : "");
+    $("where").textContent = (part === 0 ? `${L.name} · Learn it` : `${L.name} · Your turn ${part} of ${L.practice.length}`) + (HARD.has(L.id) ? " · ⚠️ Advanced" : "") + (L.count ? ` · 🐾 Moles left: ${molesLeft()}` : "");
     if (part === 0) guide(); else { const note = L.notes && L.notes[part - 1] ? L.notes[part - 1] + " " : "";
       say(note + (L.flagOnly ? `Find every square you can be sure is a mole, and flag it 🚩. ${left()} to find.` : L.digOnly ? `Find every square you can be sure is safe, and dig it ⛏️.${L.chain ? " Each square you dig might tell you more!" : ""} ${left()} to find.` : `Find every square you can be sure of: flag 🚩 the moles and dig ⛏️ the safe squares. ${left()} to find.`)); $("showBtn").style.display = ""; $("nextBtn").style.display = "none"; }
     layout(); draw();
