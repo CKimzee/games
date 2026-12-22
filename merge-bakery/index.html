@@ -44,6 +44,21 @@
   #front { image-rendering: pixelated; image-rendering: crisp-edges; border-radius: 18px; box-shadow: 0 4px 0 #c58d52, 0 8px 20px rgba(0,0,0,0.18); }
   #frontNote { font-size: 15px; margin-top: 8px; text-align: center; }
   .shopHead { width: 100%; text-align: left; font-size: 18px; margin: 8px 0 0; }
+  /* who's baking: four bakeries, one per player */
+  #who { overflow-y: auto; align-items: center; }
+  #who .in { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 14px; width: 100%; }
+  #who h1 { margin: 0; font-size: 30px; } #who h2 { margin: 0; font-size: 24px; }
+  #slots { display: grid; grid-template-columns: repeat(2, minmax(140px, 230px)); gap: 14px; }
+  .pwrap { position: relative; }
+  .pslot { width: 100%; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; border-radius: 22px; }
+  .pslot canvas { width: 80px; height: 120px; image-rendering: pixelated; }
+  .pslot b { font-size: 21px; } .pslot small { font-size: 14px; opacity: 0.85; }
+  .pslot .plus { font-size: 46px; opacity: 0.6; line-height: 1; }
+  .pdel { position: absolute; top: 6px; right: 6px; width: 38px; height: 38px; padding: 0; font-size: 17px; border-radius: 12px; opacity: 0.8; }
+  #pickList { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; }
+  #pickList .btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px; }
+  #pickList canvas { width: 60px; height: 90px; image-rendering: pixelated; }
+  @media (max-height: 560px) { #slots { grid-template-columns: repeat(4, minmax(120px, 190px)); } .pslot { min-height: 170px; } .pslot canvas { width: 60px; height: 90px; } #pickList { grid-template-columns: repeat(4, 1fr); } }
   #homeBtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding: 0 14px 18px; }
 
   /* ---------- game ---------- */
@@ -168,11 +183,18 @@
 </head>
 <body>
 
+<!-- ======== who's baking: one bakery per player ======== -->
+<section class="screen on" id="who"><div class="in">
+  <h1>🥐 Merge Bakery</h1>
+  <h2>Who's baking today?</h2>
+  <div id="slots"></div>
+</div></section>
+
 <!-- ======== home: the bakery ======== -->
-<section class="screen on" id="home">
+<section class="screen" id="home">
   <header>
     <button class="btn icon-btn" id="soundBtn" aria-label="Sound on or off">🔊</button>
-    <h1>🥐 Merge Bakery</h1>
+    <h1 id="homeTitle">🥐 Merge Bakery</h1>
     <div class="coins" id="homeCoins">🪙 0</div>
   </header>
   <div id="sceneWrap"><canvas id="front" width="192" height="120"></canvas><div id="frontNote"></div></div>
@@ -181,6 +203,7 @@
     <button class="btn" id="levelsBtn">🗺️ Levels</button>
     <button class="btn" id="relaxBtn">🌸 Relaxed baking</button>
     <button class="btn" id="shopBtn">🎨 Fix up the bakery</button>
+    <button class="btn" id="whoBtn">👩‍🍳 Change baker</button>
   </div>
 </section>
 
@@ -252,6 +275,19 @@
   <div id="levelGrid"></div>
 </div></div>
 
+<div class="overlay" id="pick"><div class="card">
+  <h3>Pick your baker!</h3>
+  <div id="pickList"></div>
+  <button class="btn" id="pickClose">Back</button>
+</div></div>
+
+<div class="overlay" id="delAsk"><div class="card">
+  <div class="tipEmoji">🗑️</div>
+  <h3 id="delTitle">Delete this bakery?</h3>
+  <p id="delText"></p>
+  <div class="row"><button class="btn" id="delKeep">Keep it</button><button class="btn" id="delGo" disabled>Delete</button></div>
+</div></div>
+
 <div class="overlay" id="shop"><div class="card">
   <div class="sticky"><h3 style="font-size:24px">🎨 Fix up the bakery</h3><button class="btn" id="shopClose">Close</button></div>
   <div class="coins" id="shopCoins">🪙 0</div>
@@ -270,12 +306,33 @@
   const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---------- saved progress (on this device only) ----------
+  // Each bakery (player profile) keeps its own progress under "mb:p0:", "mb:p1:" ...; the sound setting and the
+  // list of bakeries are shared. Bakeries are picked by baker, never by typing a name.
+  const SHARED = new Set(["sound", "rules", "profiles"]), PKEYS = ["coins", "best", "stars", "unlocked", "owned", "tips", "found", "game", "relax"];
+  let cur = null;
+  const slotKey = k => SHARED.has(k) || cur === null ? "mb:" + k : `mb:p${cur}:${k}`;
   const store = {
-    get(k, d) { try { const v = localStorage.getItem("mb:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-    set(k, v) { try { localStorage.setItem("mb:" + k, JSON.stringify(v)); } catch {} }
+    get(k, d) { try { const v = localStorage.getItem(slotKey(k)); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(slotKey(k), JSON.stringify(v)); } catch {} }
   };
+  const readP = (i, k, d) => { try { const v = localStorage.getItem(`mb:p${i}:${k}`); return v === null ? d : JSON.parse(v); } catch { return d; } };
   if (store.get("rules", 1) < 2) { ["best", "stars", "unlocked", "game", "tips"].forEach(k => { try { localStorage.removeItem("mb:" + k); } catch {} }); store.set("rules", 2); }
-  let coins = store.get("coins", 0), best = store.get("best", {}), stars = store.get("stars", {}), unlocked = store.get("unlocked", 1), owned = store.get("owned", []), tips = store.get("tips", {});
+  let profiles = store.get("profiles", null);
+  if (!profiles) {
+    // first run with bakeries: progress from before moves into the first bakery, baked by Maple
+    profiles = [null, null, null, null];
+    let old = false; try { old = PKEYS.some(k => localStorage.getItem("mb:" + k) !== null); } catch {}
+    if (old) { profiles[0] = { baker: "maple" }; try { PKEYS.forEach(k => { const v = localStorage.getItem("mb:" + k); if (v !== null) localStorage.setItem("mb:p0:" + k, v); }); } catch {} }
+    store.set("profiles", profiles);
+  }
+  let coins = 0, best = {}, stars = {}, unlocked = 1, owned = [], tips = {};
+  function loadProfile(i) {
+    cur = i;
+    coins = store.get("coins", 0); best = store.get("best", {}); stars = store.get("stars", {}); unlocked = store.get("unlocked", 1); owned = store.get("owned", []); tips = store.get("tips", {});
+    found = new Set(store.get("found", []));
+    CAFE.setBaker(profiles[i].baker);
+    $("homeTitle").textContent = `🥐 ${CAFE.BAKERS[profiles[i].baker].name}'s Bakery`;
+  }
 
   // ---------- sound (soft and short) ----------
   let soundOn = store.get("sound", true), audio = null;
@@ -416,7 +473,7 @@
   // text with {key} marks becomes words plus little pixel pictures (built as nodes, never as HTML)
   function rich(el, str) { el.replaceChildren(...String(str).split(/\{([a-z]+[0-9]?)\}/).map((part, i) => (i % 2 && ICONS.has(part) ? ICONS.img(part) : document.createTextNode(i % 2 ? `{${part}}` : part)))); }
   // ---------- relaxed baking: a big board, every machine, no ⚡ limit, no stars or coins, customers who never rush ----------
-  let found = new Set(store.get("found", []));
+  let found = new Set();
   const RELAX_FRIDGE = ["egg", "milk", "butter"];
   const relaxSeq = (k, from, to) => Array.from({ length: to - from }, (_, i) => k === "sack" ? "flour" : k === "jar" ? "sugar" : k === "grinder" ? "beans" : RELAX_FRIDGE[(from + i) % 3]);
   function relaxLevel() {
@@ -469,7 +526,7 @@
   }
   function save() { if (L && L.relaxed) store.set("relax", s); else if (!finished) store.set("game", { n: lvl, s }); }
   function hideAll() { ["win", "lose", "menu", "levels", "shop", "tip", "book"].forEach(hide); }
-  function screen(id) { ["home", "game"].forEach(x => $(x).classList.toggle("on", x === id)); if (id === "home") { drawScene(); showCoins(); $("playBtn").textContent = `Play level ${Math.min(unlocked, N)} ▶`; } }
+  function screen(id) { ["who", "home", "game"].forEach(x => $(x).classList.toggle("on", x === id)); if (id === "home") { drawScene(); showCoins(); $("playBtn").textContent = `Play level ${Math.min(unlocked, N)} ▶`; } }
   function say(t) { rich($("info"), t); }
   function commit(n, sound) {
     history.push(s); if (history.length > 300) history.shift();
@@ -851,11 +908,63 @@
   document.addEventListener("pointercancel", () => { bpress = null; }, true);
   document.addEventListener("click", e => { if (performance.now() < skipClickUntil && e.target.closest && e.target.closest("button")) { e.stopPropagation(); e.preventDefault(); } }, true);
 
+  // ---------- who's baking ----------
+  const BAKER_IDS = Object.keys(CAFE.BAKERS);
+  function picture(id, w, h) { const c = document.createElement("canvas"); c.width = 20; c.height = 30; CAFE.portrait(c, id); return c; }
+  function renderWho() {
+    const box = $("slots"); box.replaceChildren();
+    profiles.forEach((P, i) => {
+      const wrap = document.createElement("div"); wrap.className = "pwrap";
+      const b = document.createElement("button"); b.className = "btn pslot";
+      if (P) {
+        const lv = Math.min(readP(i, "unlocked", 1), N), st = Object.values(readP(i, "stars", {})).reduce((a, v) => a + Math.min(3, v), 0);
+        const nm = document.createElement("b"), sm = document.createElement("small");
+        nm.textContent = CAFE.BAKERS[P.baker].name; sm.textContent = `Level ${lv} · ⭐ ${st} · 🪙 ${readP(i, "coins", 0)}`;
+        b.append(picture(P.baker), nm, sm); b.onclick = () => enter(i);
+        const d = document.createElement("button"); d.className = "btn pdel"; d.textContent = "🗑️"; d.setAttribute("aria-label", "Delete this bakery"); d.onclick = () => askDelete(i);
+        wrap.append(b, d);
+      } else {
+        const plus = document.createElement("div"), sm = document.createElement("small"); plus.className = "plus"; plus.textContent = "＋"; sm.textContent = "New bakery";
+        b.append(plus, sm); b.onclick = () => pickBaker(i); wrap.append(b);
+      }
+      box.appendChild(wrap);
+    });
+  }
+  function enter(i) { loadProfile(i); screen("home"); }
+  function pickBaker(i) {
+    const box = $("pickList"); box.replaceChildren();
+    BAKER_IDS.forEach(id => {
+      const b = document.createElement("button"), nm = document.createElement("b"); b.className = "btn";
+      nm.textContent = CAFE.BAKERS[id].name; b.append(picture(id), nm);
+      b.onclick = () => { hide("pick"); profiles[i] = { baker: id }; store.set("profiles", profiles); enter(i); };
+      box.appendChild(b);
+    });
+    show("pick");
+  }
+  $("pickClose").onclick = () => hide("pick");
+  let delSlot = -1, delTimer = 0;
+  function askDelete(i) {
+    delSlot = i; const name = CAFE.BAKERS[profiles[i].baker].name;
+    $("delTitle").textContent = `Delete ${name}'s bakery?`;
+    $("delText").textContent = `All of ${name}'s levels, stars, coins and decorations will be gone for good.`;
+    // the Delete button wakes up after 3 seconds, so nobody deletes a bakery by accident
+    const go = $("delGo"); let n = 3; go.disabled = true; go.textContent = `Delete (${n})`; clearInterval(delTimer);
+    delTimer = setInterval(() => { n--; if (n > 0) go.textContent = `Delete (${n})`; else { clearInterval(delTimer); go.disabled = false; go.textContent = "Delete"; } }, 1000);
+    show("delAsk");
+  }
+  $("delKeep").onclick = () => { clearInterval(delTimer); hide("delAsk"); };
+  $("delGo").onclick = () => {
+    if (delSlot < 0) return; clearInterval(delTimer);
+    try { PKEYS.forEach(k => localStorage.removeItem(`mb:p${delSlot}:${k}`)); } catch {}
+    profiles[delSlot] = null; store.set("profiles", profiles); delSlot = -1; hide("delAsk"); renderWho();
+  };
+  $("whoBtn").onclick = () => { cur = null; renderWho(); screen("who"); };
+
   // read-only peek for automated tests
   window.__mb = { get s() { return B.clone(s); }, get L() { return L; }, get lvl() { return lvl; }, get coins() { return coins; }, get finished() { return finished; }, get owned() { return owned.slice(); } };
 
   CAFE.init($("cafe"));
-  screen("home");
+  renderWho(); screen("who");
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 
 })();
