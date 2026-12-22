@@ -105,6 +105,100 @@ const DIG = (() => {
     }
     return null;
   }
-  return { neighbors, counts, flood, deduce, solvable, make, rng };
+  // ---------- Expert: exact reasoning ----------
+  // Looks at every way the moles could sit under the squares next to numbers (one connected group at a time),
+  // together with the mole counter, and keeps whatever is true in all of them. This finds everything a perfect
+  // player could work out: long chains, boxes, donuts, contradictions, counting. Returns null if a group is too big.
+  function exact(W, H, num, open, known, totalMoles, cap = 60000) {
+    const n = W * H, cons = [], idx = new Map(), cells = [];
+    for (let c = 0; c < n; c++) {
+      if (!open[c] || num[c] === 0) continue;
+      const hid = []; let k = 0;
+      for (const d of neighbors(W, H, c)) { if (known[d]) k++; else if (!open[d]) hid.push(d); }
+      if (!hid.length) continue;
+      hid.forEach(d => { if (!idx.has(d)) { idx.set(d, cells.length); cells.push(d); } });
+      cons.push({ vars: hid.map(d => idx.get(d)), need: num[c] - k });
+    }
+    let inner = 0, flagged = 0; for (let c = 0; c < n; c++) { if (known[c]) flagged++; else if (!open[c] && !idx.has(c)) inner++; }
+    const left = totalMoles - flagged;
+    // split into connected groups
+    const parent = cells.map((_, i) => i), find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+    cons.forEach(k => k.vars.forEach(v => { parent[find(v)] = find(k.vars[0]); }));
+    const groups = new Map(); cells.forEach((_, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); });
+    const comps = [];
+    for (const vars of groups.values()) {
+      const local = new Map(vars.map((v, i) => [v, i])), kc = cons.filter(k => local.has(k.vars[0])).map(k => ({ vars: k.vars.map(v => local.get(v)), need: k.need }));
+      const m = vars.length, byVar = vars.map(() => []); kc.forEach((k, i) => k.vars.forEach(v => byVar[v].push(i)));
+      const order = [...Array(m).keys()].sort((a, b) => byVar[b].length - byVar[a].length);
+      const sum = new Int16Array(kc.length), unk = Int16Array.from(kc.map(k => k.vars.length)), val = new Int8Array(m);
+      const byM = new Map(); let steps = 0, over = false;
+      (function go(i, mm) {
+        if (over) return; if (++steps > cap) { over = true; return; }
+        if (i === m) { let e = byM.get(mm); if (!e) { e = { ways: 0, ones: new Float64Array(m) }; byM.set(mm, e); } e.ways++; for (let v = 0; v < m; v++) if (val[v]) e.ones[v]++; return; }
+        const v = order[i];
+        for (const b of [0, 1]) {
+          let ok = true;
+          for (const k of byVar[v]) { const s = sum[k] + b, u = unk[k] - 1; if (s > kc[k].need || s + u < kc[k].need) { ok = false; break; } }
+          if (!ok) continue;
+          val[v] = b; for (const k of byVar[v]) { sum[k] += b; unk[k]--; }
+          go(i + 1, mm + b);
+          for (const k of byVar[v]) { sum[k] -= b; unk[k]++; } val[v] = 0;
+        }
+      })(0, 0);
+      if (over) return null;
+      comps.push({ vars, byM });
+    }
+    // which mole counts can each group have, given the others and the counter?
+    const sumsOf = list => { let s = new Set([0]); for (const c of list) { const t = new Set(); for (const a of s) for (const m of c.byM.keys()) t.add(a + m); s = t; } return s; };
+    const safe = [], moles = [];
+    const fits = total => total <= left && left - total <= inner;
+    comps.forEach((c, ci) => {
+      const others = sumsOf(comps.filter((_, j) => j !== ci));
+      const okM = [...c.byM.keys()].filter(m => [...others].some(o => fits(m + o)));
+      c.vars.forEach((v, i) => {
+        let any1 = false, any0 = false;
+        for (const m of okM) { const e = c.byM.get(m); if (e.ones[i] > 0) any1 = true; if (e.ones[i] < e.ways) any0 = true; }
+        if (okM.length && !any1) safe.push(cells[v]); else if (okM.length && !any0) moles.push(cells[v]);
+      });
+    });
+    if (inner) {
+      const totals = [...sumsOf(comps)].filter(fits);
+      if (totals.length && totals.every(t => t === left)) { for (let c = 0; c < n; c++) if (!open[c] && !known[c] && !idx.has(c)) safe.push(c); }
+      else if (totals.length && totals.every(t => left - t === inner)) { for (let c = 0; c < n; c++) if (!open[c] && !known[c] && !idx.has(c)) moles.push(c); }
+    }
+    return { safe, moles };
+  }
+  // Expert boards: still solvable without guessing, but only with exact reasoning, at least `need` times.
+  function expertCheck(W, H, mine, start, totalMoles, need) {
+    const n = W * H, num = counts(W, H, mine), open = new Uint8Array(n), known = new Uint8Array(n);
+    flood(W, H, num, mine, open, start);
+    let safeLeft = 0; for (let c = 0; c < n; c++) if (!mine[c] && !open[c]) safeLeft++;
+    let hard = 0, guard = 0;
+    while (safeLeft > 0 && guard++ < n * 4) {
+      let r = deduce(W, H, num, open, known, totalMoles);
+      if (!r.safe.length && !r.moles.length) {
+        r = exact(W, H, num, open, known, totalMoles);
+        if (!r || (!r.safe.length && !r.moles.length)) return -1;
+        hard++;
+        // only take one hard step at a time, so each counts once: the easy rules then carry on from it
+      }
+      r.moles.forEach(c => { known[c] = 1; });
+      for (const c of r.safe) safeLeft -= flood(W, H, num, mine, open, c).length;
+      if (hard >= need && safeLeft > 0) { /* keep going: it must still finish */ }
+    }
+    return safeLeft === 0 ? hard : -1;
+  }
+  function makeExpert(W, H, M, start, need, R = Math.random, maxTries = 200) {
+    const n = W * H, keepClear = new Set([start, ...neighbors(W, H, start)]);
+    const spots = []; for (let c = 0; c < n; c++) if (!keepClear.has(c)) spots.push(c);
+    for (let t = 0; t < maxTries; t++) {
+      for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+      const mine = new Uint8Array(n); for (let i = 0; i < M; i++) mine[spots[i]] = 1;
+      const hard = expertCheck(W, H, mine, start, M, need);
+      if (hard >= need) return { mine, tries: t + 1, hard };
+    }
+    return null;
+  }
+  return { neighbors, counts, flood, deduce, solvable, make, rng, exact, expertCheck, makeExpert };
 })();
 if (typeof module !== "undefined") module.exports = DIG;

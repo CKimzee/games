@@ -47,6 +47,7 @@
   .overlay { position: fixed; inset: 0; display: none; z-index: 10; background: rgba(12,24,10,0.9);
     flex-direction: column; align-items: center; justify-content: flex-start; padding: 24px 20px; text-align: center; overflow-y: auto; }
   .overlay.show { display: flex; }
+  #diffSeg { flex-direction: row !important; }
   .ov-in { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 560px; width: 100%; }
   .overlay h2 { margin: 0; font-size: 40px; }
   .overlay p { margin: 0; font-size: 21px; }
@@ -121,6 +122,8 @@
 </div></div>
 <div class="overlay" id="menu"><div class="ov-in">
   <h2 style="font-size:30px">Pick a garden size</h2>
+  <div class="seg" id="diffSeg" role="group" aria-label="Difficulty"><button id="normBtn">🌼 Normal</button><button id="expBtn">🧠 Expert</button></div>
+  <p id="diffNote" style="margin:0;font-size:15px;opacity:0.9;text-align:center;max-width:440px"></p>
   <div class="sizes" id="sizes"></div>
   <button class="btn" id="trainBtn">🎓 Training ground</button>
   <button class="btn" id="puzBtn">🧩 Puzzles</button>
@@ -157,6 +160,11 @@
     set(k, v) { try { localStorage.setItem("dig:" + k, JSON.stringify(v)); } catch {} }
   };
   let sizeId = store.get("size", "small"); if (!SIZES[sizeId]) sizeId = "small";
+  // Expert: same sizes, but every garden needs real thinking (chains, boxes, counting...) at least this many times.
+  // Still never a guess. Expert best times and wins are kept apart from Normal ones (keys like "big:x").
+  let expert = !!store.get("expert", false);
+  const HARD_STEPS = { tiny: 1, small: 1, medium: 2, big: 3 };
+  const key = id => expert ? id + ":x" : id;
   let best = store.get("best", {}), wins = store.get("wins", {});
 
   // ---------- sound (soft and short) ----------
@@ -212,9 +220,9 @@
     const n = W * H;
     if (!keepBoard) { mine = null; num = null; }
     open = new Uint8Array(n); flag = new Uint8Array(n);
-    state = keepBoard && mine ? "playing" : "ready"; elapsed = 0; startTime = 0; clearInterval(timer); timer = null;
+    plantJob++; state = keepBoard && mine ? "playing" : "ready"; elapsed = 0; startTime = 0; clearInterval(timer); timer = null;
     hintCell = -1; hintsUsed = 0; tookBack = false; lastBoom = -1;
-    $("sizeLabel").textContent = `${S.icon} ${S.name}`;
+    $("sizeLabel").textContent = `${S.icon} ${S.name}` + (expert ? " · 🧠 Expert" : "");
     say(keepBoard ? "Same garden, fresh start. You can do it!" : "Tap any square to start digging!");
     updateStatus(); layout(); draw();
   }
@@ -239,8 +247,26 @@
     num = DIG.counts(W, H, mine);
     state = "playing"; startClock();
   }
+  // Expert gardens take longer to find (up to a few seconds on Big), so they're searched in small batches
+  // that keep the page responsive; taps wait until the garden is planted, then the first dig happens.
+  let plantJob = 0;
+  function plantExpert(c) {
+    const job = ++plantJob, t0 = performance.now(); state = "planting"; say("🌱 Planting a tricky garden…"); draw();
+    const step = () => {
+      if (job !== plantJob) return;
+      // aim for the full number of hard steps; after 2.5 seconds settle for one fewer, so nobody waits long
+      const need = HARD_STEPS[sizeId] || 1, needNow = performance.now() - t0 > 2500 ? Math.max(1, need - 1) : need;
+      const r = DIG.makeExpert(W, H, M, c, needNow, Math.random, 25);
+      if (!r) { setTimeout(step, 0); return; }
+      mine = r.mine; num = DIG.counts(W, H, mine); state = "playing"; startClock();
+      dig(c);
+      if (state === "playing") say(`🧠 Expert garden: it needs deep thinking ${r.hard === 1 ? "once" : r.hard + " times"} (chains, boxes or counting). No guessing, ever.`);
+    };
+    setTimeout(step, 30);
+  }
   function dig(c) {
-    if (open[c] || flag[c]) return;
+    if (open[c] || flag[c] || state === "planting") return;
+    if (state === "ready" && expert) return plantExpert(c);
     if (state === "ready") firstDig(c);
     if (mine[c]) return boom(c);
     const opened = DIG.flood(W, H, num, mine, open, c);
@@ -280,13 +306,14 @@
     state = "won"; stopClock();
     for (let c = 0; c < W * H; c++) if (mine[c]) flag[c] = 1;
     updateStatus(); draw(); sfx.win();
-    wins[sizeId] = (wins[sizeId] || 0) + 1; store.set("wins", wins);
+    const K = key(sizeId); wins[K] = (wins[K] || 0) + 1; store.set("wins", wins);
     const clean = !hintsUsed && !tookBack;
-    let msg = `You dug up the whole ${S.name.toLowerCase()} garden in ${fmt(elapsed)}!`;
-    if (clean && (!best[sizeId] || elapsed < best[sizeId])) { const had = best[sizeId]; best[sizeId] = elapsed; store.set("best", best); msg += had ? " 🏆 New best time!" : " 🏆 That's your first best time!"; }
-    else if (clean && best[sizeId]) msg += ` Your best is ${fmt(best[sizeId])}.`;
+    let msg = `You dug up the whole ${S.name.toLowerCase()}${expert ? " expert" : ""} garden in ${fmt(elapsed)}!`;
+    if (clean && (!best[K] || elapsed < best[K])) { const had = best[K]; best[K] = elapsed; store.set("best", best); msg += had ? " 🏆 New best time!" : " 🏆 That's your first best time!"; }
+    else if (clean && best[K]) msg += ` Your best is ${fmt(best[K])}.`;
     else msg += " (Best times count when you finish without hints or take-backs.)";
     setTimeout(() => {
+      if (state !== "won") return;   // a new garden was started in the meantime
       $("winMsg").textContent = msg; $("win").classList.add("show"); popAt = performance.now();
       if (!reduceMotion) for (let i = 0; i < 26; i++) {
         const p = document.createElement("div"); p.className = "confetti"; p.textContent = ["💎", "🪙", "✨", "💰", "🌼"][i % 5];
@@ -310,6 +337,12 @@
       }
       if (!r.moles.length) break;
       r.moles.forEach(c => { known[c] = 1; });
+    }
+    // Expert gardens: sometimes only deep thinking finds the next safe square
+    const ex = DIG.exact(W, H, num, open, known, M);
+    if (ex && ex.safe.length) {
+      hintCell = ex.safe.find(c => !flag[c]) ?? ex.safe[0]; hintKind = "safe"; hintsUsed++; sfx.hint();
+      say("💡 The glowing square is safe, but this one takes deep thinking: look at several numbers together, or count the moles left."); draw(); return;
     }
     say("💡 Hmm, look for a number that's almost finished.");
   };
@@ -382,7 +415,7 @@
     const c = cellAt(e); if (c < 0) return;
     try { cv.setPointerCapture(e.pointerId); } catch {}
     press = { id: e.pointerId, c, x: e.clientX, y: e.clientY, held: false };
-    press.timer = setTimeout(() => { if (!press || !mine && state === "ready") return; press.held = true; if (!open[press.c]) toggleFlag(press.c); }, 420);
+    press.timer = setTimeout(() => { if (!press || !mine && (state === "ready" || state === "planting")) return; press.held = true; if (!open[press.c]) toggleFlag(press.c); }, 420);
   });
   cv.addEventListener("pointermove", e => { if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 14) { clearTimeout(press.timer); press = null; } });
   function release(e, cancel) {
@@ -391,6 +424,7 @@
     if (cancel || p.held) return;
     const c = p.c;
     if (open[c]) { if (num[c]) chord(c); return; }
+    if (state === "planting") return;
     if (mode === "flag" && state !== "ready") toggleFlag(c); else dig(c);
   }
   cv.addEventListener("pointerup", e => release(e, false));
@@ -420,9 +454,11 @@
   $("soundBtn").onclick = () => { soundOn = !soundOn; store.set("sound", soundOn); $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
   function openMenu() {
     const box = $("sizes"); box.innerHTML = "";
+    $("normBtn").classList.toggle("on", !expert); $("expBtn").classList.toggle("on", expert);
+    $("diffNote").textContent = expert ? "Expert: every garden needs deep thinking (chains, boxes, counting). Still no guessing." : "Normal: everyday logic is always enough.";
     for (const [id, s] of Object.entries(SIZES)) {
       const b = document.createElement("button"); b.className = "btn" + (id === sizeId ? " cur" : "");
-      const bt = best[id] ? ` · best ${fmt(best[id])}` : "", w = wins[id] ? ` · ${wins[id]} win${wins[id] === 1 ? "" : "s"}` : "";
+      const K = key(id), bt = best[K] ? ` · best ${fmt(best[K])}` : "", w = wins[K] ? ` · ${wins[K]} win${wins[K] === 1 ? "" : "s"}` : "";
       b.innerHTML = `<span class="big">${s.icon}</span><span><b>${s.name}</b><small>${s.note}${bt}${w}</small></span>`;
       b.onclick = () => { $("menu").classList.remove("show"); sizeId = id; store.set("size", id); newGame(false); };
       box.appendChild(b);
@@ -430,6 +466,8 @@
     $("menu").classList.add("show");
   }
   $("menuBtn").onclick = openMenu;
+  $("normBtn").onclick = () => { if (!expert) return; expert = false; store.set("expert", false); openMenu(); newGame(false); };
+  $("expBtn").onclick = () => { if (expert) return; expert = true; store.set("expert", true); openMenu(); newGame(false); };
   $("closeMenu").onclick = () => $("menu").classList.remove("show");
   $("howBtn").onclick = () => { $("menu").classList.remove("show"); showTip(); };
   $("trainBtn").onclick = () => { location.href = "training.html"; };
