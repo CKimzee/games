@@ -1,7 +1,7 @@
 // Keeps Treasure Dig working offline. Bump VERSION whenever you upload new files.
-const VERSION = "treasure-dig-v27";
+const VERSION = "treasure-dig-v28";
 const PREFIX = "treasure-dig-v"; // all games share one site, so only clear this game's own old copies
-const FILES = ["./", "index.html", "logic.js", "training.html", "training.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
+const FILES = ["./", "index.html", "logic.js", "training.html", "training.js", "puzzles.html", "puzzles.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
 // Moving to www.kimzeegames.com: a copy installed from the old github.io address deletes its offline copy and
 // steps aside, so the game loads from the web, where GitHub forwards it to the new address.

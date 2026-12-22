@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treasure Dig">
+<meta name="theme-color" content="#2d5a27">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Treasure Dig · Puzzles</title>
+<style>
+  :root { --text: #fbfff4; --gold: #ffcf4a; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: #1f3d1b; }
+  html, body {
+    margin: 0; height: 100%; color: var(--text);
+    font-family: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+    touch-action: manipulation; -webkit-user-select: none; user-select: none; overflow: hidden; -webkit-touch-callout: none;
+  }
+  body {
+    position: fixed; inset: 0; height: auto; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: radial-gradient(circle at 50% 10%, #4f8f3f, #1f3d1b 75%);
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 0; gap: 10px; }
+  h1 { margin: 0; font-size: 24px; text-shadow: 0 2px 0 rgba(0,0,0,0.3); text-align: center; }
+  .icon-btn { background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.28); border-radius: 14px; width: 48px; height: 48px; font-size: 22px; flex: none; }
+  .btn { background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.3); border-radius: 18px; font-size: 20px; padding: 11px 20px; }
+  .btn.on { background: #e8574a; border-color: #ffb3a8; }
+  .btn.big { background: var(--gold); color: #3b2400; border: none; }
+  .btn:disabled { opacity: 0.4; }
+  /* the dig / flag switch: both choices always visible, the one in use lit up */
+  .seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 18px; background: rgba(0,0,0,0.28); border: 2px solid rgba(255,255,255,0.3); flex: none; }
+  .seg button { border: none; background: transparent; border-radius: 14px; font-size: 19px; padding: 9px 14px; opacity: 0.55; white-space: nowrap; }
+  .seg button.on { opacity: 1; background: rgba(255,255,255,0.92); color: #23461d; box-shadow: 0 2px 0 rgba(0,0,0,0.25); font-weight: bold; }
+  .seg button.on.flag { background: #e8574a; color: #fff; }
+  .screen { flex: 1; min-height: 0; display: none; flex-direction: column; }
+  .screen.show { display: flex; }
+
+  /* lesson list */
+  #list { overflow-y: auto; padding: 14px 16px 24px; align-items: center; }
+  #list .in { width: 100%; max-width: 620px; display: flex; flex-direction: column; gap: 12px; margin: auto 0; }
+  #list p.lead { margin: 0 0 4px; font-size: 18px; line-height: 1.4; text-align: center; opacity: 0.92; }
+  .card { display: flex; gap: 14px; align-items: center; text-align: left; padding: 14px 16px; background: rgba(0,0,0,0.25); border: 2px solid rgba(255,255,255,0.22); border-radius: 18px; }
+  .card .ic { font-size: 34px; min-width: 44px; text-align: center; }
+  .card b { font-size: 20px; display: block; }
+  .card small { display: block; font-size: 15px; line-height: 1.35; opacity: 0.88; margin-top: 3px; }
+  .hard-head { margin: 14px 4px 2px; padding: 12px 14px; border-radius: 14px; background: rgba(255,170,40,0.18); border: 2px solid rgba(255,190,80,0.55); font-size: 15px; line-height: 1.4; text-align: left; }
+  .hard-head b { display: block; font-size: 18px; margin-bottom: 2px; }
+  .card.hard { border-color: rgba(255,190,80,0.6); }
+  .card .tagh { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: rgba(255,170,40,0.85); color: #3a2200; font-size: 12px; font-weight: 800; vertical-align: 3px; }
+  .card .done { margin-left: auto; font-size: 26px; min-width: 30px; text-align: center; }
+  .soon { opacity: 0.55; text-align: center; font-size: 15px; margin-top: 6px; }
+
+  /* lesson */
+  #where { text-align: center; font-size: 15px; opacity: 0.85; margin-top: 4px; }
+  #say { margin: 8px auto 0; max-width: 640px; width: calc(100% - 24px); background: rgba(0,0,0,0.3); border-radius: 16px; padding: 10px 14px; font-size: 18px; line-height: 1.4; min-height: 3.2em; text-align: center; }
+  #say.good { background: rgba(60,150,70,0.55); }
+  #say.oops { background: rgba(200,90,60,0.5); }
+  main { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 8px; }
+  #board { touch-action: none; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); }
+  footer { display: flex; justify-content: center; gap: 10px; padding: 0 12px 16px; flex-wrap: nowrap; }
+  @media (max-width: 520px), (max-height: 620px) {
+    header { padding: 6px 10px 0; } h1 { font-size: 19px; }
+    .icon-btn { width: 40px; height: 40px; font-size: 18px; }
+    #say { font-size: 15px; padding: 8px 10px; } #where { font-size: 13px; }
+    footer { padding: 0 8px 8px; gap: 6px; } .btn { font-size: 15px; padding: 9px 11px; } .seg button { font-size: 15px; padding: 7px 9px; }
+  }
+  /* phones held sideways: words on the left, buttons on the right */
+  @media (max-height: 500px) and (orientation: landscape) {
+    #lesson { display: none; flex-direction: row; } #lesson.show { display: grid; grid-template-columns: minmax(150px, 30%) 1fr auto; grid-template-rows: auto 1fr; }
+    #lesson #where { grid-column: 1; grid-row: 1; text-align: left; padding-left: 10px; }
+    #lesson #say { grid-column: 1; grid-row: 2; align-self: start; margin: 6px 0 0 8px; width: auto; font-size: 14px; }
+    #lesson main { grid-column: 2; grid-row: 1 / 3; }
+    #lesson footer { grid-column: 3; grid-row: 1 / 3; flex-direction: column; justify-content: center; padding: 0 10px 0 0; }
+    .seg { flex-direction: column; }
+  }
+  /* puzzles */
+  .tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .tile { aspect-ratio: 1; border-radius: 16px; background: rgba(0,0,0,0.25); border: 2px solid rgba(255,255,255,0.22); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 22px; font-weight: bold; }
+  .tile small { font-size: 12px; letter-spacing: -1px; margin-top: 2px; font-weight: normal; }
+  .tile.done { background: rgba(255,207,74,0.22); border-color: rgba(255,207,74,0.7); }
+  .card .stars { margin-left: auto; font-size: 15px; white-space: nowrap; opacity: 0.95; }
+  h2.ch { margin: 4px 0 0; font-size: 22px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <button class="icon-btn" id="backBtn" aria-label="Back">⬅︎</button>
+  <h1 id="title">🧩 Puzzles</h1>
+  <button class="icon-btn" id="restartBtn" aria-label="Start this puzzle over" style="visibility:hidden">⟲</button>
+</header>
+
+<div class="screen show" id="list"><div class="in">
+  <p class="lead">Moments from real gardens where the next move takes some thinking. Every goal square can be worked out for sure from what's on show. Solve without slips or hints for ⭐⭐⭐.</p>
+  <div id="cards" style="display:flex;flex-direction:column;gap:12px"></div>
+</div></div>
+
+<div class="screen" id="chapter" style="overflow-y:auto;padding:14px 16px 24px;align-items:center"><div class="in" style="width:100%;max-width:620px;display:flex;flex-direction:column;gap:12px;margin:auto 0">
+  <h2 class="ch" id="chName"></h2>
+  <p class="lead" id="chBlurb" style="margin:0;font-size:17px;line-height:1.4;text-align:center;opacity:0.92"></p>
+  <div class="tiles" id="tiles"></div>
+</div></div>
+
+<div class="screen" id="lesson">
+  <div id="where"></div>
+  <div id="say"></div>
+  <main><canvas id="board"></canvas></main>
+  <footer>
+    <div class="seg" id="modeSeg" role="group" aria-label="What a tap does">
+      <button id="digBtn" class="on" aria-pressed="true">⛏️ Dig</button>
+      <button id="flagBtn" class="flag" aria-pressed="false">🚩 Flag</button>
+    </div>
+    <button class="btn" id="showBtn">💡 Hint</button>
+    <button class="btn big" id="nextBtn">Next ➜</button>
+  </footer>
+</div>
+
+<script src="training.js"></script>
+<script src="puzzles.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem("dig:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem("dig:" + k, JSON.stringify(v)); } catch {} }
+  };
+  let best = store.get("puzzles", {});   // { chapterId: { index: stars } }
+
+  // ---------- buttons act when the finger lifts (Safari can drop clicks) ----------
+  let downBtn = null, lastUp = 0;
+  document.addEventListener("pointerdown", e => { downBtn = e.target.closest("button"); }, true);
+  document.addEventListener("pointerup", e => {
+    const b = e.target.closest("button");
+    if (b && b === downBtn && !b.disabled && b.onclick) { lastUp = Date.now(); b.onclick(e); }
+    downBtn = null;
+  }, true);
+  document.addEventListener("click", e => { if (Date.now() - lastUp < 600 && e.target.closest("button")) { e.stopPropagation(); e.preventDefault(); } }, true);
+
+  // ---------- soft sounds, made live (no files) ----------
+  let audio = null;
+  function wake() {
+    if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+    if (audio.state !== "running") { try { audio.resume(); const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(); } catch {} }
+  }
+  ["pointerup", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, wake, true));
+  function beep(f, d = 0.12, type = "sine", v = 0.06) {
+    if (!audio || audio.state !== "running") return;
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + d + 0.02);
+  }
+  const sfx = { dig: () => beep(520, 0.08, "triangle"), flag: () => beep(660, 0.1, "triangle"), oops: () => beep(220, 0.18, "sine", 0.05),
+    done: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.18, "triangle"), i * 110)) };
+
+  const starStr = n => "⭐".repeat(n) + "☆".repeat(3 - n);
+
+  // ---------- chapter list ----------
+  function show(id) { ["list", "chapter", "lesson"].forEach(s => $(s).classList.toggle("show", s === id)); $("restartBtn").style.visibility = id === "lesson" ? "visible" : "hidden"; }
+  function showList() {
+    show("list"); $("title").textContent = "🧩 Puzzles";
+    const box = $("cards"); box.replaceChildren();
+    PUZZLES.forEach((C, ci) => {
+      const b = document.createElement("button"); b.className = "card";
+      const ic = document.createElement("span"); ic.className = "ic"; ic.textContent = C.icon;
+      const t = document.createElement("span"), nm = document.createElement("b"), sm = document.createElement("small");
+      nm.textContent = C.name; sm.textContent = C.blurb; t.append(nm, sm);
+      const got = Object.values(best[C.id] || {}), st = document.createElement("span"); st.className = "stars";
+      st.textContent = got.length ? `${got.length}/${C.puzzles.length} · ${got.reduce((a, b) => a + b, 0)}⭐` : `${C.puzzles.length} puzzles`;
+      b.append(ic, t, st); b.onclick = () => showChapter(ci); box.appendChild(b);
+    });
+  }
+  let ci = 0, pi = 0;
+  function showChapter(i) {
+    ci = i; const C = PUZZLES[ci]; show("chapter"); $("title").textContent = C.icon + " " + C.name;
+    $("chName").textContent = C.name; $("chBlurb").textContent = C.blurb;
+    const box = $("tiles"); box.replaceChildren();
+    C.puzzles.forEach((P, j) => {
+      const s = (best[C.id] || {})[j], b = document.createElement("button"); b.className = "tile" + (s ? " done" : "");
+      b.append(String(j + 1)); const sm = document.createElement("small"); sm.textContent = s ? "⭐".repeat(s) : " "; b.append(sm);
+      b.onclick = () => openPuzzle(j); box.appendChild(b);
+    });
+  }
+  $("backBtn").onclick = () => { if ($("lesson").classList.contains("show")) showChapter(ci); else if ($("chapter").classList.contains("show")) showList(); else location.href = "./"; };
+
+  // ---------- one puzzle ----------
+  let P, g, num, open, flag, goal, finished, slips, hinted, mode = "dig", lit = null, total = 0;
+  const cv = $("board"), ctx = cv.getContext("2d");
+  let cell = 40;
+  const NUMCOL = ["", "#2f6fd6", "#2e8b3a", "#d6402f", "#6a3fb5", "#9a3412", "#0f766e", "#222", "#666"];
+  const molesLeft = () => P && P.count ? total - flag.reduce((a, x) => a + x, 0) : null;
+  const say = (t, cls) => { const s = $("say"); s.textContent = t; s.className = cls || ""; };
+  const goalText = () => { const safe = goal.filter(([, v]) => !v).length, mole = goal.length - safe; return [safe ? `Clear ${safe}` : "", mole ? `Mark ${mole}` : ""].filter(Boolean).join(" · "); };
+  const left = () => goal.filter(([c, v]) => v ? !flag[c] : !open[c]).length;
+  function where() { const C = PUZZLES[ci]; $("where").textContent = `${C.name} · Puzzle ${pi + 1} of ${C.puzzles.length} · ${goalText()}` + (P.count ? ` · 🐾 Moles left: ${molesLeft()}` : ""); }
+  function openPuzzle(j) {
+    pi = j; P = PUZZLES[ci].puzzles[pi]; show("lesson");
+    $("title").textContent = PUZZLES[ci].icon + " Puzzle " + (pi + 1);
+    g = TRAIN.parse(P.rows); num = TRAIN.counts(g); open = g.open.slice(); flag = g.flag.slice(); total = g.mine.reduce((a, x) => a + x, 0);
+    goal = P.goal.map(([c, v]) => [c, v]); finished = false; slips = 0; hinted = false; lit = null; setMode("dig");
+    where();
+    const moles = goal.some(([, v]) => v), safes = goal.some(([, v]) => !v);
+    say(`Find ${moles && safes ? "the squares you can be sure about: dig the safe ones ⛏️ and flag the moles 🚩" : moles ? "the squares that must be moles, and flag them 🚩" : "the squares that must be safe, and dig them ⛏️"}. ${goal.length} to find.` + (P.count ? " Use the moles-left counter!" : ""));
+    $("showBtn").style.display = ""; $("nextBtn").style.display = "none";
+    requestAnimationFrame(() => { layout(); draw(); });
+  }
+  function setMode(m) {
+    mode = m; $("digBtn").classList.toggle("on", m === "dig"); $("flagBtn").classList.toggle("on", m === "flag");
+    $("digBtn").setAttribute("aria-pressed", m === "dig"); $("flagBtn").setAttribute("aria-pressed", m === "flag");
+  }
+  $("digBtn").onclick = () => setMode("dig");
+  $("flagBtn").onclick = () => setMode("flag");
+  $("restartBtn").onclick = () => openPuzzle(pi);
+  $("showBtn").onclick = () => {
+    if (finished) return;
+    // light up the numbers that settle one goal square still to find
+    const todo = goal.filter(([c, v]) => v ? !flag[c] : !open[c]);
+    const h = P.hint && todo.some(([c]) => c === P.hint[0]) ? P.hint : null;
+    const [c, v] = h ? [h[0], goal.find(([d]) => d === h[0])[1]] : todo[0];
+    hinted = true;
+    if (h) { lit = { gold: h[1], [v ? "red" : "blue"]: [c], pulse: true }; say(`These ${h[1].length} lit-up numbers, taken together, settle the lit square: it's ${v ? "a mole" : "safe"}. Can you see why?`); }
+    else { lit = { [v ? "red" : "blue"]: [c], pulse: true }; say(P.count ? `The lit square is ${v ? "a mole" : "safe"}. Count the moles every possible layout needs, and compare with the moles-left counter.` : `The lit square is ${v ? "a mole" : "safe"}.`); }
+    draw();
+  };
+  $("nextBtn").onclick = () => { const C = PUZZLES[ci]; if (pi + 1 < C.puzzles.length) openPuzzle(pi + 1); else showChapter(ci); };
+
+  function act(c, how) {
+    if (finished || open[c]) return;
+    const ex = TRAIN.certain(g, num, open, flag, molesLeft()), truth = ex.cert.get(c);
+    if (how === "flag") {
+      if (flag[c]) { if (g.flag[c]) return; flag[c] = 0; sfx.flag(); where(); draw(); return; }
+      if (truth === "mole") { flag[c] = 1; sfx.flag(); }
+      else { slips++; sfx.oops(); say(truth === "safe" ? "Not that one: the numbers prove that square is safe." : "We can't be sure about that square yet. Look for numbers that settle it for certain.", "oops"); draw(); return; }
+    } else {
+      if (flag[c]) return;
+      if (truth !== "safe") { slips++; sfx.oops(); say(truth === "mole" ? "Careful! The numbers prove that square is a mole." : "We can't be sure about that square yet. It might be a mole! Look for numbers that settle it for certain.", "oops"); draw(); return; }
+      const st = [c]; open[c] = 1;
+      while (st.length) { const u = st.pop(); if (num[u] === 0) for (const v of TRAIN.neighbors(g.W, g.H, u)) if (!open[v] && !g.mine[v]) { open[v] = 1; st.push(v); } }
+      sfx.dig();
+    }
+    where(); lit = null;
+    const n = left();
+    if (n > 0) { say(`Yes! ${n} more to find.`, "good"); draw(); return; }
+    finished = true; sfx.done();
+    const stars = slips === 0 && !hinted ? 3 : slips <= 2 ? 2 : 1, C = PUZZLES[ci];
+    best[C.id] = best[C.id] || {}; best[C.id][pi] = Math.max(best[C.id][pi] || 0, stars); store.set("puzzles", best);
+    const needed = P.count ? "This one needed the moles-left counter." : `This one needed ${P.level} numbers thinking together.`;
+    say(`Solved! ${starStr(stars)} ${needed}` + (stars < 3 ? (hinted ? " (Solve it without the hint for ⭐⭐⭐.)" : " (Solve it with no slips for ⭐⭐⭐.)") : ""), "good");
+    $("showBtn").style.display = "none"; $("nextBtn").style.display = ""; $("nextBtn").textContent = pi + 1 < C.puzzles.length ? "Next puzzle ➜" : "Back to the chapter";
+    draw();
+  }
+
+  // ---------- drawing ----------
+  function layout() {
+    const m = $("lesson").querySelector("main"), r = m.getBoundingClientRect();
+    cell = Math.max(24, Math.min(100, Math.floor(Math.min((r.width - 16) / g.W, (r.height - 16) / g.H))));
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = g.W * cell * dpr; cv.height = g.H * cell * dpr; cv.style.width = g.W * cell + "px"; cv.style.height = g.H * cell + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", () => { if (g && $("lesson").classList.contains("show")) { layout(); draw(); } });
+  function draw(t = performance.now()) {
+    if (!g) return;
+    ctx.clearRect(0, 0, g.W * cell, g.H * cell);
+    for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) {
+      const c = y * g.W + x, X = x * cell, Y = y * cell, alt = (x + y) % 2;
+      if (open[c]) {
+        ctx.fillStyle = alt ? "#e6c79b" : "#dcbb8a"; ctx.fillRect(X, Y, cell, cell);
+        if (num[c]) { ctx.fillStyle = NUMCOL[num[c]]; ctx.font = `bold ${Math.round(cell * 0.62)}px ui-rounded, system-ui, sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(num[c], X + cell / 2, Y + cell * 0.54); }
+      } else {
+        ctx.fillStyle = alt ? "#79c75a" : "#6aba4a"; ctx.fillRect(X, Y, cell, cell);
+        ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(X, Y, cell, Math.max(2, cell * 0.08));
+        ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.fillRect(X, Y + cell - Math.max(2, cell * 0.08), cell, Math.max(2, cell * 0.08));
+        if (flag[c]) { ctx.fillStyle = "#000"; ctx.font = `${Math.round(cell * 0.7)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🚩", X + cell / 2, Y + cell * 0.55); }
+      }
+    }
+    if (lit) {
+      const pulse = lit.pulse ? 0.8 + 0.2 * Math.sin(t / 200) : 1;   // gently breathing, never faint
+      const fill = (list, col) => (list || []).forEach(c => { ctx.fillStyle = col; ctx.fillRect((c % g.W) * cell, ((c / g.W) | 0) * cell, cell, cell); });
+      const ring = (list, col, w) => (list || []).forEach(c => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.strokeRect((c % g.W) * cell + w / 2 + 1, ((c / g.W) | 0) * cell + w / 2 + 1, cell - w - 2, cell - w - 2); });
+      fill(lit.yellow, `rgba(255,225,60,${0.45 * pulse})`); ring(lit.yellow, `rgba(255,214,40,${pulse})`, Math.max(2, cell * 0.07));
+      fill(lit.blue, `rgba(90,170,255,${0.45 * pulse})`); ring(lit.blue, `rgba(70,150,255,${pulse})`, Math.max(2, cell * 0.07));
+      fill(lit.orange, `rgba(255,165,60,${0.5 * pulse})`); ring(lit.orange, `rgba(245,140,30,${pulse})`, Math.max(2, cell * 0.07));
+      fill(lit.purple, `rgba(190,110,255,${0.5 * pulse})`); ring(lit.purple, `rgba(170,90,245,${pulse})`, Math.max(2, cell * 0.07));
+      fill(lit.red, `rgba(245,70,60,${0.55 * pulse})`); ring(lit.red, `rgba(230,60,50,${pulse})`, Math.max(2, cell * 0.07));
+      ring(lit.ring, `rgba(255,240,170,${pulse})`, Math.max(2, cell * 0.06));   // flags being counted
+      ring(lit.gold, "#ffcf4a", Math.max(3, cell * 0.11));
+    }
+    ctx.strokeStyle = "rgba(0,0,0,0.08)"; ctx.lineWidth = 1;
+    for (let i = 1; i < g.W; i++) { ctx.beginPath(); ctx.moveTo(i * cell + 0.5, 0); ctx.lineTo(i * cell + 0.5, g.H * cell); ctx.stroke(); }
+    for (let i = 1; i < g.H; i++) { ctx.beginPath(); ctx.moveTo(0, i * cell + 0.5); ctx.lineTo(g.W * cell, i * cell + 0.5); ctx.stroke(); }
+    if (lit && lit.pulse) requestAnimationFrame(draw);
+  }
+
+  // ---------- touch: tap to dig (or flag in flag mode), press and hold to flag ----------
+  let press = null;
+  function cellAt(e) {
+    const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / (r.width / g.W)), y = Math.floor((e.clientY - r.top) / (r.height / g.H));
+    return x < 0 || y < 0 || x >= g.W || y >= g.H ? -1 : y * g.W + x;
+  }
+  cv.addEventListener("pointerdown", e => {
+    const c = cellAt(e); if (c < 0) return;
+    try { cv.setPointerCapture(e.pointerId); } catch {}
+    press = { id: e.pointerId, c, x: e.clientX, y: e.clientY, held: false };
+    press.timer = setTimeout(() => { if (!press) return; press.held = true; act(press.c, "flag"); }, 420);
+  });
+  cv.addEventListener("pointermove", e => { if (press && e.pointerId === press.id && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 14) { clearTimeout(press.timer); press = null; } });
+  cv.addEventListener("pointerup", e => {
+    if (!press || e.pointerId !== press.id) return;
+    clearTimeout(press.timer); const p = press; press = null;
+    if (!p.held) act(p.c, mode);
+  });
+  cv.addEventListener("pointercancel", () => { if (press) clearTimeout(press.timer); press = null; });
+  cv.addEventListener("contextmenu", e => e.preventDefault());
+
+  window.__puz = { get state() { return { ci, pi, finished, goal, left: g ? left() : null, open: g ? [...open] : [], flag: g ? [...flag] : [], W: g && g.W, H: g && g.H }; } };
+  showList();
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+</script>
+<script>
+// Quick update: when a new version of this game finishes downloading right after it opens (within 15 seconds,
+// before any tap or key), reload once so the new version shows now instead of next time. Never during play.
+(() => {
+  if (!("serviceWorker" in navigator)) return;
+  const opened = Date.now(), hadOld = !!navigator.serviceWorker.controller;
+  let touched = false;
+  const mark = () => { touched = true; };
+  addEventListener("pointerdown", mark, { capture: true, passive: true, once: true });
+  addEventListener("keydown", mark, { capture: true, passive: true, once: true });
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadOld || touched || Date.now() - opened > 15000) return;
+    let last = 0; try { last = +sessionStorage.getItem("quickUpdate") || 0; } catch {}
+    if (Date.now() - last < 60000) return;   // never twice in a row
+    try { sessionStorage.setItem("quickUpdate", String(Date.now())); } catch {}
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>

@@ -123,6 +123,7 @@
   <h2 style="font-size:30px">Pick a garden size</h2>
   <div class="sizes" id="sizes"></div>
   <button class="btn" id="trainBtn">🎓 Training ground</button>
+  <button class="btn" id="puzBtn">🧩 Puzzles</button>
   <button class="btn" id="howBtn">❓ How to play</button>
   <button class="btn" id="closeMenu">Close</button>
 </div></div>
@@ -432,6 +433,7 @@
   $("closeMenu").onclick = () => $("menu").classList.remove("show");
   $("howBtn").onclick = () => { $("menu").classList.remove("show"); showTip(); };
   $("trainBtn").onclick = () => { location.href = "training.html"; };
+  $("puzBtn").onclick = () => { location.href = "puzzles.html"; };
   function showTip() { setTimeout(() => { $("tip").classList.add("show"); popAt = performance.now(); }, 350); }
   $("tipOk").onclick = () => { if (!popReady()) return; $("tip").classList.remove("show"); store.set("tipSeen", true); };
 
