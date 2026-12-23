@@ -402,6 +402,75 @@ B3 = {
 }
 for k, f in B3.items(): ART[k] = f()
 
+# ---------------- batch 4: from the pan and the toaster ----------------
+PANCAKES, WAFFLE, BREAD = bakery("breakfast2"), bakery("breakfast3"), ART["bread"]
+def inpan(fill, dark, bits=()):
+    # a frying pan seen from above with something cooking in it
+    g = G(); g.ell(6.5, 8.5, 6.2, 5.2, "Z"); g.ell(6.5, 8.2, 5, 4, fill); g.rect(12, 7, 15, 9, "a"); g.rect(12, 8, 15, 8, "N")
+    g.shade(fill, dark)
+    for x, y, c in bits: g.px(x, y, c)
+    return g.outline().rows()
+def mug(fill, dark, bits=(), steam=True):
+    # a mug seen a little from above, so the drink inside shows
+    g = G(); g.rect(2, 6, 11, 14, "w"); g.ell(6.5, 6, 4.9, 1.9, "h"); g.ell(6.5, 6, 3.9, 1.2, fill); g.rect(12, 8, 14, 12, "w"); g.rect(12, 9, 13, 11, ".")
+    g.rect(11, 6, 11, 14, "h"); g.rect(2, 14, 11, 14, "h"); g.rect(4, 9, 9, 11, "x"); g.rect(5, 10, 8, 10, "g")
+    for x, y, c in bits: g.px(x, y, c)
+    g = g.outline()
+    if steam: [g.px(x, y, "h") for x, y in [(5, 3), (6, 2), (5, 1), (8, 3), (9, 2), (8, 1)]]
+    return g.rows()
+def dessert(fill, dark, top=None, bits=()):
+    # a glass cup of pudding, its smooth top showing
+    g = G(); g.rect(3, 4, 12, 14, "i"); g.rect(4, 6, 11, 13, fill); g.rect(11, 6, 11, 13, dark); g.rect(3, 14, 12, 14, "g"); g.rect(4, 6, 10, 6, {"Y": "Y", "b": "N"}.get(fill, fill))
+    g.px(4, 4, "w"); g.px(4, 5, "w")
+    for x, y, c in bits: g.px(x, y, c)
+    return g.outline().rows()
+def jamjar(fill, dark, lid="r"):
+    g = G(); g.rect(4, 2, 11, 4, lid); g.rect(3, 3, 12, 3, lid); g.px(5, 2, "w"); g.rect(3, 5, 12, 14, fill); g.rect(12, 5, 12, 14, dark)
+    g.rect(4, 8, 11, 11, "f"); g.rect(6, 9, 9, 10, fill); g.px(9, 6, "w"); g.px(10, 6, "w")   # a glint up top, away from the label
+    return g.outline().rows()
+def onplate(draw):
+    g = G(); draw(g); g.rect(0, 12, 15, 12, "w"); g.rect(1, 13, 14, 13, "h"); g.rect(3, 14, 12, 14, "e"); return g.outline().rows()
+def toastslice(crust, inside, bits=()):
+    g = from_rows(recolor(BREAD, {"n": crust, "u": inside, "c": inside, "C": crust}))
+    for x, y, c in bits: g.px(x, y, c)
+    return g.rows()
+
+B4 = {
+  "pancake":        lambda: PANCAKES,
+  "waffle":         lambda: WAFFLE,
+  "friedEgg":       lambda: (lambda g: (g.ell(8, 8.5, 6.5, 5, "w"), g.ell(4, 7, 3, 3, "w"), g.ell(11.5, 10.5, 3, 2.6, "w"), g.ell(8, 8, 2.6, 2.4, "y"), g.px(7, 7, "Y"),
+                       g.shade("y", "o"), g.shade("w", "h", "bottom"), g.outline())[-1].rows())(G()),
+  "scrambled":      lambda: onplate(lambda g: ([g.ell(cx, cy, 2.4, 2, c) for cx, cy, c in [(4, 9.5, "y"), (8, 9, "Y"), (11.5, 9.5, "y"), (6, 6.8, "Y"), (10, 6.8, "y"), (8, 5, "y")]],
+                       [g.px(x, y, "o") for x, y in [(5, 10, ), (9, 9), (12, 10), (7, 7), (10, 7)] for _ in [0]] if False else [g.px(x, y, "o") for x, y in [(5, 10), (9, 9), (12, 10), (7, 7), (10, 7)]])),
+  "omelet":         lambda: onplate(lambda g: (g.ell(8, 10.5, 6.6, 4.2, "y"), g.rect(1, 11, 15, 12, "."), g.shade("y", "o", "bottom"), g.rect(5, 9, 6, 11, "Y"), g.rect(9, 9, 10, 10, "Y"), g.px(5, 11, "C"), g.px(9, 11, "C"),
+                       [g.px(x, y, c) for x, y, c in [(4, 8, "r"), (7, 7, "G"), (11, 8, "r"), (8, 8, "G"), (12, 9, "G"), (6, 8, "r"), (10, 7, "r")]])),
+  "eggInHole":      lambda: toastslice("N", "n", bits=[(x, y, "w") for x in range(5, 11) for y in range(7, 12) if (x - 7.5) ** 2 / 9 + (y - 9) ** 2 / 6 <= 1] + [(7, 8, "y"), (8, 8, "y"), (7, 9, "y"), (8, 9, "o")]),
+  "frenchToast":    lambda: toastslice("o", "C", bits=[(5, 8, "n"), (9, 10, "n"), (11, 7, "n"), (7, 11, "n"), (6, 6, "w"), (10, 9, "w")]),
+  "toast":          lambda: toastslice("N", "n", bits=[(5, 8, "C"), (9, 10, "C"), (11, 7, "C")]),
+  "grilledCheese":  lambda: (lambda g: (g.rect(1, 4, 14, 7, "n"), g.rect(2, 5, 13, 6, "C"), g.rect(1, 7, 14, 7, "N"), g.rect(1, 9, 14, 12, "n"), g.rect(2, 10, 13, 11, "C"), g.rect(1, 12, 14, 12, "N"),
+                       g.rect(1, 8, 14, 8, "y"), g.px(3, 9, "y"), g.px(7, 9, "y"), g.px(7, 10, "y"), g.px(11, 9, "y"), g.px(0, 8, "y"), g.px(15, 8, "y"), g.px(4, 5, "n"), g.px(10, 6, "n"), g.outline())[-1].rows())(G()),
+  "crepe":          lambda: onplate(lambda g: (g.rect(5, 5, 14, 10, "C"), g.rect(5, 5, 14, 5, "u"), g.rect(5, 10, 14, 10, "n"), [g.px(x, y, "n") for x, y in [(8, 7), (11, 8), (13, 6), (9, 9)]],
+                       g.ell(4.5, 8, 3.2, 3, "C"), g.ell(4.5, 8, 2.2, 2, "n"), g.ell(4.5, 8, 1.4, 1.2, "u"), g.px(4, 8, "n"), g.px(5, 8, "n"))),
+  "caramel":        lambda: inpan("j", "J", bits=[(4, 7, "Y"), (5, 6, "Y")]),
+  "meltedChoc":     lambda: inpan("b", "d", bits=[(4, 7, "N"), (5, 6, "N")]),
+  "butteryApples":  lambda: inpan("Y", "C", bits=[(4, 7, "r"), (7, 6, "r"), (9, 9, "r"), (5, 10, "r"), (6, 8, "y"), (8, 7, "y")]),
+  "caramelBanana":  lambda: onplate(lambda g: (g.ell(8, 9.2, 7, 3, "j"), g.shade("j", "J", "bottom"),
+                       [(g.ell(cx, cy, 1.8, 1.25, "Y"), g.px(int(cx), int(cy), "C"), g.px(int(cx) - 1, int(cy) - 1, "w")) for cx, cy in [(3.8, 10), (8, 10.3), (12.2, 10), (5.9, 7.2), (10.1, 7.2)]])),
+  "lemonCurd":      lambda: jamjar("y", "o", lid="Y"),
+  "jam":            lambda: jamjar("r", "R", lid="w"),
+  "blueberryJam":   lambda: jamjar("v", "B", lid="w"),
+  "oatmeal":        lambda: (lambda r: r)(bowl("u", "m", bits=[(4, 7, "n"), (6, 5, "n"), (9, 6, "n"), (11, 8, "n"), (7, 8, "n"), (8, 3, "n")])),
+  "vanillaPudding": lambda: dessert("Y", "C"),
+  "chocPudding":    lambda: dessert("b", "d"),
+  "bananaPudding":  lambda: dessert("Y", "C", bits=[(5, 8, "y"), (8, 9, "y"), (10, 7, "y"), (6, 10, "n"), (9, 10, "n")]),
+  "hotChoc":        lambda: mug("b", "d", bits=[(4, 5, "w"), (7, 4, "w"), (8, 5, "w")]),
+  "warmMilk":       lambda: mug("w", "h"),
+  "donut":          lambda: (lambda g: (g.ell(8, 8, 7, 6.2, "n"), g.ell(8, 7.3, 6, 5, "C"), g.ell(8, 7.8, 2.2, 1.8, "."), g.shade("n", "N", "bottom"), g.px(4, 5, "u"), g.px(5, 4, "u"), g.outline())[-1].rows())(G()),
+  "toastedBananaBread": lambda: toastslice("a", "N", bits=[(5, 8, "y"), (9, 10, "y"), (11, 7, "y"), (7, 11, "y"), (6, 6, "y")]),
+  "toastedMuffin":  lambda: (lambda r: recolor(r, {"n": "N", "N": "a"}))(muffin("n", "N", bits=[(5, 5, "w"), (9, 4, "w"), (10, 6, "w")])),
+}
+for k, f in B4.items(): ART[k] = f()
+
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
 pal = {k: PAL[k] for k in used}
