@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kitchen Lab · all recipes (spoilers!)</title>
+<style>body{font-family:ui-rounded,system-ui,sans-serif;background:#f6e3c4;color:#4a2f1f;margin:0;padding:16px;max-width:760px}h1{font-size:24px}h2{font-size:19px;margin:18px 0 6px}
+.r{background:#fff7ea;border-radius:12px;padding:6px 10px;margin:4px 0;font-size:16px}.u{background:#e4f6dc;border-radius:12px;padding:8px 10px;margin:4px 0}</style></head>
+<body><h1>🧪 Kitchen Lab: every recipe (grown-ups only, spoilers!)</h1><div id="out"></div>
+<script src="recipes.js"></script><script>
+const K = KITCHEN, out = document.getElementById("out"), E = i => K.ITEMS[i][0] + " " + K.ITEMS[i][1];
+const add = (tag, cls, text) => { const d = document.createElement(tag); if (cls) d.className = cls; d.textContent = text; out.appendChild(d); };
+add("h2", "", "How the kitchen opens up");
+add("div", "u", "Start: " + K.START.pantry.map(E).join(", ") + " · tools: " + K.START.tools.map(t => K.TOOLS[t][0] + " " + K.TOOLS[t][1]).join(", "));
+K.UNLOCKS.forEach(u => add("div", "u", `After ${u.at} discoveries: ` + [...(u.pantry || []).map(E), ...(u.tools || []).map(t => K.TOOLS[t][0] + " " + K.TOOLS[t][1])].join(", ")));
+Object.entries(K.TOOLS).forEach(([t, [e, name, about]]) => {
+  add("h2", "", `${e} ${name}: ${about}`);
+  K.RECIPES.filter(r => r[0] === t).forEach(([, ins, o]) => add("div", "r", ins.map(E).join(" + ") + "  →  " + E(o)));
+});
+</script></body></html>
