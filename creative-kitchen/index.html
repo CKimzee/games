@@ -95,8 +95,8 @@
   <button class="btn" id="ideasClose" style="margin-top:12px">Close</button>
 </div></div>
 
-<script src="recipes.js"></script>
-<script src="kitchen.js"></script>
+<script src="recipes.js?v=6"></script>
+<script src="kitchen.js?v=6"></script>
 <script>
 (() => {
   const K = KITCHEN, S = SCENE, $ = id => document.getElementById(id);
@@ -213,7 +213,7 @@
     const cb = $("counter"); cb.replaceChildren();
     counter.forEach((it, i) => { const c = document.createElement("div"); c.className = "cell"; c.dataset.i = i; c.textContent = it ? E(it) : ""; cb.appendChild(c); });
     const w = cb.clientWidth / 8; cb.style.fontSize = Math.max(18, Math.min(40, w * 0.55)) + "px";
-    $("count").textContent = `${found.size} of ${K.GOALS.length} found`;
+    $("count").textContent = `${found.size} of ${(K.GOALS || K.RECIPES).length} found`;
     save();
   }
   function render() { drawScene(); buildUI(); renderCounter(); }
@@ -242,7 +242,7 @@
     busy = t; drawScene(); setTimeout(() => { busy = null; drawScene(); }, 600);
     toolIn[t] = [];
     if (!out) { ins.forEach(place); say(nudge(t, ins), "oops"); sfx.nope(); render(); return; }
-    place(out); discover(out, K.sayFor(t, ins, out)); render();
+    place(out); discover(out, (K.sayFor || (() => null))(t, ins, out)); render();
   }
 
   // ---------- dragging things on the counter ----------
@@ -278,7 +278,7 @@
     const other = counter[to];
     if (!other) { counter[to] = d.id; counter[d.from] = null; renderCounter(); return; }
     const out = K.make("hand", [d.id, other]);
-    if (out) { counter[to] = out; counter[d.from] = null; discover(out, K.sayFor("hand", [d.id, other], out)); render(); return; }
+    if (out) { counter[to] = out; counter[d.from] = null; discover(out, (K.sayFor || (() => null))("hand", [d.id, other], out)); render(); return; }
     counter[to] = d.id; counter[d.from] = other; renderCounter();
   }
   document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
