@@ -21,7 +21,9 @@ const SCENE = (() => {
     fridgeDoor: { x: 231, y: 50, w: 9, h: 68 },
     freezerIce: { x: 196, y: 22, w: 13, h: 25 },   // inside the open freezer: an ice shelf on the left,
     freezerSpot:{ x: 211, y: 22, w: 20, h: 25 },   // and a frosty spot on the right where things go to get cold
-    freezerDoor:{ x: 234, y: 18, w: 6, h: 31 }
+    freezerDoor:{ x: 234, y: 18, w: 6, h: 31 },
+    toaster: { x: 176, y: 62, w: 15, h: 12 },
+    spices:  { x: 148, y: 12, w: 38, h: 14 }       // the spice shelf: four jars in a row
   };
   function wall() {
     R(0, 0, W, 118, "#f7e4c6");
@@ -75,6 +77,14 @@ const SCENE = (() => {
     R(102, 92, 34, 22, "#3a3a44"); R(105, 95, 28, 16, lit ? "#ffb15a" : "#5a5a66"); R(106, 96, 10, 2, "#8a8a96");
     R(102, 90, 34, 2, "#9a9aa6");
   }
+  function toaster(lit) {
+    const x = 177, y = 64;
+    R(x, y + 1, 13, 9, "#d8d8de"); R(x + 1, y, 11, 2, "#ececf0"); R(x + 12, y + 1, 1, 9, "#a8a8b0"); R(x, y + 9, 13, 1, "#a8a8b0");
+    R(x + 2, y, 3, 1, "#3a3a44"); R(x + 7, y, 3, 1, "#3a3a44");                                   // two slots
+    R(x + 13, y + 3, 2, 2, "#e05a5a");                                                            // the lever
+    R(x + 2, y + 5, 9, 1, "#e05a5a");                                                            // a red stripe
+    if (lit) { R(x + 2, y - 2, 3, 2, "#e8b06a"); R(x + 7, y - 2, 3, 2, "#e8b06a"); R(x + 3, y + 3, 7, 1, "#ff8a3d"); }
+  }
   function blender(lit) {
     const x = 150, y = 40;
     R(x + 3, y, 16, 3, "#555560"); R(x + 2, y + 3, 18, 20, lit ? "#e6f8ff" : "#cfeefa"); R(x + 2, y + 3, 2, 20, "#ffffff"); R(x + 18, y + 3, 2, 20, "#a6d6ee");
@@ -86,7 +96,7 @@ const SCENE = (() => {
     R(b.x, b.y, b.w, b.h, dark); R(b.x, b.y, b.w, 3, light); R(b.x - 2, b.y - 3, b.w + 4, 4, "#8a5a32");
     if (open) {
       R(b.x + 3, b.y + 4, b.w - 6, b.h - 7, "#f3e3c3");                             // inside
-      for (const yy of [b.y + 31, b.y + 60]) { R(b.x + 3, yy, b.w - 6, 3, wood); R(b.x + 3, yy + 3, b.w - 6, 1, dark); }
+      for (const k of [1, 2, 3]) { const yy = Math.round(b.y + 4 + k * (b.h - 7) / 4) - 2; R(b.x + 3, yy, b.w - 6, 3, wood); R(b.x + 3, yy + 3, b.w - 6, 1, dark); }
       // doors swung out to both sides
       R(b.x - 6, b.y + 2, 6, b.h - 4, wood); R(b.x - 6, b.y + 2, 1, b.h - 4, dark); P(b.x - 3, b.y + 46, "#f2d38a");
       R(b.x + b.w, b.y + 2, 6, b.h - 4, wood); R(b.x + b.w + 5, b.y + 2, 1, b.h - 4, dark); P(b.x + b.w + 2, b.y + 46, "#f2d38a");
@@ -131,7 +141,7 @@ const SCENE = (() => {
   function draw(canvas, st) {
     ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false;
     wall(); windowAt(60, 12); board(); counter();
-    bowl(st.busy === "bowl"); stove(st.busy === "pan" || st.busy === "oven"); blender(st.busy === "blender");
+    bowl(st.busy === "bowl"); stove(st.busy === "pan" || st.busy === "oven"); blender(st.busy === "blender"); toaster(st.busy === "toaster");
     pantry(st.pantryOpen); fridge(st.fridgeOpen, st.busy === "freezer", st.freezerOpen);
     for (const t of st.locked || []) lockedLook(t);
   }

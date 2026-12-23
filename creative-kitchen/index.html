@@ -95,8 +95,8 @@
   <button class="btn" id="ideasClose" style="margin-top:12px">Close</button>
 </div></div>
 
-<script src="recipes.js?v=7"></script>
-<script src="kitchen.js?v=7"></script>
+<script src="recipes.js?v=8"></script>
+<script src="kitchen.js?v=8"></script>
 <script>
 (() => {
   const K = KITCHEN, S = SCENE, $ = id => document.getElementById(id);
@@ -105,7 +105,7 @@
   const SIZE = 24;
   let found = new Set(store.get("found", [])), counter = store.get("counter", Array(SIZE).fill(null));
   if (counter.length !== SIZE) counter = Array(SIZE).fill(null);
-  const TOOLS = ["bowl", "pan", "oven", "blender", "freezer"], toolIn = {}; TOOLS.forEach(t => toolIn[t] = []);
+  const TOOLS = ["bowl", "pan", "oven", "blender", "freezer", "toaster"], toolIn = {}; TOOLS.forEach(t => toolIn[t] = []);
   let pantryOpen = false, fridgeOpen = false, freezerOpen = false, busy = null;
   const E = id => K.ITEMS[id][0], N = id => K.ITEMS[id][1];
   const say = (t, cls) => { $("say").textContent = t; $("say").className = cls || ""; };
@@ -168,16 +168,25 @@
         if (name === "pantry") { const d2 = document.createElement("button"); d2.className = "shut"; d2.setAttribute("aria-label", "Close the pantry"); placeBox(d2, { x: S.BOX.pantry.x + S.BOX.pantry.w, y: S.BOX.pantry.y, w: 7, h: S.BOX.pantry.h }); d2.onclick = shut; ui.appendChild(d2); }
         // what's inside: two to a shelf
         const items = Object.keys(K.STORE).filter(i => K.STORE[i] === name && o.pantry.has(i)), inb = S.BOX[inside];
-        const rows = 3, rowH = inb.h / rows, sz = Math.min(18, rowH - 6, inb.w / 2 - 3);
+        const [rows, cols] = name === "pantry" ? [4, 2] : [3, 3], rowH = inb.h / rows, colW = inb.w / cols, sz = Math.min(17, rowH - 5, colW - 2);
         items.forEach((it, k) => {
-          const r = Math.floor(k / 2), c = k % 2, b = document.createElement("button"); b.className = "item"; b.textContent = E(it); b.title = N(it); b.setAttribute("aria-label", N(it));
-          placeBox(b, { x: inb.x + (c ? inb.w - sz - 2 : 2), y: inb.y + r * rowH + (rowH - sz) / 2 - 1, w: sz, h: sz }); b.style.fontSize = fs(sz * 0.62);
+          const r = Math.floor(k / cols), c = k % cols, b = document.createElement("button"); b.className = "item"; b.textContent = E(it); b.title = N(it); b.setAttribute("aria-label", N(it));
+          placeBox(b, { x: inb.x + c * colW + (colW - sz) / 2, y: inb.y + r * rowH + (rowH - sz) / 2 - 1, w: sz, h: sz }); b.style.fontSize = fs(sz * 0.62);
           b.onclick = () => { if (place(it)) { sfx.take(); say(found.size ? `${E(it)} ${N(it)} on the counter.` : `${E(it)} ${N(it)} on the counter. Drag raw ingredients into the 🥣 mixing bowl!`); renderCounter(); } };
           ui.appendChild(b);
         });
         if (!items.length) { const z = document.createElement("div"); z.className = "zone"; placeBox(z, inb); z.style.display = "flex"; z.style.alignItems = "center"; z.style.justifyContent = "center"; z.style.fontSize = fs(5); z.textContent = "Empty for now!"; ui.appendChild(z); }
       }
     }
+    // the spice shelf on the wall: always open, one jar per spice once it arrives
+    const sp = Object.keys(K.STORE).filter(i => K.STORE[i] === "spices"), sb = S.BOX.spices, slot = sb.w / sp.length;
+    sp.forEach((it, k) => {
+      if (!o.pantry.has(it)) return;
+      const sz = Math.min(slot - 1, sb.h - 2), b = document.createElement("button"); b.className = "item"; b.textContent = E(it); b.setAttribute("aria-label", N(it));
+      placeBox(b, { x: sb.x + k * slot + (slot - sz) / 2, y: sb.y + sb.h - sz - 1, w: sz, h: sz }); b.style.fontSize = fs(sz * 0.62);
+      b.onclick = () => { if (place(it)) { sfx.take(); say(`${E(it)} ${N(it)} on the counter.`); renderCounter(); } };
+      ui.appendChild(b);
+    });
     // the freezer: a tool you can drop things on, and (open) a shelf with the ice and a frosty spot for dragging into
     if (o.tools.has("freezer")) {
       if (!freezerOpen) {
@@ -284,7 +293,7 @@
   document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
 
   // ---------- book and order board ----------
-  const GROUPS = { mixes: "Mixes", baked: "Baked", cooked: "From the pan", drinks: "Drinks", frozen: "Frozen", treats: "Put together", silly: "Silly surprises" };
+  const GROUPS = { mixes: "Mixes", baked: "Baked", cooked: "From the pan", drinks: "Drinks", frozen: "Frozen", toasted: "From the toaster", treats: "Put together", silly: "Silly surprises" };
   $("bookBtn").onclick = () => {
     const box = $("bookList"); box.replaceChildren();
     Object.entries(GROUPS).forEach(([g, label]) => {
