@@ -42,6 +42,9 @@
   /* the counter: where things wait, get moved around and put together */
   #counterWrap { display: flex; gap: 8px; width: 100%; max-width: 900px; flex: none; }
   #counter { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; background: var(--wood); border-radius: 16px; padding: 8px; align-content: start; }
+  img.px { width: 78%; height: 78%; image-rendering: pixelated; pointer-events: none; display: block; }
+  .found span img.px { width: 1.4em; height: 1.4em; display: inline-block; vertical-align: -0.35em; }
+  #ghost img.px { width: 56px; height: 56px; }
   .cell { aspect-ratio: 1; background: var(--tile); border-radius: 10px; display: flex; align-items: center; justify-content: center; touch-action: none; position: relative; }
   .cell.drop { outline: 3px solid #6bbf59; }
   #trash { width: 64px; border-radius: 16px; border: 3px dashed #c9a27a; display: flex; align-items: center; justify-content: center; font-size: 28px; background: var(--cream); }
@@ -95,8 +98,9 @@
   <button class="btn" id="ideasClose" style="margin-top:12px">Close</button>
 </div></div>
 
-<script src="recipes.js?v=9"></script>
-<script src="kitchen.js?v=9"></script>
+<script src="recipes.js?v=10"></script>
+<script src="kitchen.js?v=10"></script>
+<script src="icons.js?v=10"></script>
 <script>
 (() => {
   const K = KITCHEN, S = SCENE, $ = id => document.getElementById(id);
@@ -108,6 +112,11 @@
   const TOOLS = ["bowl", "pan", "oven", "blender", "freezer", "toaster"], toolIn = {}; TOOLS.forEach(t => toolIn[t] = []);
   let pantryOpen = false, fridgeOpen = false, freezerOpen = false, busy = null;
   const E = id => K.ITEMS[id][0], N = id => K.ITEMS[id][1];
+  // show an item's pixel icon when it has one (the emoji until its batch is drawn)
+  function face(el, id) {
+    if (typeof ICONS !== "undefined" && ICONS.has(id)) { const im = new Image(); im.src = ICONS.url(id); im.alt = ""; im.className = "px"; im.draggable = false; el.replaceChildren(im); }
+    else el.textContent = E(id);
+  }
   const say = (t, cls) => { $("say").textContent = t; $("say").className = cls || ""; };
   const save = () => { store.set("found", [...found]); store.set("counter", counter); };
   function open() {
@@ -170,7 +179,7 @@
         const items = Object.keys(K.STORE).filter(i => K.STORE[i] === name && o.pantry.has(i)), inb = S.BOX[inside];
         const [rows, cols] = name === "pantry" ? [4, 2] : [3, 3], rowH = inb.h / rows, colW = inb.w / cols, sz = Math.min(17, rowH - 5, colW - 2);
         items.forEach((it, k) => {
-          const r = Math.floor(k / cols), c = k % cols, b = document.createElement("button"); b.className = "item"; b.textContent = E(it); b.title = N(it); b.setAttribute("aria-label", N(it));
+          const r = Math.floor(k / cols), c = k % cols, b = document.createElement("button"); b.className = "item"; face(b, it); b.title = N(it); b.setAttribute("aria-label", N(it));
           placeBox(b, { x: inb.x + c * colW + (colW - sz) / 2, y: inb.y + r * rowH + (rowH - sz) / 2 - 1, w: sz, h: sz }); b.style.fontSize = fs(sz * 0.62);
           b.onclick = () => { if (place(it)) { sfx.take(); say(found.size ? `${E(it)} ${N(it)} on the counter.` : `${E(it)} ${N(it)} on the counter. Drag raw ingredients into the 🥣 mixing bowl!`); renderCounter(); } };
           ui.appendChild(b);
@@ -182,7 +191,7 @@
     const sp = Object.keys(K.STORE).filter(i => K.STORE[i] === "spices"), sb = S.BOX.spices, slot = sb.w / sp.length;
     sp.forEach((it, k) => {
       if (!o.pantry.has(it)) return;
-      const sz = Math.min(slot - 1, sb.h - 2), b = document.createElement("button"); b.className = "item"; b.textContent = E(it); b.setAttribute("aria-label", N(it));
+      const sz = Math.min(slot - 1, sb.h - 2), b = document.createElement("button"); b.className = "item"; face(b, it); b.setAttribute("aria-label", N(it));
       placeBox(b, { x: sb.x + k * slot + (slot - sz) / 2, y: sb.y + sb.h - sz - 1, w: sz, h: sz }); b.style.fontSize = fs(sz * 0.62);
       b.onclick = () => { if (place(it)) { sfx.take(); say(`${E(it)} ${N(it)} on the counter.`); renderCounter(); } };
       ui.appendChild(b);
@@ -197,7 +206,7 @@
         d.onclick = () => { freezerOpen = false; sfx.door(); render(); }; ui.appendChild(d);
         const ib = S.BOX.freezerIce, sz = Math.min(11, ib.w - 2);
         if (o.pantry.has("ice")) {
-          const b = document.createElement("button"); b.className = "item"; b.textContent = E("ice"); b.setAttribute("aria-label", N("ice"));
+          const b = document.createElement("button"); b.className = "item"; face(b, "ice"); b.setAttribute("aria-label", N("ice"));
           placeBox(b, { x: ib.x + (ib.w - sz) / 2, y: ib.y + 1, w: sz, h: sz }); b.style.fontSize = fs(sz * 0.62);
           b.onclick = () => { if (place("ice")) { sfx.take(); say("🧊 Ice on the counter."); renderCounter(); } };
           ui.appendChild(b);
@@ -210,7 +219,7 @@
       if (!o.tools.has(t)) { const l = document.createElement("div"); l.className = "lock"; placeBox(l, S.BOX[t]); l.style.fontSize = fs(9); l.textContent = "🔒"; ui.appendChild(l); continue; }
       if (!toolIn[t].length) continue;
       const b = S.BOX[t], tray = document.createElement("div"); tray.className = "tray"; placeBox(tray, { x: b.x - 6, y: b.y + (t === "oven" ? 2 : -12), w: b.w + 12, h: 12 });
-      toolIn[t].forEach((it, i) => { const c = document.createElement("button"); c.className = "chip"; c.style.position = "static"; c.style.width = c.style.height = (11 * scale) + "px"; c.style.fontSize = fs(7.5); c.textContent = E(it); c.setAttribute("aria-label", `Take out ${N(it)}`);
+      toolIn[t].forEach((it, i) => { const c = document.createElement("button"); c.className = "chip"; c.style.position = "static"; c.style.width = c.style.height = (11 * scale) + "px"; c.style.fontSize = fs(7.5); face(c, it); c.setAttribute("aria-label", `Take out ${N(it)}`);
         c.onclick = () => { toolIn[t].splice(i, 1); place(it); render(); }; tray.appendChild(c); });
       const go = document.createElement("button"); go.className = "go"; go.style.position = "static"; go.style.height = (11 * scale) + "px"; go.style.fontSize = fs(5.5); go.textContent = "Go!"; go.onclick = () => cook(t); tray.appendChild(go);
       ui.appendChild(tray);
@@ -220,7 +229,7 @@
   }
   function renderCounter() {
     const cb = $("counter"); cb.replaceChildren();
-    counter.forEach((it, i) => { const c = document.createElement("div"); c.className = "cell"; c.dataset.i = i; c.textContent = it ? E(it) : ""; cb.appendChild(c); });
+    counter.forEach((it, i) => { const c = document.createElement("div"); c.className = "cell"; c.dataset.i = i; if (it) face(c, it); cb.appendChild(c); });
     const w = cb.clientWidth / 8; cb.style.fontSize = Math.max(18, Math.min(40, w * 0.55)) + "px";
     $("count").textContent = `${found.size} of ${(K.GOALS || K.RECIPES).length} found`;
     save();
@@ -264,7 +273,7 @@
   document.addEventListener("pointermove", e => {
     if (!drag) return;
     if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
-    drag.moved = true; const g = $("ghost"); g.textContent = E(drag.id); g.style.display = "block"; g.style.left = e.clientX + "px"; g.style.top = e.clientY + "px";
+    drag.moved = true; const g = $("ghost"); face(g, drag.id); g.style.display = "block"; g.style.left = e.clientX + "px"; g.style.top = e.clientY + "px";
     // the tool zones sit under the tray and lock, so look through them
     const t = targetAt(e.clientX, e.clientY) || zoneAt(e.clientX, e.clientY);
     if (lastT && lastT !== t) lastT.classList.remove("drop"); if (t) t.classList.add("drop"); lastT = t;
@@ -300,7 +309,7 @@
       const ids = Object.keys(K.ITEMS).filter(i => K.ITEMS[i][2] === g);
       const h = document.createElement("div"); h.className = "grp"; h.textContent = `${label}: ${ids.filter(i => found.has(i)).length} of ${ids.length}`;
       const f = document.createElement("div"); f.className = "found";
-      ids.forEach(i => { const s = document.createElement("span"); if (found.has(i)) s.textContent = `${E(i)} ${N(i)}`; else { s.textContent = "❔ ???"; s.className = "q"; } f.appendChild(s); });
+      ids.forEach(i => { const s = document.createElement("span"); if (found.has(i)) { face(s, i); s.append(" " + N(i)); } else { s.textContent = "❔ ???"; s.className = "q"; } f.appendChild(s); });
       box.append(h, f);
     });
     $("book").classList.add("show");
