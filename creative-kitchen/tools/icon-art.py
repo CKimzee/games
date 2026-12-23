@@ -130,7 +130,7 @@ def _():
 @icon("yogurt")
 def _():
     g = G(); g.poly([(2, 4), (14, 4), (12, 15), (4, 15)], "w"); g.rect(1, 3, 14, 4, "h"); g.rect(2, 2, 13, 2, "e")
-    g.rect(3, 8, 12, 11, "p"); g.rect(3, 11, 12, 11, "P"); g.ell(8, 9.5, 1.6, 1.3, "r"); g.px(8, 8, "G")
+    g.rect(3, 8, 12, 11, "x"); g.rect(3, 11, 12, 11, "X"); g.rect(5, 9, 10, 9, "w"); g.rect(6, 10, 9, 10, "g")
     g.shade("w", "h"); return g.outline().rows()
 
 @icon("cheese")
@@ -208,6 +208,111 @@ def _():
     for x, y in [(14, 12), (14, 13), (14, 14), (13, 14)]: g.px(x, y, ".")     # the heel of the hand curves in toward the wrist
     g.shade("u", "m")
     return g.outline().rows()
+
+# ---------------- batch 2: mixes, batters and doughs ----------------
+# shared looks, so families of things read alike: bowls of mix, dough balls, syrup bottles, puree jars, piles on a plate
+def bowl(fill, dark, top="dome", bits=(), spoon=False):
+    # a small, quiet bowl at the bottom; the food heaped up big on top is the star
+    g = G()
+    if top == "dome": g.ell(8, 8.5, 6.6, 5.2, fill)
+    elif top == "peak": g.ell(8, 9.5, 6.4, 3.6, fill); g.poly([(3.5, 9), (8, 1.5), (12.5, 9)], fill)
+    elif top == "fluffy":
+        # a swirl in tiers, like whipped cream from a can
+        g.poly([(7, 3), (9.5, 0.5), (10, 3)], fill)
+        for cy, rx in [(3.6, 3.2), (6, 4.8), (8.6, 6.4)]: g.ell(8, cy + .5, rx, 1.7, dark); g.ell(8, cy, rx - .2, 1.5, fill)
+    elif top == "peaks":
+        # stiff little peaks, like beaten egg whites
+        for x0, h in [(2, 5), (6, 2), (10, 4)]: g.poly([(x0, 9.5), (x0 + 2, h), (x0 + 3, h + .5), (x0 + 4.5, 9.5)], fill)
+        g.ell(8, 9.2, 6.4, 1.8, fill)
+        for x0, h in [(2, 5), (6, 2), (10, 4)]: g.px(x0 + 3, int(h) + 2, dark); g.px(x0 + 3, int(h) + 3, dark)
+    elif top == "chunky":
+        g.ell(8, 8.6, 6.6, 2.6, fill); g.ell(8, 6, 4.5, 3, fill)    # fill in behind the lumps so no gaps show through
+        for cx, cy in [(4, 8.5), (7.5, 7.5), (11.5, 8.5), (5.5, 5), (9.5, 4.8), (7.5, 2.8), (12.5, 6), (3, 6)]: g.ell(cx, cy, 2.3, 2.1, fill)
+    if top not in ("fluffy", "peaks"): g.shade(fill, dark, "right")
+    for x, y, c in bits: g.px(x, y, c)
+    if spoon:   # a wooden spoon leaning in at an angle, its handle poking out of the mix
+        for k in range(5): g.px(15 - k, 2 + k, "n"); g.px(14 - k, 2 + k, "N" if k else "n")
+        g.px(15, 2, "C")
+    g.rect(1, 10, 14, 10, "e"); g.rect(2, 11, 13, 11, "w"); g.rect(3, 12, 12, 12, "g"); g.rect(4, 13, 11, 13, "w"); g.rect(5, 14, 10, 14, "h")
+    g.px(13, 11, "h"); g.px(12, 12, "x"); g.px(11, 13, "h")
+    return g.outline().rows()
+def dough(fill, dark, bits=()):
+    g = G(); g.ell(8, 8, 5.6, 4.6, fill); g.ell(5, 6.5, 2.5, 2.2, fill); g.shade(fill, dark, "right"); g.shade(fill, dark, "bottom")
+    g.px(5, 5, "w"); g.px(6, 5, "w")
+    for x, y, c in bits: g.px(x, y, c)
+    g.rect(1, 12, 14, 14, "n"); g.rect(1, 14, 14, 14, "N"); g.rect(2, 12, 13, 12, "C")
+    return g.outline().rows()
+def bottle(fill, dark, cap="w"):
+    g = G(); g.rect(6, 1, 9, 2, cap); g.rect(7, 3, 8, 4, "i"); g.poly([(4, 7), (6, 4.5), (10, 4.5), (12, 7), (12, 15), (4, 15)], "i")
+    g.rect(5, 7, 11, 14, fill); g.rect(5, 9, 11, 12, "w"); g.rect(7, 10, 8, 11, fill); g.px(8, 9, "G"); g.rect(11, 7, 11, 14, dark); g.px(5, 8, "i")
+    return g.outline().rows()
+def jar(fill, dark, bit=None):
+    g = G(); g.rect(4, 2, 11, 3, "e"); g.rect(4, 3, 11, 3, "z"); g.rect(3, 4, 12, 14, "i"); g.rect(4, 6, 11, 14, fill); g.rect(11, 6, 11, 14, dark)
+    g.rect(4, 6, 11, 6, dark if fill != "C" else "o"); g.px(4, 8, "w"); g.px(4, 9, "w")
+    if bit: g.rect(6, 9, 9, 12, "w"); g.rect(7, 10, 8, 11, bit)
+    return g.outline().rows()
+def pitcher(fill, dark):
+    g = G(); g.poly([(3, 3), (12, 3), (12, 14), (3, 14)], "i"); g.poly([(1, 3), (4, 3), (4, 6)], "i"); g.rect(13, 5, 14, 11, "i"); g.rect(13, 7, 13, 9, ".")
+    g.rect(4, 6, 11, 13, fill); g.rect(11, 6, 11, 13, dark); g.rect(4, 6, 11, 6, dark); g.px(4, 8, "w"); g.px(4, 9, "w")
+    return g.outline().rows()
+def glass(fill, dark, bits=()):
+    g = G(); g.rect(3, 2, 12, 14, "i"); g.rect(4, 6, 11, 13, fill); g.rect(11, 6, 11, 13, dark); g.rect(4, 14, 11, 14, "h")
+    g.px(5, 4, "w"); g.px(5, 5, "w")
+    for x, y, c in bits: g.px(x, y, c)
+    return g.outline().rows()
+def plate(fill, dark, style="pile"):
+    g = G()
+    if style == "pile": g.ell(8, 10, 5.5, 4, fill); g.rect(1, 10, 15, 15, "."); g.shade(fill, dark); g.px(6, 7, "w") if fill != "w" else g.px(10, 8, "h")
+    elif style == "curls":
+        for cx, cy in [(5, 8), (9, 7), (11, 9), (7, 9.5), (4, 10)]: g.ell(cx, cy, 1.8, 1.2, fill); g.px(int(cx), int(cy), dark)
+    elif style == "crumbs":
+        for x, y in [(4, 9), (6, 8), (8, 9), (10, 8), (11, 10), (5, 10), (7, 10), (9, 10), (12, 9), (7, 7), (9, 6)]: g.rect(x, y, x, y, fill)
+        for x, y in [(6, 9), (9, 9), (10, 10)]: g.px(x, y, dark)
+    g.rect(1, 11, 14, 11, "w"); g.rect(2, 12, 13, 12, "h"); g.rect(4, 13, 11, 13, "e")
+    return g.outline().rows()
+
+B2 = {
+  "batter":        lambda: bowl("u", "m", spoon=True),
+  "cakeBatter":    lambda: bowl("C", "o", spoon=True),
+  "chocBatter":    lambda: bowl("b", "d", spoon=True),
+  "lemonBatter":   lambda: bowl("Y", "y", spoon=True, bits=[(4, 7, "y"), (5, 7, "y"), (4, 8, "o"), (5, 6, "Y")]),
+  "funfettiBatter":lambda: bowl("C", "o", spoon=True, bits=[(4, 7, "r"), (6, 5, "x"), (8, 7, "G"), (9, 4, "p"), (5, 9, "V"), (10, 8, "O"), (7, 3, "r"), (3, 9, "x")]),
+  "custardMix":    lambda: bowl("y", "o"),
+  "beatenEgg":     lambda: bowl("y", "o", bits=[(4, 6, "Y"), (5, 7, "Y"), (7, 5, "Y"), (8, 6, "Y"), (10, 7, "Y"), (6, 9, "Y"), (9, 9, "Y")], spoon=True),
+  "oatMix":        lambda: bowl("f", "c", bits=[(4, 7, "n"), (6, 5, "n"), (8, 7, "n"), (10, 5, "n"), (11, 8, "n"), (7, 9, "n"), (8, 3, "n"), (4, 9, "n")]),
+  "crumbleMix":    lambda: bowl("n", "N", top="chunky"),
+  "fruitSalad":    lambda: bowl("G", "q", top="chunky", bits=[(4, 8, "r"), (7, 7, "y"), (11, 8, "r"), (5, 5, "y"), (12, 6, "x"), (9, 4, "x"), (7, 2, "r"), (3, 6, "y")]),
+  "berryMix":      lambda: bowl("r", "R", top="chunky", bits=[(7, 7, "x"), (11, 8, "B"), (5, 5, "x"), (12, 6, "B"), (9, 4, "x"), (7, 2, "x"), (3, 8, "B")]),
+  "sugaredBerries":lambda: bowl("r", "R", top="chunky", bits=[(4, 8, "w"), (7, 7, "w"), (11, 8, "w"), (9, 4, "w"), (12, 6, "w"), (5, 4, "G"), (7, 2, "w"), (3, 6, "w")]),
+  "cinnamonApples":lambda: bowl("Y", "C", top="chunky", bits=[(4, 8, "N"), (7, 7, "N"), (11, 8, "N"), (12, 6, "r"), (5, 4, "r"), (9, 4, "N"), (7, 2, "N"), (3, 6, "r")]),
+  "frosting":      lambda: bowl("w", "h", top="peak"),
+  "pinkFrosting":  lambda: bowl("p", "P", top="peak"),
+  "chocFrosting":  lambda: bowl("b", "d", top="peak"),
+  "cream":         lambda: bowl("f", "c"),
+  "whipped":       lambda: bowl("w", "h", top="fluffy"),
+  "meringueMix":   lambda: bowl("w", "h", top="peaks"),
+  "strawberryYogurt": lambda: bowl("p", "P", bits=[(7, 4, "r"), (8, 4, "r"), (7, 5, "r"), (8, 5, "R"), (8, 3, "G"), (7, 3, "G")]),
+  "honeyYogurt":   lambda: bowl("w", "h", bits=[(4, 6, "j"), (5, 5, "j"), (6, 5, "j"), (7, 4, "j"), (8, 4, "j"), (9, 5, "j"), (10, 5, "j"), (11, 6, "j"), (7, 5, "J")]),
+  "blueberryYogurt": lambda: bowl("V", "v", bits=[(7, 4, "x"), (8, 4, "x"), (8, 5, "B"), (7, 5, "x"), (4, 7, "x"), (10, 7, "x")]),
+  "pastry":        lambda: dough("c", "u"),
+  "cookieDough":   lambda: dough("C", "n", bits=[(6, 9, "w"), (9, 7, "w"), (10, 10, "w")]),
+  "chipDough":     lambda: dough("C", "n", bits=[(6, 9, "d"), (9, 7, "d"), (10, 10, "d"), (4, 8, "d"), (8, 10, "d")]),
+  "oatDough":      lambda: dough("C", "n", bits=[(6, 9, "N"), (9, 7, "N"), (10, 10, "N"), (4, 8, "u"), (8, 10, "u")]),
+  "snickerDough":  lambda: dough("u", "C", bits=[(6, 9, "N"), (9, 7, "N"), (10, 10, "N"), (4, 8, "N"), (8, 10, "N"), (7, 7, "N")]),
+  "pbDough":       lambda: dough("N", "a", bits=[(6, 9, "a"), (8, 9, "a"), (10, 9, "a"), (7, 8, "n")]),
+  "crepeBatter":   lambda: pitcher("C", "o"),
+  "strawberrySauce": lambda: bottle("r", "R"),
+  "blueberrySyrup":  lambda: bottle("X", "B"),
+  "sugarWater":    lambda: glass("g", "x", bits=[(6, 9, "w"), (9, 11, "w"), (7, 13, "w"), (10, 8, "w")]),
+  "strawberryPuree": lambda: jar("r", "R", "p"),
+  "blueberryPuree":  lambda: jar("x", "X", "V"),
+  "applesauce":    lambda: jar("C", "o", "r"),
+  "powderedSugar": lambda: plate("w", "h"),
+  "cinnamonSugar": lambda: plate("n", "N"),
+  "chocShavings":  lambda: plate("b", "d", "curls"),
+  "cookieCrumbs":  lambda: plate("n", "N", "crumbs"),
+}
+for k, f in B2.items(): ART[k] = f()
 
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
