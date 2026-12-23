@@ -1,5 +1,5 @@
-// Kitchen Lab (working title): the recipe web, chapter 1.
-// ITEMS: id -> [emoji, name, group]. Base ingredients come free from the pantry.
+// Creative Kitchen: the recipe web, chapter 1.
+// ITEMS: id -> [emoji, name, group]. Base ingredients are free: STORE says whether each lives in the pantry or the fridge.
 // TOOLS: where things are made. "hand" means dropping one thing onto another on the counter.
 // RECIPES: [tool, [inputs...], output]. Inputs are 1 or 2 items, in any order.
 // UNLOCKS: what opens up after so many discoveries.
@@ -107,6 +107,8 @@ const KITCHEN = (() => {
     ["hand", ["iceCream", "caramel"], "caramelSundae"],
     ["hand", ["friedEgg", "pancake"], "breakfastPlate"]
   ];
+  // where each base ingredient is kept (more storage, like a fruit bowl or spice rack, can join later)
+  const STORE = { flour: "pantry", sugar: "pantry", chocolate: "pantry", banana: "pantry", egg: "fridge", butter: "fridge", milk: "fridge", strawberry: "fridge" };
   // the kitchen opens up as you discover things: start small so the first choices aren't overwhelming
   const START = { pantry: ["flour", "egg", "sugar", "butter"], tools: ["hand", "bowl", "oven"] };
   const UNLOCKS = [
@@ -118,6 +120,6 @@ const KITCHEN = (() => {
   const key = (tool, ins) => tool + ":" + ins.slice().sort().join("+");
   const BY = new Map(RECIPES.map(([t, ins, out]) => [key(t, ins), out]));
   const make = (tool, ins) => BY.get(key(tool, ins)) || null;
-  return { ITEMS, TOOLS, RECIPES, START, UNLOCKS, make, key };
+  return { ITEMS, TOOLS, RECIPES, STORE, START, UNLOCKS, make, key };
 })();
 if (typeof module !== "undefined") module.exports = KITCHEN;

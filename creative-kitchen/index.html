@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Creative Kitchen">
+<meta name="theme-color" content="#f6e3c4">
+<title>Creative Kitchen</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root { --cream: #fff7ea; --ink: #4a2f1f; --wood: #c98f5a; --tile: #f3e6d2; }
+  html { background: #f6e3c4; touch-action: manipulation; }
+  body { position: fixed; inset: 0; margin: 0; display: flex; flex-direction: column; background: #f6e3c4; color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  header { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
+  header h1 { margin: 0; font-size: 21px; flex: 1; text-align: center; white-space: nowrap; }
+  @media (max-width: 430px) { header h1 { font-size: 17px; } #count { font-size: 12px; } }
+  .btn { font: inherit; font-weight: 800; font-size: 16px; color: var(--ink); background: var(--cream); border: 3px solid #d9a66b; border-radius: 14px; padding: 6px 12px; cursor: pointer; }
+  .btn:disabled { opacity: 0.45; }
+  .icon-btn { width: 46px; height: 46px; padding: 0; font-size: 22px; }
+  #count { font-weight: 800; font-size: 14px; background: var(--cream); border: 2px solid #e3b23c; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 10px 10px; min-height: 0; }
+  /* the kitchen picture, with tap targets laid over it */
+  #sceneWrap { position: relative; flex: none; border-radius: 14px; overflow: hidden; box-shadow: 0 3px 0 rgba(0,0,0,0.12); }
+  #scene { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  #ui { position: absolute; inset: 0; }
+  #ui button, #ui .zone { position: absolute; font: inherit; }
+  .zone { border-radius: 10px; }
+  .zone.drop { outline: 3px solid #6bbf59; background: rgba(107,191,89,0.18); }
+  .door, .shut { background: transparent; border: 0; padding: 0; cursor: pointer; }
+  .item { display: flex; align-items: center; justify-content: center; background: rgba(255,250,240,0.92); border: 2px solid #d9a66b; border-radius: 10px; padding: 0; cursor: pointer; line-height: 1; }
+  .tray { position: absolute; display: flex; gap: 3px; align-items: center; justify-content: center; pointer-events: none; }
+  .tray .chip { pointer-events: auto; background: #fffaf0; border: 2px solid #d9a66b; border-radius: 9px; display: flex; align-items: center; justify-content: center; line-height: 1; cursor: pointer; }
+  .tray .go { pointer-events: auto; position: static; background: #f4b740; border: 2px solid #c98a12; border-radius: 9px; font-weight: 900; color: var(--ink); padding: 0 6px; cursor: pointer; }
+  .lock { position: absolute; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  #say { width: 100%; max-width: 900px; min-height: 42px; box-sizing: border-box; background: var(--cream); border-radius: 14px; padding: 8px 12px; font-size: 16px; display: flex; align-items: center; }
+  #say.good { background: #e4f6dc; } #say.oops { background: #fde6e1; }
+  /* the counter: where things wait, get moved around and put together */
+  #counterWrap { display: flex; gap: 8px; width: 100%; max-width: 900px; flex: none; }
+  #counter { flex: 1; display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; background: var(--wood); border-radius: 16px; padding: 8px; align-content: start; }
+  .cell { aspect-ratio: 1; background: var(--tile); border-radius: 10px; display: flex; align-items: center; justify-content: center; touch-action: none; position: relative; }
+  .cell.drop { outline: 3px solid #6bbf59; }
+  #trash { width: 64px; border-radius: 16px; border: 3px dashed #c9a27a; display: flex; align-items: center; justify-content: center; font-size: 28px; background: var(--cream); }
+  #trash.drop { border-color: #d9534f; background: #fde6e1; }
+  #ghost { position: fixed; pointer-events: none; font-size: 44px; transform: translate(-50%, -60%); z-index: 50; display: none; }
+  /* overlays */
+  .overlay { position: fixed; inset: 0; background: rgba(60,35,20,0.45); display: none; justify-content: center; overflow-y: auto; z-index: 40; padding: 14px; }
+  .overlay.show { display: flex; }
+  .card { margin: auto 0; background: var(--cream); border-radius: 22px; padding: 16px; max-width: 560px; width: 100%; }
+  .card h3 { margin: 0 0 8px; font-size: 22px; }
+  .grp { margin: 10px 0 4px; font-weight: 800; }
+  .found { display: flex; flex-wrap: wrap; gap: 6px; }
+  .found span { background: #fff; border-radius: 10px; padding: 4px 8px; font-size: 15px; }
+  .found span.q { color: #b9a58c; }
+  .idea { background: #fff; border-radius: 14px; padding: 10px 12px; margin: 6px 0; font-size: 16px; line-height: 1.4; }
+  #right { display: contents; }
+  /* phones held sideways: kitchen on the left, counter on the right */
+  body.side main { flex-direction: row; align-items: flex-start; justify-content: center; }
+  body.side #right { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; max-width: 520px; }
+  body.side #say { font-size: 14px; min-height: 0; padding: 6px 10px; }
+  body.side #counter { padding: 5px; gap: 4px; }
+  body.side #trash { width: 48px; }
+  @media (max-height: 430px) { header { padding: 2px 10px; } header h1 { font-size: 16px; } .icon-btn { width: 38px; height: 38px; font-size: 18px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <button class="btn icon-btn" id="homeBtn" aria-label="All games">⌂</button>
+  <h1>🍳 Creative Kitchen</h1>
+  <span id="count">0 found</span>
+  <button class="btn icon-btn" id="bookBtn" aria-label="Discovery book">📖</button>
+</header>
+<main>
+  <div id="sceneWrap"><canvas id="scene" width="240" height="136"></canvas><div id="ui"></div></div>
+  <div id="right">
+  <div id="say">Open the pantry or the fridge, tap ingredients, then drag them into the 🥣 mixing bowl.</div>
+  <div id="counterWrap"><div id="counter"></div><div id="trash" aria-label="Trash">🗑️</div></div>
+  </div>
+</main>
+<div id="ghost"></div>
+
+<div class="overlay" id="book"><div class="card">
+  <h3>📖 Discoveries</h3><div id="bookList"></div>
+  <button class="btn" id="bookClose" style="margin-top:12px">Close</button>
+</div></div>
+<div class="overlay" id="ideas"><div class="card">
+  <h3>📋 Order board</h3>
+  <p style="margin:0 0 6px;font-size:15px">What people around town would love. Each order gives a little clue.</p>
+  <div id="ideaList"></div>
+  <button class="btn" id="ideasClose" style="margin-top:12px">Close</button>
+</div></div>
+
+<script src="recipes.js"></script>
+<script src="kitchen.js"></script>
+<script>
+(() => {
+  const K = KITCHEN, S = SCENE, $ = id => document.getElementById(id);
+  const store = { get(k, d) { try { const v = localStorage.getItem("ck:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+                  set(k, v) { try { localStorage.setItem("ck:" + k, JSON.stringify(v)); } catch {} } };
+  const SIZE = 24;
+  let found = new Set(store.get("found", [])), counter = store.get("counter", Array(SIZE).fill(null));
+  if (counter.length !== SIZE) counter = Array(SIZE).fill(null);
+  const TOOLS = ["bowl", "pan", "oven", "blender", "freezer"], toolIn = {}; TOOLS.forEach(t => toolIn[t] = []);
+  let pantryOpen = false, fridgeOpen = false, busy = null;
+  const E = id => K.ITEMS[id][0], N = id => K.ITEMS[id][1];
+  const say = (t, cls) => { $("say").textContent = t; $("say").className = cls || ""; };
+  const save = () => { store.set("found", [...found]); store.set("counter", counter); };
+  function open() {
+    const pantry = new Set(K.START.pantry), tools = new Set(K.START.tools);
+    for (const u of K.UNLOCKS) if (found.size >= u.at) { (u.pantry || []).forEach(x => pantry.add(x)); (u.tools || []).forEach(x => tools.add(x)); }
+    return { pantry, tools };
+  }
+
+  // buttons act when the finger lifts (Safari drops clicks when something changes at that moment)
+  let downBtn = null;
+  document.addEventListener("pointerdown", e => { downBtn = e.target.closest("button"); }, true);
+  document.addEventListener("pointerup", e => { const b = e.target.closest("button"); if (b && b === downBtn && !b.disabled && b.onclick && !drag?.moved) { e.preventDefault(); b.onclick(); } downBtn = null; }, true);
+  document.addEventListener("click", e => { if (e.target.closest("button")) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+  // ---------- soft sounds, made live ----------
+  let audio = null;
+  function wake() { if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+    if (audio.state !== "running") { try { audio.resume(); const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(); } catch {} } }
+  ["pointerup", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, wake, true));
+  function beep(f, d = 0.12, type = "sine", v = 0.06, at = 0) { if (!audio || audio.state !== "running") return;
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + d + 0.02); }
+  const sfx = { take: () => beep(660, 0.08, "triangle"), door: () => beep(300, 0.1, "sine", 0.05), drop: () => beep(520, 0.06, "triangle", 0.04),
+    nope: () => beep(240, 0.16, "sine", 0.045), made: () => beep(784, 0.12, "triangle"), wow: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.16, "triangle", 0.06, i * 0.1)) };
+
+  // ---------- the kitchen picture and its tap targets ----------
+  const cv = $("scene"), ui = $("ui");
+  const pct = (v, of) => (100 * v / of) + "%";
+  const placeBox = (el, b) => Object.assign(el.style, { left: pct(b.x, S.W), top: pct(b.y, S.H), width: pct(b.w, S.W), height: pct(b.h, S.H) });
+  let scale = 3;
+  function layout() {
+    // the kitchen gets most of the room; the counter (8 × 3 squares) and message take the rest
+    const m = document.querySelector("main"), side = m.clientWidth > m.clientHeight * 1.45 && m.clientHeight < 600;
+    document.body.classList.toggle("side", side);
+    if (side) {
+      const availH = m.clientHeight - 12, rightW = Math.min(520, Math.max(300, m.clientWidth * 0.42));
+      scale = Math.max(1, Math.min((m.clientWidth - rightW - 30) / S.W, availH / S.H));
+    } else {
+      const availW = m.clientWidth - 20, cellW = Math.min(900, availW) / 8, availH = m.clientHeight - 60 - cellW * 3 - 30;
+      scale = Math.max(1, Math.min(availW / S.W, availH / S.H));
+    }
+    $("sceneWrap").style.width = Math.floor(S.W * scale) + "px"; $("sceneWrap").style.height = Math.floor(S.H * scale) + "px";
+    document.documentElement.style.setProperty("--px", scale + "px");
+    render();
+  }
+  function drawScene() { const o = open(); S.draw(cv, { pantryOpen, fridgeOpen, busy, locked: TOOLS.filter(t => !o.tools.has(t)) }); }
+  const fs = k => Math.max(14, Math.round(k * scale)) + "px";
+  function buildUI() {
+    const o = open(); ui.replaceChildren();
+    // pantry and fridge: tap the closed doors to open, tap an open door to close
+    for (const [name, isOpen, door, inside] of [["pantry", pantryOpen, "pantryDoor", "pantryIn"], ["fridge", fridgeOpen, "fridgeDoor", "fridgeIn"]]) {
+      if (!isOpen) {
+        const b = document.createElement("button"); b.className = "door"; b.setAttribute("aria-label", `Open the ${name}`); placeBox(b, S.BOX[name]);
+        b.onclick = () => { if (name === "pantry") pantryOpen = true; else fridgeOpen = true; sfx.door(); render(); }; ui.appendChild(b);
+      } else {
+        const shut = () => { if (name === "pantry") pantryOpen = false; else fridgeOpen = false; sfx.door(); render(); };
+        const d = document.createElement("button"); d.className = "shut"; d.setAttribute("aria-label", `Close the ${name}`); placeBox(d, S.BOX[door]); d.onclick = shut; ui.appendChild(d);
+        if (name === "pantry") { const d2 = document.createElement("button"); d2.className = "shut"; d2.setAttribute("aria-label", "Close the pantry"); placeBox(d2, { x: S.BOX.pantry.x + S.BOX.pantry.w, y: S.BOX.pantry.y, w: 7, h: S.BOX.pantry.h }); d2.onclick = shut; ui.appendChild(d2); }
+        // what's inside: two to a shelf
+        const items = Object.keys(K.STORE).filter(i => K.STORE[i] === name && o.pantry.has(i)), inb = S.BOX[inside];
+        const rows = 3, rowH = inb.h / rows, sz = Math.min(18, rowH - 6, inb.w / 2 - 3);
+        items.forEach((it, k) => {
+          const r = Math.floor(k / 2), c = k % 2, b = document.createElement("button"); b.className = "item"; b.textContent = E(it); b.title = N(it); b.setAttribute("aria-label", N(it));
+          placeBox(b, { x: inb.x + (c ? inb.w - sz - 2 : 2), y: inb.y + r * rowH + (rowH - sz) / 2 - 1, w: sz, h: sz }); b.style.fontSize = fs(sz * 0.62);
+          b.onclick = () => { if (place(it)) { sfx.take(); say(found.size ? `${E(it)} ${N(it)} on the counter.` : `${E(it)} ${N(it)} on the counter. Drag raw ingredients into the 🥣 mixing bowl!`); renderCounter(); } };
+          ui.appendChild(b);
+        });
+        if (!items.length) { const z = document.createElement("div"); z.className = "zone"; placeBox(z, inb); z.style.display = "flex"; z.style.alignItems = "center"; z.style.justifyContent = "center"; z.style.fontSize = fs(5); z.textContent = "Empty for now!"; ui.appendChild(z); }
+      }
+    }
+    // tools: drop things on them; what's inside shows on a little tray with a Go! button
+    for (const t of TOOLS) {
+      const z = document.createElement("div"); z.className = "zone"; z.dataset.tool = t; placeBox(z, S.BOX[t]); ui.appendChild(z);
+      if (!o.tools.has(t)) { const l = document.createElement("div"); l.className = "lock"; placeBox(l, S.BOX[t]); l.style.fontSize = fs(9); l.textContent = "🔒"; ui.appendChild(l); continue; }
+      if (!toolIn[t].length) continue;
+      const b = S.BOX[t], tray = document.createElement("div"); tray.className = "tray"; placeBox(tray, { x: b.x - 6, y: b.y + (t === "oven" ? 2 : -12), w: b.w + 12, h: 12 });
+      toolIn[t].forEach((it, i) => { const c = document.createElement("button"); c.className = "chip"; c.style.position = "static"; c.style.width = c.style.height = (11 * scale) + "px"; c.style.fontSize = fs(7.5); c.textContent = E(it); c.setAttribute("aria-label", `Take out ${N(it)}`);
+        c.onclick = () => { toolIn[t].splice(i, 1); place(it); render(); }; tray.appendChild(c); });
+      const go = document.createElement("button"); go.className = "go"; go.style.position = "static"; go.style.height = (11 * scale) + "px"; go.style.fontSize = fs(5.5); go.textContent = "Go!"; go.onclick = () => cook(t); tray.appendChild(go);
+      ui.appendChild(tray);
+    }
+    // the order board on the wall
+    const ob = document.createElement("button"); ob.className = "door"; ob.setAttribute("aria-label", "Order board"); placeBox(ob, S.BOX.board); ob.onclick = openIdeas; ui.appendChild(ob);
+  }
+  function renderCounter() {
+    const cb = $("counter"); cb.replaceChildren();
+    counter.forEach((it, i) => { const c = document.createElement("div"); c.className = "cell"; c.dataset.i = i; c.textContent = it ? E(it) : ""; cb.appendChild(c); });
+    const w = cb.clientWidth / 8; cb.style.fontSize = Math.max(18, Math.min(40, w * 0.55)) + "px";
+    $("count").textContent = `${found.size} of ${K.RECIPES.length} found`;
+    save();
+  }
+  function render() { drawScene(); buildUI(); renderCounter(); }
+  function place(id) { const i = counter.indexOf(null); if (i < 0) { say("The counter is full! Toss something in the 🗑️.", "oops"); sfx.nope(); return false; } counter[i] = id; return true; }
+
+  // ---------- making things ----------
+  const tries = new Map();
+  function nudge(t, ins) {
+    const o = open(), where = name => `${K.TOOLS[name][0]} ${K.TOOLS[name][1].toLowerCase()}`;
+    const elsewhere = Object.keys(K.TOOLS).filter(x => x !== t && o.tools.has(x) && K.make(x, ins));
+    const k = K.key("any", ins), n = (tries.get(k) || 0) + 1; tries.set(k, n);
+    const base = `Nothing happened in the ${K.TOOLS[t][1].toLowerCase()}.`;
+    if (elsewhere.length) return n >= 2 ? `${base} These would work in the ${where(elsewhere[0])}!` : `${base} These might work in a different spot…`;
+    if (ins.every(i => K.ITEMS[i][2] === "pantry") && t !== "bowl") return `${base} Raw ingredients usually get mixed in the 🥣 bowl first.`;
+    return `${base} Try something else!`;
+  }
+  function discover(out) {
+    const fresh = !found.has(out); found.add(out);
+    if (fresh) { const u = K.UNLOCKS.find(u => u.at === found.size); say(`✨ New discovery: ${E(out)} ${N(out)}!` + (u ? `  🎉 ${u.say}` : ""), "good"); sfx.wow(); }
+    else { say(`${E(out)} ${N(out)}. Yum!`, "good"); sfx.made(); }
+  }
+  function cook(t) {
+    const ins = toolIn[t].slice(), out = K.make(t, ins);
+    busy = t; drawScene(); setTimeout(() => { busy = null; drawScene(); }, 600);
+    toolIn[t] = [];
+    if (!out) { ins.forEach(place); say(nudge(t, ins), "oops"); sfx.nope(); render(); return; }
+    place(out); discover(out); render();
+  }
+
+  // ---------- dragging things on the counter ----------
+  let drag = null, lastT = null;
+  $("counter").addEventListener("pointerdown", e => {
+    const c = e.target.closest(".cell"); if (!c || !counter[+c.dataset.i]) return;
+    drag = { from: +c.dataset.i, id: counter[+c.dataset.i], x0: e.clientX, y0: e.clientY, moved: false };
+  });
+  const targetAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && (el.closest(".cell") || el.closest(".zone[data-tool]") || el.closest("#trash")); };
+  document.addEventListener("pointermove", e => {
+    if (!drag) return;
+    if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 8) return;
+    drag.moved = true; const g = $("ghost"); g.textContent = E(drag.id); g.style.display = "block"; g.style.left = e.clientX + "px"; g.style.top = e.clientY + "px";
+    // the tool zones sit under the tray and lock, so look through them
+    const t = targetAt(e.clientX, e.clientY) || zoneAt(e.clientX, e.clientY);
+    if (lastT && lastT !== t) lastT.classList.remove("drop"); if (t) t.classList.add("drop"); lastT = t;
+  });
+  function zoneAt(x, y) { for (const z of ui.querySelectorAll(".zone[data-tool]")) { const r = z.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return z; } return null; }
+  function endDrag() {
+    if (!drag) return; const d = drag; drag = null; $("ghost").style.display = "none"; if (lastT) lastT.classList.remove("drop");
+    const t = lastT; lastT = null;
+    if (!d.moved) { say(`${E(d.id)} ${N(d.id)}`); return; }
+    if (!t) return;
+    if (t.id === "trash") { counter[d.from] = null; say(`Tossed ${N(d.id)}.`); renderCounter(); return; }
+    if (t.dataset.tool) {
+      const tool = t.dataset.tool;
+      if (!open().tools.has(tool)) { say("That one is still locked. Keep discovering!", "oops"); sfx.nope(); return; }
+      if (toolIn[tool].length >= 2) { say(`The ${K.TOOLS[tool][1].toLowerCase()} is full: press Go! or take something out.`, "oops"); sfx.nope(); return; }
+      toolIn[tool].push(d.id); counter[d.from] = null; sfx.drop(); render();
+      say(`${E(d.id)} in the ${K.TOOLS[tool][1].toLowerCase()}. ${toolIn[tool].length === 1 ? "Add one more, or press Go!" : "Press Go!"}`); return;
+    }
+    const to = +t.dataset.i; if (to === d.from) return;
+    const other = counter[to];
+    if (!other) { counter[to] = d.id; counter[d.from] = null; renderCounter(); return; }
+    const out = K.make("hand", [d.id, other]);
+    if (out) { counter[to] = out; counter[d.from] = null; discover(out); renderCounter(); return; }
+    counter[to] = d.id; counter[d.from] = other; renderCounter();
+  }
+  document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
+
+  // ---------- book and order board ----------
+  const GROUPS = { mixes: "Mixes", baked: "Baked", cooked: "From the pan", drinks: "Drinks", frozen: "Frozen", treats: "Put together" };
+  $("bookBtn").onclick = () => {
+    const box = $("bookList"); box.replaceChildren();
+    Object.entries(GROUPS).forEach(([g, label]) => {
+      const ids = Object.keys(K.ITEMS).filter(i => K.ITEMS[i][2] === g);
+      const h = document.createElement("div"); h.className = "grp"; h.textContent = `${label}: ${ids.filter(i => found.has(i)).length} of ${ids.length}`;
+      const f = document.createElement("div"); f.className = "found";
+      ids.forEach(i => { const s = document.createElement("span"); if (found.has(i)) s.textContent = `${E(i)} ${N(i)}`; else { s.textContent = "❔ ???"; s.className = "q"; } f.appendChild(s); });
+      box.append(h, f);
+    });
+    $("book").classList.add("show");
+  };
+  $("bookClose").onclick = () => $("book").classList.remove("show");
+  function openIdeas() {
+    const o = open(), have = new Set([...o.pantry, ...found]);
+    const can = K.RECIPES.filter(([t, ins, out]) => !found.has(out) && o.tools.has(t) && ins.every(i => have.has(i)));
+    const box = $("ideaList"); box.replaceChildren();
+    const who = ["A neighbor", "The mail carrier", "Grandma", "A kid down the street", "The soccer team", "Your best friend"];
+    can.slice(0, 3).forEach(([t, ins], k) => {
+      const d = document.createElement("div"); d.className = "idea";
+      const clue = t === "hand" ? `Try putting something together with ${E(ins[0])} ${N(ins[0])}.` : `Something from the ${K.TOOLS[t][0]} ${K.TOOLS[t][1].toLowerCase()} with ${E(ins[0])} ${N(ins[0])} in it.`;
+      d.textContent = `${who[(found.size + k) % who.length]} wants something new! ${clue}`; box.appendChild(d);
+    });
+    if (!can.length) { const d = document.createElement("div"); d.className = "idea"; d.textContent = "Everyone's happy for now. Keep discovering to open up more of the kitchen!"; box.appendChild(d); }
+    $("ideas").classList.add("show");
+  }
+  $("ideasClose").onclick = () => $("ideas").classList.remove("show");
+  $("homeBtn").onclick = () => { location.href = "../"; };
+
+  window.__ck = { get found() { return [...found]; }, get counter() { return counter.slice(); }, toolIn, get doors() { return { pantryOpen, fridgeOpen }; } };
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+  addEventListener("resize", layout);
+  layout();
+})();
+</script>
+<script>
+// Quick update: when a new version of this game finishes downloading right after it opens (within 15 seconds,
+// before any tap or key), reload once so the new version shows now instead of next time. Never during play.
+(() => {
+  if (!("serviceWorker" in navigator)) return;
+  const opened = Date.now(), hadOld = !!navigator.serviceWorker.controller;
+  let touched = false;
+  const mark = () => { touched = true; };
+  addEventListener("pointerdown", mark, { capture: true, passive: true, once: true });
+  addEventListener("keydown", mark, { capture: true, passive: true, once: true });
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadOld || touched || Date.now() - opened > 15000) return;
+    let last = 0; try { last = +sessionStorage.getItem("quickUpdate") || 0; } catch {}
+    if (Date.now() - last < 60000) return;   // never twice in a row
+    try { sessionStorage.setItem("quickUpdate", String(Date.now())); } catch {}
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>
