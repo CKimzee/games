@@ -40,7 +40,7 @@ const KITCHEN = (() => {
     shortcake: ["🍰", "Strawberry Shortcake", "treats"], chocCustard: ["🍮", "Chocolate Custard", "baked"], chocCoveredCustard: ["🍫", "Chocolate-Covered Custard", "treats"],
     frostyMilk: ["🥛", "Frosty Milk", "drinks"], bananaSlushie: ["🍌", "Banana Slushie", "drinks"], frappe: ["🧋", "Chocolate Frappe", "drinks"], eggnog: ["🥛", "Eggnog", "drinks"],
     berryBanana: ["🍹", "Berry-Banana Smoothie", "drinks"], cookieShake: ["🥤", "Cookies and Cream Shake", "drinks"],
-    strawberrySauce: ["🍓", "Strawberry Sauce", "mixes"], chocShavings: ["🍫", "Chocolate Shavings", "mixes"], cookieCrumbs: ["🍪", "Cookie Crumbs", "mixes"], powderedSugar: ["🌨️", "Powdered Sugar", "mixes"],
+    strawberrySauce: ["🍓", "Strawberry Syrup", "mixes"], chocShavings: ["🍫", "Chocolate Shavings", "mixes"], cookieCrumbs: ["🍪", "Cookie Crumbs", "mixes"], powderedSugar: ["🌨️", "Powdered Sugar", "mixes"],
     strawberrySundae: ["🍨", "Strawberry Sundae", "treats"], fancyCupcake: ["🧁", "Fancy Cupcake", "treats"], cookiesCream: ["🍨", "Cookies and Cream", "treats"], fancyPancakes: ["🥞", "Snowy Pancakes", "treats"],
     snow: ["❄️", "Snow", "frozen"], snowCone: ["🍧", "Snow Cone", "treats"],
     // silly surprises: things that go a little wrong (or right) when you try something funny
@@ -155,7 +155,7 @@ const KITCHEN = (() => {
     ["hand", ["cupcake", "chocShavings"], "fancyCupcake"],
     ["hand", ["iceCream", "cookieCrumbs"], "cookiesCream"],
     ["hand", ["pancake", "powderedSugar"], "fancyPancakes"],
-    ["hand", ["snow", "jam"], "snowCone"],
+    ["hand", ["snow", "strawberrySauce"], "snowCone"],
     // silly surprises
     ["oven", ["ice"], "water"],
     ["pan", ["ice"], "water"],
