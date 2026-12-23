@@ -213,7 +213,7 @@
     const cb = $("counter"); cb.replaceChildren();
     counter.forEach((it, i) => { const c = document.createElement("div"); c.className = "cell"; c.dataset.i = i; c.textContent = it ? E(it) : ""; cb.appendChild(c); });
     const w = cb.clientWidth / 8; cb.style.fontSize = Math.max(18, Math.min(40, w * 0.55)) + "px";
-    $("count").textContent = `${found.size} of ${K.RECIPES.length} found`;
+    $("count").textContent = `${found.size} of ${K.GOALS.length} found`;
     save();
   }
   function render() { drawScene(); buildUI(); renderCounter(); }
@@ -230,8 +230,10 @@
     if (ins.every(i => K.ITEMS[i][2] === "pantry") && t !== "bowl") return `${base} Raw ingredients usually get mixed in the 🥣 bowl first.`;
     return `${base} Try something else!`;
   }
-  function discover(out) {
+  function discover(out, funny) {
+    if (K.ITEMS[out][2] === "pantry") { say(`${funny || ""} ${E(out)} ${N(out)}!`.trim(), "good"); sfx.made(); return; }   // e.g. a puddle frozen back into ice
     const fresh = !found.has(out); found.add(out);
+    if (funny) { say(`${funny} ${E(out)} ${N(out)}` + (fresh ? "  ✨ New discovery!" : ""), "good"); fresh ? sfx.wow() : sfx.made(); const u = fresh && K.UNLOCKS.find(u => u.at === found.size); if (u) say(`${$("say").textContent}  🎉 ${u.say}`, "good"); return; }
     if (fresh) { const u = K.UNLOCKS.find(u => u.at === found.size); say(`✨ New discovery: ${E(out)} ${N(out)}!` + (u ? `  🎉 ${u.say}` : ""), "good"); sfx.wow(); }
     else { say(`${E(out)} ${N(out)}. Yum!`, "good"); sfx.made(); }
   }
@@ -240,7 +242,7 @@
     busy = t; drawScene(); setTimeout(() => { busy = null; drawScene(); }, 600);
     toolIn[t] = [];
     if (!out) { ins.forEach(place); say(nudge(t, ins), "oops"); sfx.nope(); render(); return; }
-    place(out); discover(out); render();
+    place(out); discover(out, K.sayFor(t, ins, out)); render();
   }
 
   // ---------- dragging things on the counter ----------
@@ -276,13 +278,13 @@
     const other = counter[to];
     if (!other) { counter[to] = d.id; counter[d.from] = null; renderCounter(); return; }
     const out = K.make("hand", [d.id, other]);
-    if (out) { counter[to] = out; counter[d.from] = null; discover(out); render(); return; }
+    if (out) { counter[to] = out; counter[d.from] = null; discover(out, K.sayFor("hand", [d.id, other], out)); render(); return; }
     counter[to] = d.id; counter[d.from] = other; renderCounter();
   }
   document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
 
   // ---------- book and order board ----------
-  const GROUPS = { mixes: "Mixes", baked: "Baked", cooked: "From the pan", drinks: "Drinks", frozen: "Frozen", treats: "Put together" };
+  const GROUPS = { mixes: "Mixes", baked: "Baked", cooked: "From the pan", drinks: "Drinks", frozen: "Frozen", treats: "Put together", silly: "Silly surprises" };
   $("bookBtn").onclick = () => {
     const box = $("bookList"); box.replaceChildren();
     Object.entries(GROUPS).forEach(([g, label]) => {
@@ -297,7 +299,7 @@
   $("bookClose").onclick = () => $("book").classList.remove("show");
   function openIdeas() {
     const o = open(), have = new Set([...o.pantry, ...found]);
-    const can = K.RECIPES.filter(([t, ins, out]) => !found.has(out) && o.tools.has(t) && ins.every(i => have.has(i)));
+    const can = K.RECIPES.filter(([t, ins, out]) => !found.has(out) && !["silly", "pantry"].includes(K.ITEMS[out][2]) && o.tools.has(t) && ins.every(i => have.has(i)));
     const box = $("ideaList"); box.replaceChildren();
     const who = ["A neighbor", "The mail carrier", "Grandma", "A kid down the street", "The soccer team", "Your best friend"];
     can.slice(0, 3).forEach(([t, ins], k) => {

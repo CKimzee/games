@@ -37,7 +37,16 @@ const KITCHEN = (() => {
     milkAndCookies: ["🥛", "Milk and Cookies", "treats"], brownieSundae: ["🍫", "Brownie Sundae", "treats"], cupcake: ["🧁", "Cupcake", "treats"],
     pinkCupcake: ["🧁", "Pink Cupcake", "treats"], pavlova: ["🍓", "Strawberry Cloud", "treats"], crepeStrawberry: ["🌯", "Strawberry Crepe", "treats"],
     caramelSundae: ["🍯", "Caramel Sundae", "treats"], breakfastPlate: ["🍽️", "Big Breakfast", "treats"],
-    shortcake: ["🍰", "Strawberry Shortcake", "treats"], trifle: ["🍨", "Trifle", "treats"], jamTart: ["🥧", "Jam Tart", "treats"]
+    shortcake: ["🍰", "Strawberry Shortcake", "treats"], chocCustard: ["🍮", "Chocolate Custard", "baked"], chocCoveredCustard: ["🍫", "Chocolate-Covered Custard", "treats"],
+    frostyMilk: ["🥛", "Frosty Milk", "drinks"], bananaSlushie: ["🍌", "Banana Slushie", "drinks"], frappe: ["🧋", "Chocolate Frappe", "drinks"], eggnog: ["🥛", "Eggnog", "drinks"],
+    berryBanana: ["🍹", "Berry-Banana Smoothie", "drinks"], cookieShake: ["🥤", "Cookies and Cream Shake", "drinks"],
+    strawberrySauce: ["🍓", "Strawberry Sauce", "mixes"], chocShavings: ["🍫", "Chocolate Shavings", "mixes"], cookieCrumbs: ["🍪", "Cookie Crumbs", "mixes"], powderedSugar: ["🌨️", "Powdered Sugar", "mixes"],
+    strawberrySundae: ["🍨", "Strawberry Sundae", "treats"], fancyCupcake: ["🧁", "Fancy Cupcake", "treats"], cookiesCream: ["🍨", "Cookies and Cream", "treats"], fancyPancakes: ["🥞", "Snowy Pancakes", "treats"],
+    snow: ["❄️", "Snow", "frozen"], snowCone: ["🍧", "Snow Cone", "treats"],
+    // silly surprises: things that go a little wrong (or right) when you try something funny
+    water: ["💧", "Puddle of Water", "silly"], burnt: ["⚫", "Burnt Crumbs", "silly"], meltedIceCream: ["🫠", "Ice Cream Puddle", "silly"], eggshellShake: ["🤢", "Crunchy Egg Smoothie", "silly"],
+    butterSplat: ["💥", "Butter Splatter", "silly"], frozenEgg: ["🥶", "Frozen Fried Egg", "silly"], playDough: ["🟢", "Play Dough", "silly"], bananaMush: ["🍼", "Banana Mush", "silly"],
+    iceCreamSoup: ["🥣", "Ice Cream Soup", "silly"], milkIce: ["🧊", "Milk Ice Cube", "silly"], trifle: ["🍨", "Trifle", "treats"], jamTart: ["🥧", "Jam Tart", "treats"]
   };
   const TOOLS = {
     hand:    ["✋", "Put together", "Drop one thing onto another on the counter"],
@@ -126,7 +135,40 @@ const KITCHEN = (() => {
     ["hand", ["friedEgg", "pancake"], "breakfastPlate"],
     ["hand", ["sponge", "sugaredBerries"], "shortcake"],
     ["hand", ["sponge", "custard"], "trifle"],
-    ["hand", ["crust", "jam"], "jamTart"]
+    ["hand", ["crust", "jam"], "jamTart"],
+    // chocolate custard two ways
+    ["oven", ["custardMix", "chocolate"], "chocCustard"],
+    ["hand", ["custard", "chocolate"], "chocCoveredCustard"],
+    // the blender takes raw things and made things
+    ["blender", ["ice", "milk"], "frostyMilk"],
+    ["blender", ["ice", "banana"], "bananaSlushie"],
+    ["blender", ["ice", "chocMilk"], "frappe"],
+    ["blender", ["milk", "egg"], "eggnog"],
+    ["blender", ["banana", "strawberry"], "berryBanana"],
+    ["blender", ["iceCream", "cookie"], "cookieShake"],
+    ["blender", ["strawberry"], "strawberrySauce"],
+    ["blender", ["chocolate"], "chocShavings"],
+    ["blender", ["cookie"], "cookieCrumbs"],
+    ["blender", ["sugar"], "powderedSugar"],
+    ["blender", ["ice"], "snow"],
+    ["hand", ["iceCream", "strawberrySauce"], "strawberrySundae"],
+    ["hand", ["cupcake", "chocShavings"], "fancyCupcake"],
+    ["hand", ["iceCream", "cookieCrumbs"], "cookiesCream"],
+    ["hand", ["pancake", "powderedSugar"], "fancyPancakes"],
+    ["hand", ["snow", "jam"], "snowCone"],
+    // silly surprises
+    ["oven", ["ice"], "water"],
+    ["pan", ["ice"], "water"],
+    ["freezer", ["water"], "ice"],
+    ["bowl", ["water", "flour"], "playDough"],
+    ["oven", ["iceCream"], "meltedIceCream"],
+    ["pan", ["iceCream"], "iceCreamSoup"],
+    ["freezer", ["meltedIceCream"], "iceCream"],
+    ["freezer", ["milk"], "milkIce"],
+    ["blender", ["egg"], "eggshellShake"],
+    ["blender", ["butter"], "butterSplat"],
+    ["freezer", ["friedEgg"], "frozenEgg"],
+    ["blender", ["banana"], "bananaMush"]
   ];
   // where each base ingredient is kept (more storage, like a fruit bowl or spice rack, can join later)
   const STORE = { flour: "pantry", sugar: "pantry", chocolate: "pantry", banana: "pantry", egg: "fridge", butter: "fridge", milk: "fridge", strawberry: "fridge", ice: "freezer" };
@@ -138,9 +180,29 @@ const KITCHEN = (() => {
     { at: 12, pantry: ["chocolate", "ice"], tools: ["blender"], say: "Chocolate, ice, and a blender!" },
     { at: 18, pantry: ["banana"], say: "Bananas!" }
   ];
+  // anything already baked that goes back in the oven alone comes out burnt
+  for (const id of Object.keys(ITEMS)) if (ITEMS[id][2] === "baked") RECIPES.push(["oven", [id], "burnt"]);
   const key = (tool, ins) => tool + ":" + ins.slice().sort().join("+");
+  // special things to say when something funny happens (by tool and what went in)
+  const SAY = {
+    "oven:ice": "The ice melted! Now it's just a puddle.",
+    "pan:ice": "Sizzle! The ice melted into a puddle.",
+    "freezer:water": "The puddle froze back into ice!",
+    "bowl:flour+water": "You made play dough! Fun to squish, not to eat.",
+    "oven:iceCream": "Oh no, the ice cream melted into a puddle!",
+    "pan:iceCream": "Ice cream soup! Warm, drippy and a little silly.",
+    "freezer:meltedIceCream": "Frozen again! Good as new.",
+    "freezer:milk": "A milk ice cube! Brrr.",
+    "blender:egg": "Crunch crunch! Nobody took the shell off first.",
+    "blender:butter": "SPLAT! Butter all over the kitchen.",
+    "freezer:friedEgg": "A frozen fried egg. Brrr! Not very tasty.",
+    "blender:banana": "Banana mush! Perfect for a baby.",
+    "blender:ice": "Whirr! The ice turned into fluffy snow."
+  };
+  const sayFor = (tool, ins, out) => SAY[key(tool, ins)] || (out === "burnt" ? "Oops! It was already baked. Now it's burnt crumbs!" : null);
   const BY = new Map(RECIPES.map(([t, ins, out]) => [key(t, ins), out]));
   const make = (tool, ins) => BY.get(key(tool, ins)) || null;
-  return { ITEMS, TOOLS, RECIPES, STORE, START, UNLOCKS, make, key };
+  const GOALS = [...new Set(RECIPES.map(r => r[2]))].filter(i => ITEMS[i][2] !== "pantry");   // everything there is to discover
+  return { ITEMS, TOOLS, RECIPES, STORE, START, UNLOCKS, GOALS, make, key, sayFor };
 })();
 if (typeof module !== "undefined") module.exports = KITCHEN;
