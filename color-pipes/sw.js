@@ -1,5 +1,5 @@
 // Keeps Color Pipes working offline. Bump VERSION whenever you upload new files.
-const VERSION = "color-pipes-v10";
+const VERSION = "color-pipes-v11";
 const PREFIX = "color-pipes-v"; // all games share one site, so only clear this game's own old copies
 const FILES = ["./", "index.html", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "puzzles.js", "levels.js"];
 
@@ -36,6 +36,11 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   if (MOVED) return;
   if (e.request.method !== "GET") return;
+  // the test page always loads straight from the web, so new test levels show up on the first open
+  if (/\/lab(-levels\.js|\.html)/.test(new URL(e.request.url).pathname)) {
+    e.respondWith(fetch(e.request, { cache: "no-store" }).catch(() => caches.match(e.request)));
+    return;
+  }
   e.respondWith(
     caches.open(VERSION).then(cache =>
       cache.match(e.request).then(cached => {
