@@ -34,6 +34,7 @@
   .btn:disabled { opacity: 0.4; }
   .btn.big { background: var(--gold); border-color: #d48f12; box-shadow: 0 4px 0 #b97a0c; font-size: 26px; padding: 14px 34px; color: #4a2a00; }
   .icon-btn { width: 46px; height: 46px; padding: 0; font-size: 22px; border-radius: 14px; }
+  .coins img.px, .pslot small img.px, #trashList img.px, #winCoins img.px, .shopBuy img.px { width: 1.1em; height: 1.1em; vertical-align: -0.18em; }
   .coins { background: var(--cream); border: 3px solid #e3b23c; border-radius: 999px; padding: 4px 14px; font-size: 20px; font-weight: 800; }
 
   /* ---------- home ---------- */
@@ -76,7 +77,9 @@
   .mach:disabled { cursor: default; }
   /* the fridge's shelves: one button per ingredient, stacked on the fridge door */
   .shelf { position: absolute; display: flex; align-items: center; justify-content: center; gap: 2px; padding: 0; background: rgba(255,250,240,0.9); border: 2px solid #9cc7d9; border-radius: 9px; cursor: pointer; box-shadow: 0 2px 0 rgba(0,0,0,0.15); }
-  .shelf { justify-content: space-evenly; }
+  .shelf { justify-content: space-evenly; display: none; }
+  #sceneUI.fridgeOpen .shelf { display: flex; }
+  #sceneUI.fridgeOpen .fridgeDoor { display: none; }
   .shelf img.px { height: 82%; width: auto; }
   .shelf .zap { position: static; transform: none; left: auto; bottom: auto; background: rgba(255,246,232,0.95); border: 2px solid #d9a66b; border-radius: 999px; font-size: max(9px, calc(var(--sceneW) * 0.018)); font-weight: 900; padding: 0 4px; white-space: nowrap; }
   .shelf.hint { animation: hint 0.8s ease-in-out 4; }
@@ -204,7 +207,7 @@
   <header>
     <button class="btn icon-btn" id="soundBtn" aria-label="Sound on or off">🔊</button>
     <h1 id="homeTitle">🥐 Merge Bakery</h1>
-    <div class="coins" id="homeCoins">🪙 0</div>
+    <div class="coins" id="homeCoins">0</div>
   </header>
   <div id="sceneWrap"><canvas id="front" width="192" height="120"></canvas><div id="frontNote"></div></div>
   <div id="homeBtns">
@@ -280,7 +283,7 @@
 
 <div class="overlay" id="levels"><div class="card">
   <div class="sticky"><h3 style="font-size:24px">🗺️ Levels</h3><button class="btn" id="levelsClose">Close</button></div>
-  <p style="font-size:15px">Replay a level and beat your best to earn more 🪙.</p>
+  <p style="font-size:15px" id="moreCoins">Replay a level and beat your best to earn more coins.</p>
   <div id="levelGrid"></div>
 </div></div>
 
@@ -305,7 +308,7 @@
 
 <div class="overlay" id="shop"><div class="card">
   <div class="sticky"><h3 style="font-size:24px">🎨 Fix up the bakery</h3><button class="btn" id="shopClose">Close</button></div>
-  <div class="coins" id="shopCoins">🪙 0</div>
+  <div class="coins" id="shopCoins">0</div>
   <div id="shopList" style="display:flex;flex-direction:column;gap:8px;width:100%"></div>
 </div></div>
 
@@ -414,6 +417,7 @@
     { id: "chimney", e: "💨", name: "Brick oven chimney",  about: "Puffs of bread-smelling smoke", cost: 420 },
     { id: "gold",    e: "🏆", name: "Golden star",         about: "Best Bakery in Town!", cost: 600 },
     // inside the café (you'll see these while you play)
+    { id: "pinkfridge", inside: 1, e: "🩷", name: "Pink fridge",        about: "Paint the fridge a sweet pink", cost: 100 },
     { id: "bunting",    inside: 1, e: "🎏", name: "Bunting flags",      about: "Colorful flags across the ceiling", cost: 120 },
     { id: "painting",   inside: 1, e: "🖼️", name: "A painting",         about: "A sunny landscape for the wall", cost: 160 },
     { id: "plant",      inside: 1, e: "🪴", name: "Hanging plant",      about: "Leafy and gently swaying", cost: 190 },
@@ -435,7 +439,8 @@
     $("frontNote").textContent = owned.length ? "" : "Earn coins in levels to fix up your bakery!";
   }
   window.addEventListener("resize", () => { if ($("home").classList.contains("on")) drawScene(); });
-  function showCoins() { $("homeCoins").textContent = `🪙 ${coins}`; $("shopCoins").textContent = `🪙 ${coins}`; }
+  const coinTag = n => [ICONS.img("coin"), ` ${n}`];
+  function showCoins() { $("homeCoins").replaceChildren(...coinTag(coins)); $("shopCoins").replaceChildren(...coinTag(coins)); }
   function openShop() {
     const list = $("shopList"); list.innerHTML = "";
     let lastSide = null;
@@ -445,9 +450,9 @@
       const row = document.createElement("div"); row.className = "shopItem" + (has(u.id) ? " owned" : "");
       const e = document.createElement("div"); e.className = "se"; e.textContent = u.e;
       const t = document.createElement("div"); t.className = "st"; t.textContent = u.name; const sm = document.createElement("small"); sm.textContent = u.about; t.appendChild(sm);
-      const b = document.createElement("button"); b.className = "btn";
+      const b = document.createElement("button"); b.className = "btn shopBuy";
       if (has(u.id)) { b.textContent = "✓ Done"; b.disabled = true; }
-      else { b.textContent = `🪙 ${u.cost}`; b.disabled = coins < u.cost; b.onclick = () => buy(u); }
+      else { b.replaceChildren(...coinTag(u.cost)); b.disabled = coins < u.cost; b.onclick = () => buy(u); }
       row.append(e, t, b); list.appendChild(row);
     });
     showCoins(); show("shop");
@@ -464,9 +469,9 @@
   function show(id, delay = 0) { const go = () => { $(id).classList.add("show"); popAt = performance.now(); }; delay ? setTimeout(go, delay) : go(); }
   const hide = id => $(id).classList.remove("show");
   const TIPS = {
-    1:  ["bread4", "Welcome to the bakery!", "Tap the flour sack and the fridge to get ingredients (each tap uses ⚡1). Drag {flour} Flour onto {egg} Egg to make {bread1} Dough. Then merge: two Doughs make a {bread2} Pretzel. Each customer's bubble shows what they want and how it starts. Tap 📖 any time for the recipes."],
+    1:  ["bread4", "Welcome to the bakery!", "Tap the flour sack, and open the fridge for eggs, to get ingredients (each one uses ⚡1). Drag {flour} Flour onto {egg} Egg to make {bread1} Dough. Then merge: two Doughs make a {bread2} Pretzel. Each customer's bubble shows what they want and how it starts. Tap 📖 any time for the recipes."],
     3:  ["✨", "3 for 2!", "Put three matching treats side by side, then drag one onto another: you get TWO of the next treat. Saving up for three takes room on the board, but it saves ⚡."],
-    5:  ["sweets1", "Sugar + butter", "The sugar jar is open! {sugar} Sugar + {butter} Butter = {sweets1} Cookie. The fridge now has a shelf for eggs and a shelf for butter: tap whichever you need."],
+    5:  ["sweets1", "Sugar + butter", "The sugar jar is open! {sugar} Sugar + {butter} Butter = {sweets1} Cookie. Tap the fridge to open it: there's a shelf for eggs and a shelf for butter now. Take whichever you need."],
     11: ["breakfast1", "Sharing the flour", "{flour} Flour + {milk} Milk makes {breakfast1} Batter for pancakes. Flour now goes into two recipes, so plan which one gets it!"],
     17: ["⏳", "In a hurry", "Some customers can't wait long. The ⏳ number is how many more taps they'll wait. Mixing, merging and serving don't use up their patience."],
     23: ["drinks1", "Coffee time", "{milk} Milk + {beans} Coffee Beans = {drinks1} Coffee. Now milk is wanted by batter AND coffee."],
@@ -724,22 +729,34 @@
       ui.appendChild(b);
     });
     [0, 1, 2].forEach(k => { const z = document.createElement("div"); z.className = "custZone"; z.dataset.k = k; ui.appendChild(z); });
-    // the fridge: a shelf button for each ingredient this level uses
+    // the fridge: tap it to open the door, then take what you need from the shelf buttons inside
     const sh = shelvesOf();
+    if (sh.length) {
+      const f = document.createElement("button"); f.className = "mach fridgeDoor"; f.dataset.m = B.SPOT.fridge; f.dataset.g = "door";
+      f.setAttribute("aria-label", "Open the fridge"); f.onclick = () => openFridge(); ui.appendChild(f);
+    }
     sh.forEach(([m, g], j) => {
       const b = document.createElement("button"); b.className = "mach shelf"; b.dataset.g = g; b.dataset.j = j; b.dataset.n = sh.length;
       b.setAttribute("aria-label", `Fridge: ${B.ING[m.shelf].name}`); b.appendChild(ICONS.img(m.shelf));
       const z = document.createElement("span"); z.className = "zap"; z.textContent = "⚡1"; b.appendChild(z);
-      b.onclick = () => tapMachine(g); ui.appendChild(b);
+      b.onclick = () => { tapMachine(g); openFridge(); }; ui.appendChild(b);
     });
+    closeFridge(true);
     placeSceneUI();
     syncCustomers(true);
   }
+  let fridgeTimer = 0;
+  function openFridge() {
+    if (finished) return;
+    CAFE.setFridgeOpen(true); $("sceneUI").classList.add("fridgeOpen");
+    clearTimeout(fridgeTimer); fridgeTimer = setTimeout(() => closeFridge(), 4000);   // the door swings shut a few seconds after the last tap
+  }
+  function closeFridge(now) { clearTimeout(fridgeTimer); CAFE.setFridgeOpen(false); $("sceneUI").classList.remove("fridgeOpen"); }
   // position the tap targets over the pixel art (scene pixels → percent)
   function placeSceneUI() {
     const pct = (v, of) => (100 * v / of) + "%";
     document.querySelectorAll(".shelf").forEach(b => {
-      const m = CAFE.machineBox(B.SPOT.fridge), n = +b.dataset.n, j = +b.dataset.j, gap = 2, top = m.y + 4, hh = (m.h - 10 - gap * (n - 1)) / Math.max(n, 3);
+      const m = CAFE.machineBox(B.SPOT.fridge), n = +b.dataset.n, j = +b.dataset.j, gap = 2, top = m.y + 9, hh = (m.h - 12 - gap * (n - 1)) / Math.max(n, 3);
       Object.assign(b.style, { left: pct(m.x + 5, CAFE.W), top: pct(top + j * (hh + gap) + (3 - Math.min(n, 3)) * hh / 2, CAFE.H), width: pct(m.w - 10, CAFE.W), height: pct(hh, CAFE.H) });
     });
     document.querySelectorAll(".mach:not(.shelf)").forEach(b => { const m = CAFE.machineBox(+b.dataset.m); Object.assign(b.style, { left: pct(m.x, CAFE.W), top: pct(m.y, CAFE.H), width: pct(m.w, CAFE.W), height: pct(m.h, CAFE.H) }); });
@@ -847,7 +864,7 @@
       const [ch, lv] = m.t !== undefined ? SOLVER.nameOf(m.t) : [];
       const find = (ch, lv, box, skip = []) => s.cells.findIndex((c, i) => c && !skip.includes(i) && (ch === "ing" ? c.ing === lv : c.ch === ch && c.lv === lv));
       const name = c => B.CHAINS[c.ch].names[c.lv - 1];
-      if (m.k === "tap") { const G = L.gens[m.g]; return hintOn([document.querySelector(`.mach[data-g="${m.g}"]`)], G.shelf ? `Tap the ${B.ING[G.shelf].name.toLowerCase()} shelf in the fridge.` : `Tap the ${B.SOURCES[G.k].name.toLowerCase()}.`); }
+      if (m.k === "tap") { const G = L.gens[m.g]; if (G.shelf) openFridge(); return hintOn([document.querySelector(G.shelf ? `.shelf[data-g="${m.g}"]` : `.mach[data-g="${m.g}"]`)], G.shelf ? `Tap the ${B.ING[G.shelf].name.toLowerCase()} shelf in the fridge.` : `Tap the ${B.SOURCES[G.k].name.toLowerCase()}.`); }
       if (m.k === "mix") { const [, a1] = SOLVER.nameOf(m.a), [, b1] = SOLVER.nameOf(m.b); const i = find("ing", a1), j = find("ing", b1); return hintOn([cells[i], cells[j]], `Mix ${B.ING[a1].name} with ${B.ING[b1].name}.`); }
       if (m.k === "serve") { const o = B.orders(s).find(({ k, o }) => o[0] === ch && o[1] === lv && B.waitLeft(s, k) === m.wait) || B.orders(s).find(({ o }) => o[0] === ch && o[1] === lv); if (o) return hintOn([document.querySelector(`.bubble[data-k="${o.k}"]`), cells[B.serveFrom(s, o.k)]], "Serve this customer!"); }
       if (m.k === "m3") { const i = find(ch, lv), j = find(ch, lv, false, [i]), k = find(ch, lv, false, [i, j]); return hintOn([cells[i], cells[j], cells[k]], `Line up these three ${name({ ch, lv })} and merge them: 3 for 2!`); }
@@ -874,11 +891,11 @@
       $("winTitle").textContent = st === 4 ? "Better than the computer! 🌟" : "Orders done! 🎉";
       $("winStars").innerHTML = [1, 2, 3].map(k => `<span class="${k <= Math.min(st, 3) ? "" : "off"}">⭐</span>`).join("") + (st === 4 ? "🌟" : "");
       $("winText").textContent = `You used ${used} ⚡ with ${s.energy} left over. ` + (st >= 3 ? (st === 4 ? `You beat the chef's plan of ${L.par}!` : "Perfect baking!") : `Use ${st === 2 ? L.par : par2()} or less for ${st === 2 ? "3" : "2"} stars.`);
-      $("winCoins").textContent = prev === 0 ? `+${earned} 🪙` : earned > 0 ? `New best! +${earned} 🪙 more` : `Your best here is ${prev} 🪙. Use less ⚡ to earn more!`;
+      rich($("winCoins"), prev === 0 ? `+${earned} {coin}` : earned > 0 ? `New best! +${earned} {coin} more` : `Your best here is ${prev} {coin}. Use less ⚡ to earn more!`);
       $("winNext").style.display = lvl < N ? "" : "none";
       show("win");
       if (!reduceMotion) for (let i = 0; i < 24; i++) {
-        const p = document.createElement("div"); p.className = "confetti"; const pk = ["bread4", "sweets4", "sweets1", "⭐", "🪙"][i % 5]; if (ICONS.has(pk)) p.appendChild(ICONS.img(pk)); else p.textContent = pk;
+        const p = document.createElement("div"); p.className = "confetti"; const pk = ["bread4", "sweets4", "sweets1", "⭐", "coin"][i % 5]; if (ICONS.has(pk)) p.appendChild(ICONS.img(pk)); else p.textContent = pk;
         p.style.left = Math.random() * 100 + "vw"; p.style.animationDuration = 2 + Math.random() * 2 + "s"; p.style.animationDelay = Math.random() * 0.6 + "s";
         document.body.appendChild(p); setTimeout(() => p.remove(), 5000);
       }
@@ -947,7 +964,7 @@
       if (P) {
         const lv = Math.min(readP(i, "unlocked", 1), N), st = Object.values(readP(i, "stars", {})).reduce((a, v) => a + Math.min(3, v), 0);
         const nm = document.createElement("b"), sm = document.createElement("small");
-        nm.textContent = CAFE.BAKERS[P.baker].name; sm.textContent = `Level ${lv} · ⭐ ${st} · 🪙 ${readP(i, "coins", 0)}`;
+        nm.textContent = CAFE.BAKERS[P.baker].name; sm.replaceChildren(`Level ${lv} · ⭐ ${st} · `, ...coinTag(readP(i, "coins", 0)));
         b.append(picture(P.baker), nm, sm); b.onclick = () => enter(i);
         const d = document.createElement("button"); d.className = "btn pdel"; d.textContent = "🗑️"; d.setAttribute("aria-label", "Delete this bakery"); d.onclick = () => askDelete(i);
         wrap.append(b, d);
@@ -975,7 +992,7 @@
       const get = (k, d) => { try { return x.data[k] !== undefined ? JSON.parse(x.data[k]) : d; } catch { return d; } };
       const stars = Object.values(get("stars", {})).reduce((a, v) => a + Math.min(3, v), 0);
       const nm = document.createElement("b"); nm.textContent = CAFE.BAKERS[x.baker].name;
-      info.append(nm, ` · Level ${Math.min(get("unlocked", 1), N)} · ⭐ ${stars} · 🪙 ${get("coins", 0)}`, document.createElement("br"), `Gone for good in ${days} day${days === 1 ? "" : "s"}`);
+      info.append(nm, ` · Level ${Math.min(get("unlocked", 1), N)} · ⭐ ${stars} · `, ...coinTag(get("coins", 0)), document.createElement("br"), `Gone for good in ${days} day${days === 1 ? "" : "s"}`);
       const b = document.createElement("button"); b.className = "btn"; b.textContent = "Bring back";
       b.onclick = () => {
         const to = profiles[x.slot] ? profiles.findIndex(z => !z) : x.slot;

@@ -290,13 +290,26 @@ const CAFE = (() => {
     R(x + 4, y + 15, 18, 10, "#c9ccd1"); R(x + 3, y + 15, 20, 2, "#e4e6ea"); R(x + 5, y + 24, 16, 1, "#9aa0a8");
     if (on) { R(x + 6, y + 15, 12, 2, "#fff4dc"); P(x + 8 + wob * 3, y + 14, "#fff4dc"); }
   }
+  // the fridge: mint green, or pink once the "Pink fridge" is bought; tap it and the door swings open to show the shelves
+  let fridgeOpen = false;
   function fridge(cx, t, on) {
-    const x = cx - 15, y = 64;
-    R(x, y, 30, 40, "#8fd3c1"); R(x, y, 30, 2, "#b8e6d9"); R(x + 29, y, 1, 40, "#6bb3a1"); R(x, y + 39, 30, 1, "#5a9c8b");
-    R(x + 1, y + 14, 28, 1, "#6bb3a1");
-    R(x + 24, y + 4, 2, 8, "#e8f5f1"); R(x + 24, y + 18, 2, 14, "#e8f5f1");
-    R(x + 5, y + 20, 5, 5, "#f2b134"); R(x + 6, y + 21, 3, 3, "#f9d27a");        // a magnet
+    const x = cx - 15, y = 64, pink = has("pinkfridge");
+    const [body, light, shade, dark] = pink ? ["#f4a9c6", "#fbd3e2", "#d97ea3", "#b9628a"] : ["#8fd3c1", "#b8e6d9", "#6bb3a1", "#5a9c8b"];
     R(x + 4, y - 4, 16, 4, "#d9c3a0"); for (let k = 0; k < 3; k++) R(x + 5 + k * 5, y - 6, 4, 3, "#fff8ea");   // eggs on top
+    if (fridgeOpen) {
+      // the cabinet with the light on inside, shelves across, and the door swung out to the left
+      R(x, y, 30, 40, body); R(x, y, 30, 2, light); R(x + 29, y, 1, 40, shade); R(x, y + 39, 30, 1, dark);
+      R(x + 2, y + 3, 26, 35, "#f4fbff"); R(x + 2, y + 3, 26, 2, "#ffffff"); R(x + 27, y + 3, 1, 35, "#d6e6ee");
+      for (const yy of [y + 15, y + 27]) { R(x + 2, yy, 26, 1, "#bcd3de"); R(x + 2, yy + 1, 26, 1, "#e2eef3"); }
+      R(x - 7, y + 1, 7, 38, body); R(x - 7, y + 1, 1, 38, dark); R(x - 1, y + 1, 1, 38, shade);
+      R(x - 5, y + 18, 2, 12, light);
+      return;
+    }
+    R(x, y, 30, 40, body); R(x, y, 30, 2, light); R(x + 29, y, 1, 40, shade); R(x, y + 39, 30, 1, dark);
+    R(x + 1, y + 14, 28, 1, shade);
+    R(x + 24, y + 4, 2, 8, light); R(x + 24, y + 18, 2, 14, light);
+    if (pink) { R(x + 5, y + 20, 5, 5, "#e04f86"); R(x + 6, y + 21, 3, 3, "#ffffff"); P(x + 7, y + 22, "#e04f86"); }   // a pink-and-white magnet
+    else { R(x + 5, y + 20, 5, 5, "#f2b134"); R(x + 6, y + 21, 3, 3, "#f9d27a"); }        // a magnet
     if (on) { ctx.globalAlpha = 0.35; R(x + 2, y + 16, 22, 22, "#e8fbff"); ctx.globalAlpha = 1; }
   }
   function espresso(cx, t, on) {
@@ -503,6 +516,7 @@ const CAFE = (() => {
     machineBox: i => ({ x: MACHINE_X[i] - 17, y: { oven: 70, mixer: 72, fridge: 58, espresso: 68, sack: 74, jar: 76, grinder: 68 }[machines[i]] ?? 72, w: 34, h: 34 + ({ fridge: 46 - 34 }[machines[i]] || 0) }),
     init(canvas) { mainCtx = ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false; requestAnimationFrame(frame); },
     setFlair(list) { flair = new Set(list); },
+    setFridgeOpen(v) { fridgeOpen = !!v; },
     BAKERS, portrait,
     setBaker(id) { look = BAKERS[id] || BAKERS.maple; },
     storefront,
