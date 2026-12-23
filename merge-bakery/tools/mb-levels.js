@@ -1,7 +1,7 @@
 // Builds Merge Bakery's 60 recipe levels (levels.js). Run: node tools/mb-levels.js   (takes several minutes)
 //
-// Each level: a board size, pantry sources (flour sack, sugar jar, coffee grinder, and a fridge that goes round a
-// fixed rotation of eggs, milk and butter), a line of customers (some in a hurry) and, later, leftovers on the
+// Each level: a board size, pantry sources (flour sack, sugar jar, coffee grinder, and a fridge with a shelf for
+// each of eggs, milk and butter), a line of customers (some in a hurry) and, later, leftovers on the
 // board. solver.js finds par (fewest ⚡). A "one-step thinker" (the same solver keeping only its single best idea
 // each step) is the yardstick: of several candidates, the one where looking ahead pays off most is kept.
 //
@@ -40,10 +40,9 @@ function make(sp, attempt) {
   const ings = new Set(); S.RECIPES.forEach(([a, b, ch]) => { if (sp.chains.includes(ch)) { ings.add(a); ings.add(b); } });
   const gens = [];
   for (const i of ["flour", "sugar", "beans"]) if (ings.has(i)) gens.push({ k: SRC[i], seq: Array(400).fill(i) });
-  const fridgeItems = [...new Set(sp.chains.map(ch => FRIDGE_FOR[ch]))];
-  let cyc = fridgeItems.slice(); while (cyc.length < Math.min(5, fridgeItems.length + 2)) cyc.push(pick(fridgeItems));
-  for (let i = cyc.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [cyc[i], cyc[j]] = [cyc[j], cyc[i]]; }
-  gens.push({ k: "fridge", seq: Array.from({ length: 400 }, (_, i) => cyc[i % cyc.length]), cycle: cyc });
+  // the fridge has a shelf for each ingredient the level's recipes use (eggs, milk, butter): tap the one you need
+  const fridgeItems = ["egg", "milk", "butter"].filter(i => sp.chains.some(ch => FRIDGE_FOR[ch] === i));
+  fridgeItems.forEach(i => gens.push({ k: "fridge", shelf: i, seq: Array(400).fill(i) }));
   const orders = [];
   for (let k = 0; k < sp.orders; k++) {
     const ch = (sp.fresh && k === 0 && INTRO[sp.newest] === sp.n) || (sp.chains.length > 1 && R() < (sp.fresh ? 0.45 : 0.3)) ? sp.newest : pick(sp.chains);
@@ -54,15 +53,6 @@ function make(sp, attempt) {
   }
   // the showpiece customers come somewhere after the first, never in a hurry
   for (const lv of sp.show) orders.splice(1 + Math.floor(R() * orders.length), 0, [pick(sp.chains), lv]);
-  if (sp.show.length) {
-    // a showpiece needs lots of one ingredient: the fridge's rotation leans toward what the orders need
-    const want = {}; fridgeItems.forEach(i => (want[i] = 0.3));
-    orders.forEach(o => { want[FRIDGE_FOR[o[0]]] += Math.pow(1.5, o[1] - 1); });
-    const total = Object.values(want).reduce((a, x) => a + x, 0), LEN = 6;
-    cyc = fridgeItems.map(i => [i, Math.max(1, Math.round(LEN * want[i] / total))]).flatMap(([i, k]) => Array(k).fill(i));
-    for (let i = cyc.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [cyc[i], cyc[j]] = [cyc[j], cyc[i]]; }
-    const f = gens[gens.length - 1]; f.cycle = cyc; f.seq = Array.from({ length: 400 }, (_, i) => cyc[i % cyc.length]);
-  }
   const items = [];
   if (sp.leftovers) {
     const spots = []; for (let r = 1; r < sp.h; r++) for (let c = 0; c < sp.w; c++) spots.push([r, c]);
@@ -115,7 +105,7 @@ for (let n = 1; n <= COUNT; n++) {
   L.par = best.par; if (best.grow !== 1.5) L.grow = best.grow; else delete L.grow;
   L.energy = Math.ceil(L.par * (n < 10 ? 1.7 : n < 30 ? 1.5 : 1.4)) + 3;
   levels.push(L);
-  console.log(`L${n}: grow ${L.grow || 1.5} ${L.w}x${L.h} ${L.chains.join("+")}${sp.fresh ? " (eased)" : ""} | orders ${L.orders.map(o => o[0].slice(0, 5) + o[1] + (o[2] ? "⏳" + o[2] : "")).join(" ")} | fridge ${L.gens[L.gens.length - 1].cycle.join(",")} | par ${L.par} one-step ${best.quick ?? "can't finish"} energy ${L.energy} (${Math.round((Date.now() - t0) / 1000)}s)`);
+  console.log(`L${n}: grow ${L.grow || 1.5} ${L.w}x${L.h} ${L.chains.join("+")}${sp.fresh ? " (eased)" : ""} | orders ${L.orders.map(o => o[0].slice(0, 5) + o[1] + (o[2] ? "⏳" + o[2] : "")).join(" ")} | par ${L.par} one-step ${best.quick ?? "can't finish"} energy ${L.energy} (${Math.round((Date.now() - t0) / 1000)}s)`);
 }
 fs.writeFileSync(process.env.OUT || path.join(__dirname, "..", "levels.js"),
   "// Merge Bakery recipe levels, made by tools/mb-levels.js. par = fewest ⚡ the solver found.\n" +

@@ -74,6 +74,14 @@
   .mach { position: absolute; background: none; border: none; padding: 0; border-radius: 10px; cursor: pointer; }
   .mach .zap { position: absolute; left: 50%; bottom: -2px; transform: translateX(-50%); background: rgba(255,246,232,0.92); border: 2px solid #d9a66b; border-radius: 999px; font-size: max(10px, calc(var(--sceneW) * 0.022)); font-weight: 900; padding: 0 6px; white-space: nowrap; }
   .mach:disabled { cursor: default; }
+  /* the fridge's shelves: one button per ingredient, stacked on the fridge door */
+  .shelf { position: absolute; display: flex; align-items: center; justify-content: center; gap: 2px; padding: 0; background: rgba(255,250,240,0.9); border: 2px solid #9cc7d9; border-radius: 9px; cursor: pointer; box-shadow: 0 2px 0 rgba(0,0,0,0.15); }
+  .shelf { justify-content: space-evenly; }
+  .shelf img.px { height: 82%; width: auto; }
+  .shelf .zap { position: static; transform: none; left: auto; bottom: auto; background: rgba(255,246,232,0.95); border: 2px solid #d9a66b; border-radius: 999px; font-size: max(9px, calc(var(--sceneW) * 0.018)); font-weight: 900; padding: 0 4px; white-space: nowrap; }
+  .shelf.hint { animation: hint 0.8s ease-in-out 4; }
+  .shelf:active { transform: translateY(1px); }
+  #game.relaxed .shelf .zap { display: none; }
   .mach.hint { animation: hint 0.8s ease-in-out 4; }
   .mach:active:not(:disabled) { transform: translateY(1px); }
   .bubble { position: absolute; transform: translate(-50%, -100%); background: #fff; border: 3px solid #4a2c17; border-radius: 12px; padding: 2px 6px 1px; text-align: center; cursor: pointer; transition: transform 0.15s; min-width: calc(var(--sceneW) * 0.13); }
@@ -458,7 +466,7 @@
   const TIPS = {
     1:  ["bread4", "Welcome to the bakery!", "Tap the flour sack and the fridge to get ingredients (each tap uses ⚡1). Drag {flour} Flour onto {egg} Egg to make {bread1} Dough. Then merge: two Doughs make a {bread2} Pretzel. Each customer's bubble shows what they want and how it starts. Tap 📖 any time for the recipes."],
     3:  ["✨", "3 for 2!", "Put three matching treats side by side, then drag one onto another: you get TWO of the next treat. Saving up for three takes room on the board, but it saves ⚡."],
-    5:  ["sweets1", "Sugar + butter", "The sugar jar is open! {sugar} Sugar + {butter} Butter = {sweets1} Cookie. The fridge now hands out eggs AND butter, in the order shown on its card."],
+    5:  ["sweets1", "Sugar + butter", "The sugar jar is open! {sugar} Sugar + {butter} Butter = {sweets1} Cookie. The fridge now has a shelf for eggs and a shelf for butter: tap whichever you need."],
     11: ["breakfast1", "Sharing the flour", "{flour} Flour + {milk} Milk makes {breakfast1} Batter for pancakes. Flour now goes into two recipes, so plan which one gets it!"],
     17: ["⏳", "In a hurry", "Some customers can't wait long. The ⏳ number is how many more taps they'll wait. Mixing, merging and serving don't use up their patience."],
     23: ["drinks1", "Coffee time", "{milk} Milk + {beans} Coffee Beans = {drinks1} Coffee. Now milk is wanted by batter AND coffee."],
@@ -481,11 +489,11 @@
   function rich(el, str) { el.replaceChildren(...String(str).split(/\{([a-z]+[0-9]?)\}/).map((part, i) => (i % 2 && ICONS.has(part) ? ICONS.img(part) : document.createTextNode(i % 2 ? `{${part}}` : part)))); }
   // ---------- relaxed baking: a big board, every machine, no ⚡ limit, no stars or coins, customers who never rush ----------
   let found = new Set();
-  const RELAX_FRIDGE = ["egg", "milk", "butter"];
-  const relaxSeq = (k, from, to) => Array.from({ length: to - from }, (_, i) => k === "sack" ? "flour" : k === "jar" ? "sugar" : k === "grinder" ? "beans" : RELAX_FRIDGE[(from + i) % 3]);
+  const SOURCE_ING = { sack: "flour", jar: "sugar", grinder: "beans" };
+  const relaxSeq = (m, from, to) => Array(to - from).fill(m.shelf || SOURCE_ING[m.k]);
   function relaxLevel() {
     return { n: 0, relaxed: true, w: 6, h: 7, chains: Object.keys(B.CHAINS), triple: true, items: [], orders: [], par: 0, energy: 1e9,
-      gens: ["sack", "jar", "fridge", "grinder"].map(k => ({ k, seq: relaxSeq(k, 0, 600) })) };
+      gens: [{ k: "sack" }, { k: "jar" }, { k: "fridge", shelf: "egg" }, { k: "fridge", shelf: "milk" }, { k: "fridge", shelf: "butter" }, { k: "grinder" }].map(m => ({ ...m, seq: relaxSeq(m, 0, 600) })) };
   }
   // the next customer's order: mostly small and middling treats, now and then a big showpiece
   const RELAX_WEIGHTS = [10, 14, 14, 12, 9, 6, 4];
@@ -500,7 +508,7 @@
     s.energy = 1e9; s.nextId = s.nextId || 100;
     while (s.queue.length < 3) s.queue.push(relaxOrder());
     s.seats.forEach((o, k) => { if (!o) { const q = s.queue.shift(); s.seats[k] = q.slice(); s.queue.push(relaxOrder()); } });
-    L.gens.forEach((m, g) => { if (s.taps[g] > m.seq.length - 100) m.seq.push(...relaxSeq(m.k, m.seq.length, m.seq.length + 600)); });
+    L.gens.forEach((m, g) => { if (s.taps[g] > m.seq.length - 100) m.seq.push(...relaxSeq(m, m.seq.length, m.seq.length + 600)); });
   }
   // remember every treat ever made; in relaxed baking, a first one gets a little fanfare
   function noteFound() {
@@ -514,7 +522,8 @@
     lvl = 0; L = relaxLevel(); history = []; sel = -1; finished = false;
     const g = fresh ? null : store.get("relax", null);
     if (g && g.cells && g.seats && g.cells.length === L.w * L.h) {
-      s = g; L.gens.forEach((m, i) => { while (m.seq.length < s.taps[i] + 100) m.seq.push(...relaxSeq(m.k, m.seq.length, m.seq.length + 600)); });
+      s = g; if (!s.taps || s.taps.length !== L.gens.length) s.taps = L.gens.map(() => 0);   // saved before the fridge had shelves
+      L.gens.forEach((m, i) => { while (m.seq.length < s.taps[i] + 100) m.seq.push(...relaxSeq(m, m.seq.length, m.seq.length + 600)); });
       say("Welcome back to your relaxed bakery!");
     } else { s = B.start(L); s.nextId = 100; s.served = 0; say("No ⚡ limit here. Bake as much as you like and see how far each treat goes!"); }
     relaxTopUp();
@@ -701,11 +710,13 @@
   let shown = [null, null, null], incoming = -1, flyTimer = null;
   const seedFor = id => lvl * 131 + id * 17 + 3;
   const genAt = spot => L.gens.findIndex(g => B.SPOT[g.k] === spot);
+  const shelvesOf = () => L.gens.map((g, i) => [g, i]).filter(([g]) => g.k === "fridge");
   function setupCafe() {
     CAFE.setMachines(SPOTS, SPOTS.map((k, i) => genAt(i) >= 0)); CAFE.setFlair(owned);
     CAFE.clear(); CAFE.placeBaker(73); shown = [null, null, null]; incoming = -1;
     const ui = $("sceneUI"); ui.innerHTML = "";
     SPOTS.forEach((k, i) => {
+      if (k === "fridge" && genAt(i) >= 0) return;   // the fridge gets its shelf buttons below
       const g = genAt(i), b = document.createElement("button"); b.className = "mach"; b.dataset.m = i; b.dataset.g = g;
       b.setAttribute("aria-label", g >= 0 ? B.SOURCES[k].name : "Not in this level");
       b.disabled = g < 0;
@@ -713,15 +724,25 @@
       ui.appendChild(b);
     });
     [0, 1, 2].forEach(k => { const z = document.createElement("div"); z.className = "custZone"; z.dataset.k = k; ui.appendChild(z); });
-    // recipe card above the fridge (the others always give the same thing)
-    L.gens.forEach((m, g) => { if (m.k !== "fridge") return; const p = document.createElement("div"); p.className = "preview"; p.dataset.m = B.SPOT[m.k]; p.dataset.g = g; ui.appendChild(p); });
+    // the fridge: a shelf button for each ingredient this level uses
+    const sh = shelvesOf();
+    sh.forEach(([m, g], j) => {
+      const b = document.createElement("button"); b.className = "mach shelf"; b.dataset.g = g; b.dataset.j = j; b.dataset.n = sh.length;
+      b.setAttribute("aria-label", `Fridge: ${B.ING[m.shelf].name}`); b.appendChild(ICONS.img(m.shelf));
+      const z = document.createElement("span"); z.className = "zap"; z.textContent = "⚡1"; b.appendChild(z);
+      b.onclick = () => tapMachine(g); ui.appendChild(b);
+    });
     placeSceneUI();
     syncCustomers(true);
   }
   // position the tap targets over the pixel art (scene pixels → percent)
   function placeSceneUI() {
     const pct = (v, of) => (100 * v / of) + "%";
-    document.querySelectorAll(".mach").forEach(b => { const m = CAFE.machineBox(+b.dataset.m); Object.assign(b.style, { left: pct(m.x, CAFE.W), top: pct(m.y, CAFE.H), width: pct(m.w, CAFE.W), height: pct(m.h, CAFE.H) }); });
+    document.querySelectorAll(".shelf").forEach(b => {
+      const m = CAFE.machineBox(B.SPOT.fridge), n = +b.dataset.n, j = +b.dataset.j, gap = 2, top = m.y + 4, hh = (m.h - 10 - gap * (n - 1)) / Math.max(n, 3);
+      Object.assign(b.style, { left: pct(m.x + 5, CAFE.W), top: pct(top + j * (hh + gap) + (3 - Math.min(n, 3)) * hh / 2, CAFE.H), width: pct(m.w - 10, CAFE.W), height: pct(hh, CAFE.H) });
+    });
+    document.querySelectorAll(".mach:not(.shelf)").forEach(b => { const m = CAFE.machineBox(+b.dataset.m); Object.assign(b.style, { left: pct(m.x, CAFE.W), top: pct(m.y, CAFE.H), width: pct(m.w, CAFE.W), height: pct(m.h, CAFE.H) }); });
     document.querySelectorAll(".preview").forEach(p => { const m = CAFE.machineBox(+p.dataset.m); Object.assign(p.style, { left: pct(m.x + m.w / 2, CAFE.W), top: pct(m.y + 1, CAFE.H) }); });
     document.querySelectorAll(".custZone").forEach(z => { const k = +z.dataset.k; Object.assign(z.style, { left: pct(CAFE.SEAT_X[k] - 9, CAFE.W), top: pct(38, CAFE.H), width: pct(18, CAFE.W), height: pct(30, CAFE.H) }); });
     renderBubbles();
@@ -774,7 +795,7 @@
     const n = B.tap(s, L, g);
     if (!n) { sfx.nope(); shake(btn); say("The board is full! Merge treats or toss some in the 🗑️."); return; }
     const to = n.spawned, made = n.cells[to];
-    CAFE.walkTo(g).then(() => setTimeout(() => CAFE.bakerHome(), 600));
+    CAFE.walkTo(B.SPOT[L.gens[g].k]).then(() => setTimeout(() => CAFE.bakerHome(), 600));
     incoming = to; commit(n, sfx.bake);
     say(`From the ${B.SOURCES[L.gens[g].k].name.toLowerCase()}: ${nameOf(made)} ${tag(made)}`);
     const fly = $("fly"), a = btn.getBoundingClientRect(), c = cells[to].getBoundingClientRect();
@@ -826,7 +847,7 @@
       const [ch, lv] = m.t !== undefined ? SOLVER.nameOf(m.t) : [];
       const find = (ch, lv, box, skip = []) => s.cells.findIndex((c, i) => c && !skip.includes(i) && (ch === "ing" ? c.ing === lv : c.ch === ch && c.lv === lv));
       const name = c => B.CHAINS[c.ch].names[c.lv - 1];
-      if (m.k === "tap") return hintOn([document.querySelector(`.mach[data-g="${m.g}"]`)], `Tap the ${B.SOURCES[L.gens[m.g].k].name.toLowerCase()}.`);
+      if (m.k === "tap") { const G = L.gens[m.g]; return hintOn([document.querySelector(`.mach[data-g="${m.g}"]`)], G.shelf ? `Tap the ${B.ING[G.shelf].name.toLowerCase()} shelf in the fridge.` : `Tap the ${B.SOURCES[G.k].name.toLowerCase()}.`); }
       if (m.k === "mix") { const [, a1] = SOLVER.nameOf(m.a), [, b1] = SOLVER.nameOf(m.b); const i = find("ing", a1), j = find("ing", b1); return hintOn([cells[i], cells[j]], `Mix ${B.ING[a1].name} with ${B.ING[b1].name}.`); }
       if (m.k === "serve") { const o = B.orders(s).find(({ k, o }) => o[0] === ch && o[1] === lv && B.waitLeft(s, k) === m.wait) || B.orders(s).find(({ o }) => o[0] === ch && o[1] === lv); if (o) return hintOn([document.querySelector(`.bubble[data-k="${o.k}"]`), cells[B.serveFrom(s, o.k)]], "Serve this customer!"); }
       if (m.k === "m3") { const i = find(ch, lv), j = find(ch, lv, false, [i]), k = find(ch, lv, false, [i, j]); return hintOn([cells[i], cells[j], cells[k]], `Line up these three ${name({ ch, lv })} and merge them: 3 for 2!`); }
@@ -878,7 +899,7 @@
   }
 
   // ---------- buttons ----------
-  $("playBtn").onclick = () => { const g = store.get("game", null); if (g && g.n === Math.min(unlocked, N) && g.s && g.s.seats && g.s.w) { resume(g); } else startLevel(Math.min(unlocked, N)); };
+  $("playBtn").onclick = () => { const g = store.get("game", null); if (g && g.n === Math.min(unlocked, N) && g.s && g.s.seats && g.s.w && g.s.taps && g.s.taps.length === LEVELS[g.n - 1].gens.length) { resume(g); } else startLevel(Math.min(unlocked, N)); };
   function resume(g) { lvl = g.n; L = LEVELS[lvl - 1]; s = g.s; history = []; sel = -1; finished = false; $("game").classList.remove("relaxed"); $("mRestart").textContent = "⟲ Start this level over"; $("lvlTitle").textContent = `Level ${lvl}`; say("Welcome back!"); screen("game"); buildBoard(); setupCafe(); render(); layout(); }
   $("levelsBtn").onclick = openLevels;
   $("shopBtn").onclick = openShop;

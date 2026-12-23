@@ -1,7 +1,7 @@
 // Merge Bakery solver (recipes). Used by the level builder (tools/mb-levels.js) and the game's 💡 hint. Pantry sources give ingredients; two different ingredients combine
 // into the first treat of a chain; from there it's merging as usual (2 → 1, 3 side by side → 2).
-//   Sources: flour sack (flour), sugar jar (sugar), coffee grinder (beans), fridge (eggs, milk and butter in a
-//   set rotation for the level, shown on its recipe card).
+//   Sources: flour sack (flour), sugar jar (sugar), coffee grinder (beans), and the fridge's shelves (eggs, milk,
+//   butter), each its own source.
 //   Recipes: flour + egg → dough (bread)   · sugar + butter → cookie dough (sweets)
 //            flour + milk → batter (breakfast) · milk + beans → coffee (drinks)
 // Like solver.js, positions don't matter: a position is how many of each thing, how far each source has gone,
