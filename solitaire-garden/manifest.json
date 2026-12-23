@@ -1,6 +1,6 @@
 {
   "name": "Solitaire Garden",
-  "short_name": "Solitaire",
+  "short_name": "Solitaire Garden",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

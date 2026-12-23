@@ -1,6 +1,6 @@
 {
   "name": "Merge Bakery",
-  "short_name": "Bakery",
+  "short_name": "Merge Bakery",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

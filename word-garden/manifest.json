@@ -1,6 +1,6 @@
 {
   "name": "Word Garden",
-  "short_name": "Words",
+  "short_name": "Word Garden",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

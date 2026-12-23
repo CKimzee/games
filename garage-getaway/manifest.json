@@ -1,6 +1,6 @@
 {
   "name": "Garage Getaway",
-  "short_name": "Garage",
+  "short_name": "Garage Getaway",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

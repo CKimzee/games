@@ -1,6 +1,6 @@
 {
   "name": "Gem Cascade",
-  "short_name": "Gems",
+  "short_name": "Gem Cascade",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

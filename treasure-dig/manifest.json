@@ -1,6 +1,6 @@
 {
   "name": "Treasure Dig",
-  "short_name": "Treasure",
+  "short_name": "Treasure Dig",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

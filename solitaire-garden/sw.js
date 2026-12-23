@@ -1,5 +1,5 @@
 // Keeps Solitaire Garden working offline. Bump VERSION whenever you upload new files.
-const VERSION = "solitaire-garden-v2";
+const VERSION = "solitaire-garden-v3";
 const PREFIX = "solitaire-garden-v"; // all games share one site, so only clear this game's own old copies
 const FILES = ["./", "index.html", "klondike.js", "deals.js", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
