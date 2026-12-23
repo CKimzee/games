@@ -1,5 +1,5 @@
 // Keeps Merge Bakery working offline. Bump VERSION whenever you upload new files.
-const VERSION = "merge-bakery-v27";
+const VERSION = "merge-bakery-v28";
 const PREFIX = "merge-bakery-v"; // all games share one site, so only clear this game's own old copies
 const FILES = ["./", "index.html", "bakery.js", "icons.js", "cafe.js", "solver.js", "levels.js", "manifest.json", "icon-180.png?v=2", "icon-192.png?v=2", "icon-512.png?v=2", "icon-maskable-512.png?v=2"];
 

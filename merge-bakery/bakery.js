@@ -10,6 +10,8 @@ const BAKERY = (() => {
     breakfast: { name: "Breakfast", items: ["🥣", "🥞", "🧇", "🍮", "🍦", "🍨", "🍌"], names: ["Batter", "Pancakes", "Waffle", "Custard", "Soft Serve", "Sundae", "Banana Split"] },
     drinks:    { name: "Drinks",    items: ["☕", "🍵", "🧊", "🧋", "🫗", "🥤", "🫖"], names: ["Coffee", "Latte", "Cold Brew", "Bubble Tea", "Espresso", "Milkshake", "Tea Party"] }
   };
+  // Secret 8th treats: never asked for, never shown in the book until made. Merging two 7s makes one.
+  const SECRET = { bread: ["👑", "Royal Crown Loaf"], sweets: ["🏰", "Castle Cake"], breakfast: ["🌈", "Rainbow Parfait"], drinks: ["🫖", "Golden Teapot"] };
   const ING = {
     flour:  { e: "🌾", name: "Flour" },
     sugar:  { e: "🍬", name: "Sugar" },
@@ -28,8 +30,8 @@ const BAKERY = (() => {
   };
   const SPOT = { sack: 0, jar: 1, fridge: 2, grinder: 3 };
   const recipeFor = (a, b, L) => { const r = RECIPES.find(([x, y, ch]) => L.chains.includes(ch) && ((a === x && b === y) || (a === y && b === x))); return r ? r[2] : null; };
-  const emoji = c => (c.ing ? ING[c.ing].e : CHAINS[c.ch].items[c.lv - 1]);
-  const name = c => (c.ing ? ING[c.ing].name : CHAINS[c.ch].names[c.lv - 1]);
+  const emoji = c => (c.ing ? ING[c.ing].e : c.lv > MAX ? SECRET[c.ch][0] : CHAINS[c.ch].items[c.lv - 1]);
+  const name = c => (c.ing ? ING[c.ing].name : c.lv > MAX ? SECRET[c.ch][1] : CHAINS[c.ch].names[c.lv - 1]);
   const preview = (s, L, g, k = 3) => L.gens[g].seq.slice(s.taps[g], s.taps[g] + k).map(i => ({ ing: i }));
   function start(L) {
     const cells = Array(L.w * L.h).fill(null);
@@ -60,7 +62,7 @@ const BAKERY = (() => {
     n.seats.forEach((o, k) => { if (o && o[3] != null && n.used > o[3]) n.gaveUp = k; });
     return n;
   }
-  const canMerge = (a, b) => isTreat(a) && isTreat(b) && a.ch === b.ch && a.lv === b.lv && a.lv < MAX;
+  const canMerge = (a, b) => isTreat(a) && isTreat(b) && a.ch === b.ch && a.lv === b.lv && a.lv <= MAX;   // two 7s make the secret 8th
   const canMix = (a, b, L) => a && b && a.ing && b.ing && a.ing !== b.ing && !!recipeFor(a.ing, b.ing, L);
   // the third treat for "3 for 2": a matching treat that, with the moved treat and the target, makes one
   // group of three touching side by side (a row, a column or an L) before the merge
@@ -99,6 +101,6 @@ const BAKERY = (() => {
   const won = s => s.queue.length === 0 && s.seats.every(o => !o);
   function anyMove(s, L) { return s.cells.some((a, i) => a && s.cells.some((b, j) => j !== i && (canMerge(a, b) || canMix(a, b, L)))); }
   const stuck = (s, L) => !won(s) && (s.gaveUp !== undefined || (s.energy <= 0 && !orders(s).some(({ k }) => serveFrom(s, k) >= 0) && !anyMove(s, L)));
-  return { MAX, CHAINS, ING, RECIPES, SOURCES, SPOT, recipeFor, emoji, name, preview, start, clone, orders, isTreat, isItem: c => !!c, waitLeft, landing, neighbors, tap, canMerge, canMix, thirdFor, move, serveFrom, serve, trash, won, stuck };
+  return { MAX, SECRET, CHAINS, ING, RECIPES, SOURCES, SPOT, recipeFor, emoji, name, preview, start, clone, orders, isTreat, isItem: c => !!c, waitLeft, landing, neighbors, tap, canMerge, canMix, thirdFor, move, serveFrom, serve, trash, won, stuck };
 })();
 if (typeof module !== "undefined") module.exports = BAKERY;

@@ -157,6 +157,7 @@
   #bookList .chain { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; font-size: 26px; margin: 2px 0 10px; }
   #bookList .chain img.px.unfound { filter: brightness(0) opacity(0.25); }
   #game.relaxed #hintBtn, #game.relaxed .mach .zap, #game.relaxed #line { display: none; }
+  #bookList .chain img.px.secret { filter: drop-shadow(0 0 4px gold); }
   #bookList .chain i { font-size: 14px; font-style: normal; opacity: 0.6; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .sticky { position: sticky; top: -20px; background: var(--cream); padding: 8px 0; z-index: 2; width: 100%; display: flex; justify-content: space-between; align-items: center; }
@@ -521,6 +522,8 @@
     s.cells.forEach(c => { if (c && c.ch !== undefined) { const k = c.ch + c.lv; if (!found.has(k)) { found.add(k); fresh.push(c); } } });
     if (!fresh.length) return;
     store.set("found", [...found]);
+    const secret = fresh.find(c => c.lv > B.MAX);
+    if (secret) { setTimeout(() => { say(`✨ A SECRET TREAT! You made the ${nameOf(secret)} ${tag(secret)}! It's in your recipe book now.`); sfx.win(); }, 60); return; }
     if (L.relaxed) { const c = fresh.sort((a, b) => b.lv - a.lv)[0]; setTimeout(() => { say(`New treat discovered: ${nameOf(c)} ${tag(c)}!`); if (c.lv >= 3) sfx.win(); }, 60); }
   }
   function startRelaxed(fresh) {
@@ -586,7 +589,7 @@
     if (s.mixed !== undefined) { cells[s.mixed].classList.add("pop", "spark"); delete s.mixed; }
     renderBubbles(); renderPreviews();
     // status
-    if (L.relaxed) { $("energy").textContent = "⚡ no limit"; $("energy").classList.remove("low"); $("target").textContent = `🧺 ${s.served || 0} served · ${found.size} of 28 treats found`; }
+    if (L.relaxed) { $("energy").textContent = "⚡ no limit"; $("energy").classList.remove("low"); $("target").textContent = `🧺 ${s.served || 0} served · ${[...found].filter(k => !k.endsWith("8")).length} of 28 treats found`; }
     else {
     $("energy").innerHTML = `⚡ <b>${s.energy}</b> left`; $("energy").classList.toggle("low", s.energy <= Math.max(3, L.energy * 0.1));
     $("target").textContent = (s.used <= L.par ? `⭐⭐⭐ ≤ ${L.par}` : s.used <= par2() ? `⭐⭐ ≤ ${par2()}` : "⭐") + ` · used ${s.used}`;
@@ -698,7 +701,9 @@
       const uses = B.RECIPES.filter(([x, y, chn]) => L.chains.includes(chn) && (x === c.ing || y === c.ing)).map(([x, y, chn]) => { const other = x === c.ing ? y : x; return `+ {${other}} ${B.ING[other].name} = {${chn}1} ${B.CHAINS[chn].names[0]}`; });
       say(`${tag(c)} ${nameOf(c)}: ${uses.length ? uses.join(", or ") : "not used in this level's recipes"}`); return;
     }
-    const ch = B.CHAINS[c.ch], next = c.lv < B.MAX ? `two make ${ch.names[c.lv]} {${c.ch}${c.lv + 1}}` : "the best in its chain!";
+    const ch = B.CHAINS[c.ch];
+    if (c.lv > B.MAX) { say(`${tag(c)} ${nameOf(c)}: a secret treat! Hardly anyone ever finds one.`); return; }
+    const next = c.lv < B.MAX ? `two make ${ch.names[c.lv]} {${c.ch}${c.lv + 1}}` : "the best in its chain!";
     say(`${tag(c)} ${nameOf(c)} (level ${c.lv} of ${B.MAX}): ${next}`);
   }
   function serveOrder(k, from) {
@@ -835,6 +840,8 @@
       const d = document.createElement("div"); rich(d, `{${a}} ${B.ING[a].name} + {${b}} ${B.ING[b].name} = {${ch}1} ${B.CHAINS[ch].names[0]}`);
       const row = document.createElement("div"); row.className = "chain";
       B.CHAINS[ch].names.forEach((nm, i) => { if (i) { const ar = document.createElement("i"); ar.textContent = "›"; row.appendChild(ar); } const im = ICONS.img(ch + (i + 1)), unfound = L.relaxed && !found.has(ch + (i + 1)); im.title = unfound ? "Not found yet" : nm; if (unfound) im.classList.add("unfound"); row.appendChild(im); });
+      // the secret 8th treat appears only once someone has made it: no outline before then
+      if (found.has(ch + 8)) { const ar = document.createElement("i"); ar.textContent = "›"; const im = ICONS.img(ch + 8); im.title = `${B.SECRET[ch][1]} (secret!)`; im.classList.add("secret"); row.append(ar, im); }
       $("bookList").append(d, row);
     });
     show("book");

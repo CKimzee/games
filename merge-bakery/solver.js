@@ -156,7 +156,9 @@ const nameOf = t => (isIng(t) ? ["ing", ING[t - NI]] : [CH[chOf(t)], lvOf(t) + 1
 // the game's position (board squares) as a solver position, so the hint can look ahead from there
 function fromGame(L, g) {
   const s = { inv: new Array(SIZE).fill(0), idx: g.taps.slice(), used: g.used, next: g.queue.length ? g.queue[0][2] : L.orders.length, seats: [], dl: [] };
-  g.cells.forEach(c => { if (c) s.inv[c.ing ? ing(c.ing) : id(c.ch, c.lv)]++; });
+  // a secret 8th treat is never needed; it only takes up a square, so count it as an ingredient this level never uses
+  const spare = ING.find(i => !RECIPES.some(r => L.chains.includes(r[2]) && (r[0] === i || r[1] === i)));
+  g.cells.forEach(c => { if (!c) return; if (c.lv > MAX) { s.inv[spare ? ing(spare) : id(c.ch, MAX)]++; return; } s.inv[c.ing ? ing(c.ing) : id(c.ch, c.lv)]++; });
   g.seats.forEach((o, k) => { s.seats[k] = o ? o[2] : -1; s.dl[k] = o && o[3] != null ? o[3] : Infinity; });
   return s;
 }
