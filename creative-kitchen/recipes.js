@@ -129,7 +129,7 @@ const KITCHEN = (() => {
     ["hand", ["crust", "jam"], "jamTart"]
   ];
   // where each base ingredient is kept (more storage, like a fruit bowl or spice rack, can join later)
-  const STORE = { flour: "pantry", sugar: "pantry", chocolate: "pantry", banana: "pantry", egg: "fridge", butter: "fridge", milk: "fridge", strawberry: "fridge", ice: "fridge" };
+  const STORE = { flour: "pantry", sugar: "pantry", chocolate: "pantry", banana: "pantry", egg: "fridge", butter: "fridge", milk: "fridge", strawberry: "fridge", ice: "freezer" };
   // the kitchen opens up as you discover things: start small so the first choices aren't overwhelming
   const START = { pantry: ["flour", "egg", "sugar", "butter"], tools: ["hand", "bowl", "oven"] };
   const UNLOCKS = [
