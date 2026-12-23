@@ -329,8 +329,19 @@
   const mark = () => { touched = true; };
   addEventListener("pointerdown", mark, { capture: true, passive: true, once: true });
   addEventListener("keydown", mark, { capture: true, passive: true, once: true });
+  // a Home Screen app often wakes up from memory instead of starting fresh, so look for a new version each time it comes back
+  const check = () => navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+  addEventListener("pageshow", e => { if (e.persisted) check(); });
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadOld || touched || Date.now() - opened > 15000) return;
+    if (!hadOld) return;
+    if (touched || Date.now() - opened > 15000) {
+      // in the middle of playing: offer the update instead of reloading out from under anyone (saved progress is kept)
+      if (document.getElementById("updateBtn")) return;
+      const b = document.createElement("button"); b.id = "updateBtn"; b.className = "btn"; b.textContent = "✨ Update";
+      b.setAttribute("aria-label", "Get the new version"); b.style.background = "#f4b740"; b.onclick = () => location.reload();
+      document.getElementById("count").before(b); return;
+    }
     let last = 0; try { last = +sessionStorage.getItem("quickUpdate") || 0; } catch {}
     if (Date.now() - last < 60000) return;   // never twice in a row
     try { sessionStorage.setItem("quickUpdate", String(Date.now())); } catch {}
