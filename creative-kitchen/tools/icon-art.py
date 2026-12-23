@@ -158,10 +158,10 @@ def _():
 
 @icon("sprinkles")
 def _():
-    g = G(); g.rect(5, 2, 10, 3, "h"); g.rect(6, 1, 9, 1, "h"); g.px(6, 2, "Z"); g.px(9, 2, "Z"); g.rect(5, 3, 10, 3, "e"); g.rect(4, 4, 11, 14, "i"); g.rect(4, 4, 11, 4, "e")
+    g = G(); g.rect(5, 2, 11, 3, "h"); g.rect(6, 1, 10, 1, "h"); g.px(6, 2, "Z"); g.px(8, 2, "Z"); g.px(10, 2, "Z"); g.rect(5, 3, 11, 3, "e"); g.rect(4, 4, 12, 14, "i"); g.rect(4, 4, 12, 4, "e")
     cols = "rpyxGOVr"; pts = [(5, 6), (8, 6), (10, 7), (6, 8), (9, 9), (5, 11), (7, 12), (10, 12), (6, 10), (8, 13)]
     for i, (x, y) in enumerate(pts): g.px(x, y, cols[i % len(cols)])
-    g.rect(11, 5, 11, 14, "g"); return g.outline().rows()
+    g.rect(12, 5, 12, 14, "g"); return g.outline().rows()
 
 @icon("honey")
 def _():
@@ -204,7 +204,9 @@ def _():
 def _():
     g = G()
     for x, top in [(5, 3), (8, 1), (11, 2), (14, 5)]: g.rect(x, top, x + 1 if x < 14 else x, 8, "u")   # fingers with gaps, so each one gets its own outline
-    g.rect(5, 8, 14, 14, "u"); g.poly([(1.6, 8), (3.4, 7.2), (5.5, 9.5), (5.5, 12.5), (4, 12)], "u"); g.shade("u", "m")
+    g.rect(5, 8, 14, 14, "u"); g.poly([(1.6, 8), (3.4, 7.2), (5.5, 9.5), (5.5, 12.5), (4, 12)], "u")
+    for x, y in [(14, 12), (14, 13), (14, 14), (13, 14)]: g.px(x, y, ".")     # the heel of the hand curves in toward the wrist
+    g.shade("u", "m")
     return g.outline().rows()
 
 # ---------------- write icons.js and a contact sheet ----------------
