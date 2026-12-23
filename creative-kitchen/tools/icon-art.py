@@ -314,6 +314,94 @@ B2 = {
 }
 for k, f in B2.items(): ART[k] = f()
 
+# ---------------- batch 3: baked things ----------------
+def recolor(rows, m): return ["".join(m.get(c, c) for c in r) for r in rows]
+def from_rows(rows):
+    g = G(); g.g = [list(r) for r in rows]; return g
+PIE, COOKIE, CROISSANT, LOAF, CUSTARD = bakery("sweets5"), bakery("sweets1"), bakery("bread4"), bakery("bread6"), bakery("breakfast4")
+def pie(fill, dark, alt=None):
+    rows = recolor(PIE, {"r": fill})
+    if alt:   # two fillings take turns between the lattice strips
+        rows = [r[:8] + r[8:].replace(fill, alt) for r in rows]
+    return rows
+def shell(top, dark, bits=(), dollops=False):
+    # the bakery pie's shape (curved tin bottom), with a brown pastry base and a smooth filling instead of a lattice
+    g = from_rows(recolor(PIE, {"h": "n", "e": "N", "r": top}))
+    g.ell(8, 5.7, 5.6, 2.3, top); g.rect(4, 7, 11, 7, top); g.rect(5, 8, 10, 8, dark if top != "u" else "C")
+    for x, y, c in bits: g.px(x, y, c)
+    if dollops:
+        g.ell(8, 5.4, 3.6, 1.8, "w"); g.rect(6, 4, 9, 4, "w"); g.px(8, 3, "w"); g.rect(5, 6, 10, 6, "h"); g.px(7, 4, "h")   # a swirl of whipped cream in the middle
+    return g.rows()
+def crumble(fruit, dark):
+    # a baking dish heaped with crumbly topping, the fruit bubbling up through the gaps; lumps mirror left and right
+    dish, rim = ("x", "g") if fruit == "r" else ("r", "E")
+    g = G(); g.rect(1, 9, 14, 12, dish); g.ell(8, 12, 7, 2, dish); g.rect(1, 9, 14, 9, rim)
+    g.ell(8, 8, 6.6, 2.2, "n"); g.ell(8, 6.5, 5, 2.6, "n")
+    for cx, cy in [(3, 7.6), (13, 7.6), (5.5, 6), (10.5, 6), (8, 4.6), (8, 7.4), (3.8, 5.6), (12.2, 5.6)]: g.ell(cx, cy, 2.1, 1.8, "n")
+    for x, y in [(4, 7), (11, 7), (7, 6), (8, 6)]: g.px(x, y, fruit); g.px(x, y + 1, dark)
+    for x, y in [(3, 6), (12, 6), (6, 4), (9, 4), (5, 8), (10, 8)]: g.px(x, y, "u")
+    for x, y in [(2, 8), (13, 8), (6, 6), (9, 6), (8, 3)]: g.px(x, y, "N")
+    return g.outline().rows()
+def cake(top, body, bits=(), line="w"):
+    g = G(); g.rect(1, 6, 14, 12, body); g.ell(8, 12, 7, 2, body); g.ell(8, 5.5, 7, 2.6, top)
+    g.rect(1, 9, 14, 9, line); g.ell(8, 12.4, 7, 1.6, body); g.shade(body, {"C": "o", "n": "N", "u": "C", "Y": "y"}.get(body, "N"))
+    for x, y, c in bits: g.px(x, y, c)
+    g.rect(0, 14, 15, 14, "h"); g.rect(1, 15, 14, 15, ".")
+    return g.outline().rows()
+def muffin(top, dark, bits=()):
+    g = G(); g.ell(8, 6, 6.6, 4.6, top); g.shade(top, dark); g.px(5, 3, "w") if top != "b" else g.px(5, 3, "N")
+    for x, y, c in bits: g.px(x, y, c)
+    g.poly([(2.5, 8.5), (13.5, 8.5), (12, 15), (4, 15)], "u")
+    for x in (5, 7, 8, 10): g.rect(x, 9, x, 14, "m")      # pleats placed evenly on both sides of the middle
+    g.rect(3, 8, 12, 8, "m")
+    return g.outline().rows()
+def slab(top, side, crack):
+    g = G(); g.poly([(1, 6), (9, 3), (15, 6), (7, 9)], top); g.poly([(1, 6), (7, 9), (7, 13), (1, 10)], side); g.poly([(7, 9), (15, 6), (15, 10), (7, 13)], crack[0])
+    for x, y in [(5, 6), (6, 6), (9, 5), (10, 6), (8, 7), (11, 5)]: g.px(x, y, crack[1])
+    return g.outline().rows()
+
+B3 = {
+  "crust":          lambda: shell("u", "C"),
+  "strawberryPie":  lambda: pie("r", "R"),
+  "applePie":       lambda: (lambda r: [("".join("G" if c == "C" and (x * 5 + y * 3) % 7 == 0 else c for x, c in enumerate(row))) for y, row in enumerate(r)])(pie("C", "o")),
+  "blueberryPie":   lambda: pie("x", "X"),
+  "berryPie":       lambda: pie("r", "R", alt="x"),
+  "chocPie":        lambda: shell("b", "d", dollops=True),
+  "lemonTart":      lambda: shell("y", "o", bits=[(7, 6, "Y"), (8, 6, "Y"), (9, 7, "w"), (6, 7, "w")]),
+  "crumble":        lambda: crumble("r", "R"),
+  "appleCrumble":   lambda: crumble("C", "o"),
+  "pizza":          lambda: (lambda g: (g.ell(8, 8.2, 7.6, 5.2, "N"), g.ell(8, 7.4, 7.6, 5, "n"), g.ell(8, 7.2, 6.2, 3.8, "y"),
+                       [g.rect(x, y, x + 1, y + 1, "r") or g.px(x, y, "E") for x, y in [(4, 6), (9, 5), (6, 8), (11, 7), (7, 4)]],
+                       g.px(5, 5, "Y"), g.px(10, 8, "Y"), g.px(9, 9, "Y"), g.px(3, 8, "o"), g.px(12, 5, "o"), g.outline())[-1].rows())(G()),
+  "sponge":         lambda: cake("C", "C", line="Y"),
+  "lemonCake":      lambda: cake("Y", "C", bits=[(5, 5, "y"), (6, 5, "y"), (10, 4, "y"), (11, 5, "y"), (8, 6, "w")]),
+  "appleCake":      lambda: cake("C", "n", bits=[(4, 5, "r"), (5, 5, "Y"), (8, 4, "r"), (9, 4, "Y"), (11, 6, "r"), (12, 6, "Y")], line="C"),
+  "funfettiCake":   lambda: cake("w", "C", bits=[(4, 5, "r"), (7, 4, "x"), (10, 5, "G"), (12, 6, "p"), (6, 6, "y"), (3, 11, "x"), (6, 11, "r"), (9, 10, "G"), (12, 11, "p")], line="w"),
+  "muffin":         lambda: muffin("n", "N"),
+  "chocMuffin":     lambda: muffin("b", "d", bits=[(5, 4, "N"), (9, 5, "D"), (7, 3, "D")]),
+  "blueberryMuffin":lambda: muffin("n", "N", bits=[(5, 5, "x"), (9, 3, "X"), (10, 6, "x"), (7, 7, "X"), (4, 7, "x")]),
+  "cookie":         lambda: recolor(COOKIE, {"n": "C", "N": "n", "d": "w"}),
+  "chipCookie":     lambda: COOKIE,
+  "oatCookie":      lambda: recolor(COOKIE, {"n": "n", "N": "N", "d": "u"}),
+  "snickerdoodle":  lambda: recolor(COOKIE, {"n": "u", "N": "C", "d": "N"}),
+  "pbCookie":       lambda: recolor(COOKIE, {"n": "N", "N": "a", "d": "n"}),
+  "croissant":      lambda: CROISSANT,
+  "bananaBread":    lambda: (lambda g: ([g.px(x, y, "y") for x, y in [(4, 6), (8, 7), (11, 6), (6, 8), (10, 9), (13, 8), (3, 9)]], g)[-1].rows())(from_rows(recolor(LOAF, {"n": "N", "N": "a", "u": "n"}))),
+  "custard":        lambda: CUSTARD,
+  "chocCustard":    lambda: recolor(CUSTARD, {"y": "b", "o": "d", "b": "D"}),
+  "brownie":        lambda: slab("b", "d", ("D", "N")),
+  "meringue":       lambda: (lambda g: ([g.ell(8, 12.5 - k * 2.4, 7 - k * 1.6, 2, "w" if k % 2 == 0 else "f") for k in range(4)], g.poly([(6.5, 5), (9, 0.5), (10.5, 5)], "w"),
+                       g.px(5, 11, "C"), g.px(11, 9, "C"), g.outline())[-1].rows())(G()),
+  "cheesyBread":    lambda: (lambda g: (g.ell(5, 6, 3.6, 3.6, "n"), g.ell(11, 6, 3.6, 3.6, "n"), g.rect(2, 6, 13, 14, "n"), g.ell(8, 6.5, 5.8, 3, "y"), g.rect(3, 6, 12, 8, "y"),
+                       [g.rect(x, 9, x, 9 + h, "y") for x, h in [(4, 2), (7, 3), (10, 1), (12, 2)]], g.px(5, 6, "Y"), g.px(9, 5, "Y"), g.outline())[-1].rows())(G()),
+  "bakedApple":     lambda: (lambda g: (g.ell(6, 10, 4.3, 4.5, "r"), g.ell(10, 10, 4.3, 4.5, "r"), g.shade("r", "R"), g.ell(8, 7, 3.4, 1.6, "C"), g.px(7, 7, "N"), g.px(9, 7, "N"),
+                       g.px(4, 9, "w"), g.outline(), g.px(8, 3, "h"), g.px(7, 2, "h"), g.px(8, 1, "h"), g.px(11, 3, "h"), g.px(10, 2, "h"), g.px(11, 1, "h"))[-7].rows())(G()),
+  "granola":        lambda: bowl("n", "N", top="chunky", bits=[(4, 8, "u"), (7, 7, "N"), (11, 8, "u"), (5, 4, "u"), (9, 4, "N"), (12, 6, "u"), (7, 2, "u"), (3, 6, "N"), (8, 5, "u")]),
+  "cinnamonRoll":   lambda: (lambda g: (g.ell(8, 8, 6.6, 6, "n"), g.shade("n", "N", "bottom"),
+                       [g.px(int(8 + r * math.cos(a)), int(8 + r * 0.9 * math.sin(a)), "N") for a, r in [(t / 6, 0.4 + t / 14) for t in range(0, 70)]], g.px(5, 5, "u"), g.px(6, 4, "u"), g.outline())[-1].rows())(G()),
+}
+for k, f in B3.items(): ART[k] = f()
+
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
 pal = {k: PAL[k] for k in used}
