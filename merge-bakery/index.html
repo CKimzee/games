@@ -80,6 +80,8 @@
   .shelf { justify-content: space-evenly; display: none; }
   #sceneUI.fridgeOpen .shelf { display: flex; }
   #sceneUI.fridgeOpen .fridgeDoor { display: none; }
+  .fridgeClose { position: absolute; display: none; background: transparent; border: 0; padding: 0; cursor: pointer; }
+  #sceneUI.fridgeOpen .fridgeClose { display: block; }
   .shelf img.px { height: 82%; width: auto; }
   .shelf .zap { position: static; transform: none; left: auto; bottom: auto; background: rgba(255,246,232,0.95); border: 2px solid #d9a66b; border-radius: 999px; font-size: max(9px, calc(var(--sceneW) * 0.018)); font-weight: 900; padding: 0 4px; white-space: nowrap; }
   .shelf.hint { animation: hint 0.8s ease-in-out 4; }
@@ -739,12 +741,13 @@
     if (sh.length) {
       const f = document.createElement("button"); f.className = "mach fridgeDoor"; f.dataset.m = B.SPOT.fridge; f.dataset.g = "door";
       f.setAttribute("aria-label", "Open the fridge"); f.onclick = () => openFridge(); ui.appendChild(f);
+      const c = document.createElement("button"); c.className = "fridgeClose"; c.setAttribute("aria-label", "Close the fridge"); c.onclick = () => closeFridge(); ui.appendChild(c);
     }
     sh.forEach(([m, g], j) => {
       const b = document.createElement("button"); b.className = "mach shelf"; b.dataset.g = g; b.dataset.j = j; b.dataset.n = sh.length;
       b.setAttribute("aria-label", `Fridge: ${B.ING[m.shelf].name}`); b.appendChild(ICONS.img(m.shelf));
       const z = document.createElement("span"); z.className = "zap"; z.textContent = "⚡1"; b.appendChild(z);
-      b.onclick = () => { tapMachine(g); openFridge(); }; ui.appendChild(b);
+      b.onclick = () => tapMachine(g); ui.appendChild(b);
     });
     closeFridge(true);
     placeSceneUI();
@@ -754,12 +757,16 @@
   function openFridge() {
     if (finished) return;
     CAFE.setFridgeOpen(true); $("sceneUI").classList.add("fridgeOpen");
-    clearTimeout(fridgeTimer); fridgeTimer = setTimeout(() => closeFridge(), 4000);   // the door swings shut a few seconds after the last tap
+    // it stays open until you tap the open door (that's what everyone tries first)
   }
   function closeFridge(now) { clearTimeout(fridgeTimer); CAFE.setFridgeOpen(false); $("sceneUI").classList.remove("fridgeOpen"); }
   // position the tap targets over the pixel art (scene pixels → percent)
   function placeSceneUI() {
     const pct = (v, of) => (100 * v / of) + "%";
+    document.querySelectorAll(".fridgeClose").forEach(b => {   // the open door, swung out to the left of the fridge
+      const m = CAFE.machineBox(B.SPOT.fridge);
+      Object.assign(b.style, { left: pct(m.x - 9, CAFE.W), top: pct(m.y + 5, CAFE.H), width: pct(12, CAFE.W), height: pct(m.h - 4, CAFE.H) });
+    });
     document.querySelectorAll(".shelf").forEach(b => {
       const m = CAFE.machineBox(B.SPOT.fridge), n = +b.dataset.n, j = +b.dataset.j, gap = 2, top = m.y + 9, hh = (m.h - 12 - gap * (n - 1)) / Math.max(n, 3);
       Object.assign(b.style, { left: pct(m.x + 5, CAFE.W), top: pct(top + j * (hh + gap) + (3 - Math.min(n, 3)) * hh / 2, CAFE.H), width: pct(m.w - 10, CAFE.W), height: pct(hh, CAFE.H) });
