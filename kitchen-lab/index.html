@@ -26,6 +26,7 @@
   .tool.drop { border-color: #6bbf59; background: #f2fbe9; }
   .tool.locked { opacity: 0.4; }
   .tool h3 { margin: 0; font-size: 16px; }
+  .tool small { font-size: 12px; opacity: 0.75; margin-top: -4px; }
   .slots { display: flex; gap: 6px; }
   .slot { width: 54px; height: 54px; border: 2px dashed #d9c3a0; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 34px; background: var(--tile); }
   .slot.full { border-style: solid; background: #fffaf0; cursor: pointer; }
@@ -62,7 +63,7 @@
   <button class="btn" id="bookBtn">📖</button>
 </header>
 <main>
-  <div id="say">Tap the pantry to put ingredients on the counter, then drag them into a tool, or onto each other.</div>
+  <div id="say">Tap the pantry to put ingredients on the counter. Raw ingredients start in the 🥣 mixing bowl: try two of them!</div>
   <div id="tools"></div>
   <h2>Pantry (free, tap to take)</h2>
   <div id="pantry"></div>
@@ -118,6 +119,7 @@
       if (t === "hand") return;
       const d = document.createElement("div"); d.className = "tool" + (o.tools.has(t) ? "" : " locked"); d.dataset.tool = t;
       const h = document.createElement("h3"); h.textContent = o.tools.has(t) ? `${e} ${name}` : `🔒 ${name}`;
+      const ab = document.createElement("small"); ab.textContent = about;
       const sl = document.createElement("div"); sl.className = "slots";
       for (let i = 0; i < 2; i++) {
         const s = document.createElement("div"); const it = toolIn[t][i]; s.className = "slot" + (it ? " full" : "");
@@ -126,7 +128,7 @@
       }
       const b = document.createElement("button"); b.className = "btn cook"; b.textContent = o.tools.has(t) ? `${e} Go!` : "Locked";
       b.disabled = !o.tools.has(t) || !toolIn[t].length; b.onclick = () => cook(t);
-      d.append(h, sl, b); tb.appendChild(d);
+      d.append(h, ab, sl, b); tb.appendChild(d);
     });
     const pb = $("pantry"); pb.replaceChildren();
     Object.keys(K.ITEMS).filter(i => K.ITEMS[i][2] === "pantry" && o.pantry.has(i)).forEach(i => {
@@ -147,9 +149,20 @@
       say(`✨ New discovery: ${E(out)} ${N(out)}!` + (u ? `  🎉 ${u.say}` : ""), "good");
     } else say(`${E(out)} ${N(out)}. Yum!`, "good");
   }
+  // a failed try gets a gentle nudge: the right tool for these things, or where raw ingredients usually go
+  const tries = new Map();
+  function nudge(t, ins) {
+    const o = open(), where = name => `${K.TOOLS[name][0]} ${K.TOOLS[name][1].toLowerCase()}`;
+    const elsewhere = Object.keys(K.TOOLS).filter(x => x !== t && o.tools.has(x) && K.make(x, ins));
+    const k = K.key("any", ins), n = (tries.get(k) || 0) + 1; tries.set(k, n);
+    const base = `Nothing happened in the ${K.TOOLS[t][1].toLowerCase()}.`;
+    if (elsewhere.length) return n >= 2 ? `${base} These would work in the ${where(elsewhere[0])}!` : `${base} These might work in a different tool…`;
+    if (ins.every(i => K.ITEMS[i][2] === "pantry") && t !== "bowl") return `${base} Raw ingredients usually get mixed in the 🥣 bowl first.`;
+    return `${base} Try something else!`;
+  }
   function cook(t) {
     const ins = toolIn[t].slice(), out = K.make(t, ins);
-    if (!out) { toolIn[t] = []; ins.forEach(place); say(`Nothing happened in the ${K.TOOLS[t][1].toLowerCase()}. Try something else!`, "oops"); render(); return; }
+    if (!out) { toolIn[t] = []; ins.forEach(place); say(nudge(t, ins), "oops"); render(); return; }
     toolIn[t] = []; place(out); discover(out); render();
   }
 

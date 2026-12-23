@@ -36,11 +36,11 @@ const KITCHEN = (() => {
   };
   const TOOLS = {
     hand:    ["✋", "Put together", "Drop one thing onto another on the counter"],
-    bowl:    ["🥣", "Mixing bowl", "Stir things together"],
-    oven:    ["🔥", "Oven", "Bake it"],
-    pan:     ["🍳", "Frying pan", "Cook it on the stove"],
-    blender: ["🌀", "Blender", "Whizz it up"],
-    freezer: ["❄️", "Freezer", "Make it cold"]
+    bowl:    ["🥣", "Mixing bowl", "Mix raw ingredients"],
+    oven:    ["🔥", "Oven", "Bakes mixes and doughs"],
+    pan:     ["🍳", "Frying pan", "Cooks on the stove"],
+    blender: ["🌀", "Blender", "Whizzes up drinks"],
+    freezer: ["❄️", "Freezer", "Makes things cold"]
   };
   const RECIPES = [
     // bowl
