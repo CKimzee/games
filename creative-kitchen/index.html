@@ -259,7 +259,7 @@
     const other = counter[to];
     if (!other) { counter[to] = d.id; counter[d.from] = null; renderCounter(); return; }
     const out = K.make("hand", [d.id, other]);
-    if (out) { counter[to] = out; counter[d.from] = null; discover(out); renderCounter(); return; }
+    if (out) { counter[to] = out; counter[d.from] = null; discover(out); render(); return; }
     counter[to] = d.id; counter[d.from] = other; renderCounter();
   }
   document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
