@@ -98,7 +98,7 @@
   <button class="btn" id="closeLevels">Close</button>
 </div>
 
-<script src="lab-levels.js?round=2"></script>
+<script src="lab-levels.js?round=3"></script>
 <script src="puzzles.js"></script>
 <script>
 (() => {
@@ -115,6 +115,8 @@
     get(k, d) { try { const v = localStorage.getItem("pipeslab:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem("pipeslab:" + k, JSON.stringify(v)); } catch {} }
   };
+  // a new round of test levels starts fresh
+  if (store.get("round", 0) !== 3) { try { ["level", "done"].forEach(k => localStorage.removeItem("pipeslab:" + k)); } catch {} store.set("round", 3); }
   let level = Math.min(LEVELS.length, store.get("level", 1)), maxLevel = Math.max(LEVELS.length, store.get("maxLevel", 1)), done = store.get("done", {});
   let soundOn = store.get("sound", true);
 
@@ -172,8 +174,14 @@
     puz.dots.forEach(([a, b], c) => { dotAt.set(a, c); dotAt.set(b, c); });
     paths = puz.dots.map(() => []);
     history = []; hintsUsed = 0; drawing = null;
-    $("levelLabel").textContent = `Level ${level} · ${n}×${n}`;
-    setMsg("Drag from a dot to its matching dot!");
+    // each test level is about one trick: show which, with a one-line reminder of what to look for
+    const TRICKS = { trap: ["Trap route", "Two dots look close, but one pipe has to go the long way around."],
+                     cut: ["Cut-off", "Watch for a move that would wall off another color's dots."],
+                     wrap: ["Wrap-around", "One pipe has to curl all the way around another color."],
+                     bottle: ["Bottleneck", "There's a one-square gap only one color can use. Which one?"] };
+    const tk = TRICKS[(LEVELS[level - 1] || [])[3]];
+    $("levelLabel").textContent = tk ? `Level ${level} · ${n}×${n} · ${tk[0]}` : `Level ${level} · ${n}×${n}`;
+    setMsg(tk ? tk[1] : "Drag from a dot to its matching dot!");
     rebuildOwner(); layout(); draw();
   }
 
