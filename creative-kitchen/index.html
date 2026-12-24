@@ -37,6 +37,7 @@
   .tray .chip { pointer-events: auto; background: #fffaf0; border: 2px solid #d9a66b; border-radius: 9px; display: flex; align-items: center; justify-content: center; line-height: 1; cursor: pointer; }
   .tray .go { pointer-events: auto; position: static; background: #f4b740; border: 2px solid #c98a12; border-radius: 9px; font-weight: 900; color: var(--ink); padding: 0 6px; cursor: pointer; }
   .lock { position: absolute; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .lock img.lockpx { width: calc(var(--px, 3px) * 12); height: calc(var(--px, 3px) * 12); image-rendering: pixelated; }
   #say { width: 100%; max-width: 900px; min-height: 42px; box-sizing: border-box; background: var(--cream); border-radius: 14px; padding: 8px 12px; font-size: 16px; display: flex; align-items: center; }
   #say.good { background: #e4f6dc; } #say.oops { background: #fde6e1; }
   /* the counter: where things wait, get moved around and put together */
@@ -142,10 +143,10 @@
   <button class="btn" id="ideasClose" style="margin-top:12px">Close</button>
 </div></div>
 
-<script src="recipes.js?v=19"></script>
-<script src="kitchen.js?v=19"></script>
-<script src="icons.js?v=19"></script>
-<script src="bakers.js?v=19"></script>
+<script src="recipes.js?v=20"></script>
+<script src="kitchen.js?v=20"></script>
+<script src="icons.js?v=20"></script>
+<script src="bakers.js?v=20"></script>
 <script>
 (() => {
   const K = KITCHEN, S = SCENE, $ = id => document.getElementById(id);
@@ -328,7 +329,7 @@
     // tools: drop things on them; what's inside shows on a little tray with a Go! button
     for (const t of TOOLS) {
       const z = document.createElement("div"); z.className = "zone"; z.dataset.tool = t; placeBox(z, S.BOX[t]); ui.appendChild(z);
-      if (!o.tools.has(t)) { const l = document.createElement("div"); l.className = "lock"; placeBox(l, S.BOX[t]); l.style.fontSize = fs(9); l.textContent = "🔒"; ui.appendChild(l); continue; }
+      if (!o.tools.has(t)) { const l = document.createElement("div"); l.className = "lock"; placeBox(l, S.BOX[t]); l.style.fontSize = fs(9); if (typeof ICONS !== "undefined" && ICONS.has("lock")) { const im = new Image(); im.src = ICONS.url("lock"); im.alt = ""; im.className = "lockpx"; l.appendChild(im); } else l.textContent = "🔒"; ui.appendChild(l); continue; }
       if (!toolIn[t].length) continue;
       const b = S.BOX[t], tray = document.createElement("div"); tray.className = "tray"; placeBox(tray, { x: b.x - 6, y: b.y + (t === "oven" ? 2 : -12), w: b.w + 12, h: 12 });
       toolIn[t].forEach((it, i) => { const c = document.createElement("button"); c.className = "chip"; c.style.position = "static"; c.style.width = c.style.height = (11 * scale) + "px"; c.style.fontSize = fs(7.5); face(c, it); c.setAttribute("aria-label", `Take out ${N(it)}`);

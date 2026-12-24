@@ -138,18 +138,25 @@ const SCENE = (() => {
     const b = BOX[name]; ctx.globalAlpha = 0.55; R(b.x, b.y, b.w, b.h, "#f7e4c6"); ctx.globalAlpha = 1;
   }
   // state: { pantryOpen, fridgeOpen, locked: Set of tool names, busy: tool name or null }
+  let bakerCanvas = null;
   function draw(canvas, st) {
     ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false;
     wall(); windowAt(60, 12); board();
     // the baker stands behind the counter: seen from the waist up, with the tools on the counter in front of them
-    if (st.baker && typeof BAKER_ART !== "undefined") BAKER_ART.front(ctx, Math.round(st.baker.x) - 8, 36 + (st.baker.bob || 0), st.baker.id, st.baker.t || 0, st.baker.pose);
+    // drawn at double size so they're person-sized next to the counter (the counter comes up to their hips)
+    if (st.baker && typeof BAKER_ART !== "undefined") {
+      if (!bakerCanvas) { bakerCanvas = document.createElement("canvas"); bakerCanvas.width = 24; bakerCanvas.height = 32; }
+      const bc = bakerCanvas.getContext("2d"); bc.imageSmoothingEnabled = false; bc.clearRect(0, 0, 24, 32);
+      BAKER_ART.front(bc, 4, 1, st.baker.id, st.baker.t || 0, st.baker.pose);
+      ctx.drawImage(bakerCanvas, 0, 0, 24, 32, Math.round(st.baker.x) - 24, 12 + (st.baker.bob || 0) * 2, 48, 64);
+    }
     counter();
     bowl(st.busy === "bowl"); stove(st.busy === "pan" || st.busy === "oven"); blender(st.busy === "blender"); toaster(st.busy === "toaster");
     pantry(st.pantryOpen); fridge(st.fridgeOpen, st.busy === "freezer", st.freezerOpen);
     for (const t of st.locked || []) lockedLook(t);
   }
   // where the baker stands to use each thing (the middle of the baker, in scene pixels), and where they rest
-  const SPOT = { pantry: 58, bowl: 75, pan: 112, oven: 119, blender: 161, toaster: 183, fridge: 184, freezer: 184, board: 120, spices: 167, home: 92 };
-  const BAKER_BOX = { y: 35, h: 39, w: 18 };      // the part of the baker you can see above the counter
+  const SPOT = { pantry: 66, bowl: 76, pan: 112, oven: 119, blender: 160, toaster: 175, fridge: 177, freezer: 177, board: 120, spices: 166, home: 92 };
+  const BAKER_BOX = { y: 12, h: 62, w: 34 };      // the part of the baker you can see above the counter
   return { W, H, BOX, SPOT, BAKER_BOX, draw };
 })();

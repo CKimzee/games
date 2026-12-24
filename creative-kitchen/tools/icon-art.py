@@ -238,6 +238,33 @@ def bowl(fill, dark, top="dome", bits=(), spoon=False):
     g.rect(1, 10, 14, 10, "e"); g.rect(2, 11, 13, 11, "w"); g.rect(3, 12, 12, 12, "g"); g.rect(4, 13, 11, 13, "w"); g.rect(5, 14, 10, 14, "h")
     g.px(13, 11, "h"); g.px(12, 12, "x"); g.px(11, 13, "h")
     return g.outline().rows()
+def mixbowl(fill, dark, top="dome", bits=(), spoon=False):
+    # a big mixing bowl for things still being made: the mix sits inside it, a wooden spoon leaning in
+    g = G()
+    if spoon:
+        for k in range(7): g.px(15 - k // 1 if k < 1 else 15 - k, k, "n"); g.px(14 - k, k, "N" if k else "n")
+        g.rect(14, 0, 15, 0, "C")
+    if top == "dome": g.ell(8, 7.4, 6.2, 2.8, fill)
+    elif top == "peak": g.ell(8, 7.6, 6, 2.2, fill); g.poly([(4, 8), (8, 1.5), (12, 8)], fill)
+    elif top == "fluffy":
+        g.poly([(7.4, 2.4), (9.4, 0.3), (9.8, 2.4)], fill)
+        for cy, rx in [(3.2, 2.8), (5.4, 4.2), (7.4, 5.8)]: g.ell(8, cy + .5, rx, 1.5, dark); g.ell(8, cy, rx - .2, 1.3, fill)
+    elif top == "peaks":
+        for x0, h in [(3, 4.5), (6.5, 2), (10, 3.8)]: g.poly([(x0, 8.5), (x0 + 1.6, h), (x0 + 2.6, h + .5), (x0 + 3.8, 8.5)], fill)
+        g.ell(8, 7.8, 6, 1.6, fill)
+        for x0, h in [(3, 4.5), (6.5, 2), (10, 3.8)]: g.px(int(x0 + 2.4), int(h) + 2, dark)
+    elif top == "chunky":
+        g.ell(8, 7.6, 6.2, 2, fill); g.ell(8, 6, 4, 2.4, fill)
+        for cx, cy in [(4.2, 7), (7.5, 6.6), (11.5, 7), (5.8, 4.6), (9.6, 4.4), (7.6, 3), (3.2, 5.8), (12.6, 5.8)]: g.ell(cx, cy, 2, 1.8, fill)
+    if top not in ("fluffy", "peaks"): g.shade(fill, dark, "right")
+    for x, y, c in bits: g.px(x, y, c)
+    if spoon:
+        for k in range(5): g.px(15 - k, k, "n"); g.px(14 - k, k, "N" if k else "n")
+        g.rect(14, 0, 15, 0, "C")
+    # the bowl: a wide rim, deep sides with the kitchen bowl's blue stripe, a little foot
+    g.rect(0, 8, 15, 8, "e"); g.rect(0, 9, 15, 9, "w"); g.rect(1, 10, 14, 10, "w"); g.rect(1, 11, 14, 11, "x"); g.rect(2, 12, 13, 12, "w"); g.rect(3, 13, 12, 13, "w"); g.rect(5, 14, 10, 14, "h")
+    g.px(15, 9, "h"); g.px(14, 10, "h"); g.px(14, 11, "X"); g.px(13, 12, "h"); g.px(12, 13, "h"); g.px(1, 9, "i"); g.px(2, 10, "i")
+    return g.outline().rows()
 def dough(fill, dark, bits=()):
     g = G(); g.ell(8, 8, 5.6, 4.6, fill); g.ell(5, 6.5, 2.5, 2.2, fill); g.shade(fill, dark, "right"); g.shade(fill, dark, "bottom")
     g.px(5, 5, "w"); g.px(6, 5, "w")
@@ -274,13 +301,13 @@ def plate(fill, dark, style="pile"):
     return g.outline().rows()
 
 B2 = {
-  "batter":        lambda: bowl("u", "m", spoon=True),
-  "cakeBatter":    lambda: bowl("C", "o", spoon=True),
-  "chocBatter":    lambda: bowl("b", "d", spoon=True),
-  "lemonBatter":   lambda: bowl("Y", "y", spoon=True, bits=[(4, 7, "y"), (5, 7, "y"), (4, 8, "o"), (5, 6, "Y")]),
-  "funfettiBatter":lambda: bowl("C", "o", spoon=True, bits=[(4, 7, "r"), (6, 5, "x"), (8, 7, "G"), (9, 4, "p"), (5, 9, "V"), (10, 8, "O"), (7, 3, "r"), (3, 9, "x")]),
+  "batter":        lambda: mixbowl("u", "m", spoon=True),
+  "cakeBatter":    lambda: mixbowl("C", "o", spoon=True),
+  "chocBatter":    lambda: mixbowl("b", "d", spoon=True),
+  "lemonBatter":   lambda: mixbowl("Y", "y", spoon=True, bits=[(4, 7, "y"), (5, 7, "y"), (4, 8, "o"), (5, 6, "Y")]),
+  "funfettiBatter":lambda: mixbowl("C", "o", spoon=True, bits=[(4, 7, "r"), (6, 5, "x"), (8, 7, "G"), (9, 4, "p"), (5, 9, "V"), (10, 8, "O"), (7, 3, "r"), (3, 9, "x")]),
   "custardMix":    lambda: bowl("y", "o"),
-  "beatenEgg":     lambda: bowl("y", "o", bits=[(4, 6, "Y"), (5, 7, "Y"), (7, 5, "Y"), (8, 6, "Y"), (10, 7, "Y"), (6, 9, "Y"), (9, 9, "Y")], spoon=True),
+  "beatenEgg":     lambda: mixbowl("y", "o", bits=[(4, 6, "Y"), (5, 7, "Y"), (7, 5, "Y"), (8, 6, "Y"), (10, 7, "Y"), (6, 9, "Y"), (9, 9, "Y")], spoon=True),
   "oatMix":        lambda: bowl("f", "c", bits=[(4, 7, "n"), (6, 5, "n"), (8, 7, "n"), (10, 5, "n"), (11, 8, "n"), (7, 9, "n"), (8, 3, "n"), (4, 9, "n")]),
   "crumbleMix":    lambda: bowl("n", "N", top="chunky"),
   "fruitSalad":    lambda: bowl("G", "q", top="chunky", bits=[(4, 8, "r"), (7, 7, "y"), (11, 8, "r"), (5, 5, "y"), (12, 6, "x"), (9, 4, "x"), (7, 2, "r"), (3, 6, "y")]),
@@ -832,6 +859,14 @@ B7 = {
   "coldCocoa":      lambda: (lambda g: (g.rect(7, 4, 9, 6, "i"), g.px(7, 4, "w"), g.outline(), [g.px(x, y, "g") for x, y in [(1, 4), (13, 3), (14, 6), (0, 9)]])[-2].rows())(from_rows(mug("b", "d", steam=False))),
 }
 for k, f in B7.items(): ART[k] = f()
+
+# ---------------- the padlock shown on tools that haven't unlocked yet ----------------
+@icon("lock")
+def _():
+    g = G(); g.rect(4, 2, 11, 3, "z"); g.rect(4, 2, 5, 7, "z"); g.rect(10, 2, 11, 7, "z"); g.rect(6, 4, 9, 7, "."); g.px(4, 2, "."); g.px(11, 2, "."); g.px(5, 2, "h"); g.px(4, 4, "h")
+    g.rect(2, 7, 13, 14, "y"); g.rect(2, 7, 13, 7, "Y"); g.rect(13, 8, 13, 14, "o"); g.rect(2, 14, 13, 14, "o")
+    g.rect(7, 9, 8, 11, "J"); g.rect(7, 12, 8, 12, "J"); g.px(7, 12, "o"); g.px(3, 8, "Y"); g.px(3, 9, "Y")
+    return g.outline().rows()
 
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
