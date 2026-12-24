@@ -98,7 +98,7 @@
   <button class="btn" id="closeLevels">Close</button>
 </div>
 
-<script src="lab-levels.js?round=4"></script>
+<script src="lab-levels.js?round=5"></script>
 <script src="puzzles.js"></script>
 <script>
 (() => {
@@ -116,7 +116,7 @@
     set(k, v) { try { localStorage.setItem("pipeslab:" + k, JSON.stringify(v)); } catch {} }
   };
   // a new round of test levels starts fresh
-  if (store.get("round", 0) !== 4) { try { ["level", "done"].forEach(k => localStorage.removeItem("pipeslab:" + k)); } catch {} store.set("round", 4); }
+  if (store.get("round", 0) !== 5) { try { ["level", "done"].forEach(k => localStorage.removeItem("pipeslab:" + k)); } catch {} store.set("round", 5); }
   let level = Math.min(LEVELS.length, store.get("level", 1)), maxLevel = Math.max(LEVELS.length, store.get("maxLevel", 1)), done = store.get("done", {});
   let soundOn = store.get("sound", true);
 
