@@ -776,6 +776,63 @@ B6B = {
 }
 for k, f in B6B.items(): ART[k] = f()
 
+# ---------------- batch 7: silly surprises ----------------
+def puddle(fill, dark, bits=()):
+    g = G(); g.ell(8, 10.5, 7, 3.2, fill); g.ell(4, 9.5, 2.6, 1.8, fill); g.ell(12, 11.5, 2.6, 1.6, fill); g.shade(fill, dark, "bottom")
+    for x, y, c in bits: g.px(x, y, c)
+    return g.outline().rows()
+def smoke(rows, pts=((5, 1), (6, 0), (9, 2), (10, 1), (11, 0))):
+    g = from_rows(rows)
+    for x, y in pts: g.px(x, y, "z")
+    return g.rows()
+def splat(fill, dark, light):
+    # a lopsided splat with drops flung out to the sides
+    g = G(); g.ell(7.5, 9, 4.6, 3.4, fill); g.ell(10.5, 7.5, 2.6, 2.2, fill); g.ell(4.5, 11, 2.2, 1.6, fill); g.ell(11.5, 11.5, 1.8, 1.4, fill)
+    for cx, cy, r in [(2, 5, 1.1), (13.5, 3.5, 1), (6, 3, 0.9), (14, 9, 0.8), (2, 14, 0.8)]: g.ell(cx, cy, r, r, fill)
+    g.shade(fill, dark, "bottom"); g.px(6, 8, light); g.px(7, 7, light); g.px(10, 6, light)
+    return g.outline().rows()
+TOASTER = ART["tool_toaster"]
+B7 = {
+  "water":          lambda: puddle("x", "X", [(5, 9, "g"), (6, 9, "g"), (10, 10, "g"), (4, 10, "i")]),
+  "burnt":          lambda: smoke(plate("d", "k", "crumbs")),
+  "meltedIceCream": lambda: puddle("f", "c", [(5, 9, "w"), (9, 10, "w"), (10, 7, "r"), (11, 7, "r"), (10, 6, "q")] ),
+  "sadCream":       lambda: puddle("w", "h", [(5, 9, "i"), (9, 10, "i"), (8, 8, "w")]),
+  "iceCreamSoup":   lambda: (lambda g: (g.ell(8, 8.6, 6.4, 1.8, "f"), g.ell(8, 8.6, 6.4, 1.8, "f"), g.ell(9, 7.4, 2.6, 2.2, "p"), g.rect(6, 9, 12, 9, "f"), g.px(8, 6, "w"), g.px(4, 8, "c"), g.px(12, 9, "c"),
+                         g.rect(1, 10, 14, 10, "e"), g.rect(2, 11, 13, 11, "w"), g.rect(3, 12, 12, 12, "g"), g.rect(4, 13, 11, 13, "w"), g.rect(5, 14, 10, 14, "h"), g.outline())[-1].rows())(G()),
+  "eggshellShake":  lambda: tumbler("t", "T", straw="w", bits=[(5, 8, "w"), (6, 8, "f"), (9, 10, "w"), (10, 10, "f"), (6, 12, "w"), (8, 7, "f")]),
+  "cheeseSmoothie": lambda: tumbler("y", "o", straw="E", bits=[(5, 9, "o"), (9, 11, "o"), (7, 13, "o")], rim=("y", "Y")),
+  "sourWater":      lambda: tumbler("Y", "y", rim=("y", "Y"), bits=[(6, 9, "w"), (9, 11, "w"), (7, 13, "w")]),
+  "curdled":        lambda: tumbler("w", "h", bits=[(5, 8, "C"), (6, 8, "C"), (9, 10, "C"), (10, 10, "u"), (6, 12, "C"), (7, 12, "u"), (9, 7, "u")]),
+  "butterSplat":    lambda: splat("y", "o", "Y"),
+  "gunk":           lambda: recolor(ART["tool_blender"], {"g": "a", "p": "b", "x": "N", "w": "n"}),
+  "frozenEgg":      lambda: frosty(recolor(ART["friedEgg"], {"w": "i", "h": "g", "y": "A", "o": "F", "Y": "H"}), 8),
+  "milkIce":        lambda: recolor(ART["ice"], {"g": "h", "x": "e", "i": "f"}),
+  "blueEgg":        lambda: dots(recolor(ART["egg"], {"w": "t", "h": "T", "f": "t", "u": "t", "m": "T", "c": "t", "l": "T"}), [(6, 6), (9, 8), (7, 10), (10, 5)], cols="TTTT"),
+  "playDough":      lambda: dough("G", "q", bits=[(7, 7, "q"), (8, 8, "q"), (9, 7, "q")]),
+  "rainbowDough":   lambda: dough("G", "q", bits=[(5, 7, "r"), (8, 6, "x"), (10, 8, "y"), (6, 9, "p"), (9, 10, "V"), (11, 6, "O")]),
+  "bananaMush":     lambda: bowl("Y", "y", bits=[(5, 6, "C"), (8, 5, "C"), (10, 7, "C"), (6, 8, "o"), (9, 8, "o")]),
+  "rainbowEggs":    lambda: dots(ART["scrambled"], [(4, 9), (7, 8), (10, 9), (6, 6), (9, 6), (12, 9), (8, 4)]),
+  "rainbowDust":    lambda: (lambda g: (g.ell(8, 10, 5.5, 3, "w"), g.rect(1, 10, 15, 15, "."), [g.px(x, y, c) for x, y, c in [(4, 9, "r"), (6, 8, "x"), (8, 7, "y"), (10, 8, "G"), (12, 9, "p"), (7, 9, "V"), (9, 9, "O")]],
+                         g.rect(1, 11, 14, 11, "w"), g.rect(2, 12, 13, 12, "h"), g.rect(4, 13, 11, 13, "e"), g.outline(),
+                         [g.px(x, y, c) for x, y, c in [(3, 3, "y"), (8, 1, "p"), (12, 4, "x"), (5, 5, "G"), (11, 2, "r"), (2, 6, "V")]])[-2].rows())(G()),
+  "sneeze":         lambda: (lambda g: ([(g.ell(cx, cy, r + .7, r * .9 + .6, "k"), g.ell(cx, cy, r, r * .9, c)) for cx, cy, r, c in [(5, 9, 3, "C"), (10.5, 9, 3.2, "n"), (8, 5.4, 2.8, "C"), (13, 12.5, 1.4, "n"), (2.2, 13, 1.3, "C")]],
+                         [g.px(x, y, c) for x, y, c in [(4, 8, "u"), (7, 5, "u"), (10, 8, "C"), (9, 11, "N"), (5, 11, "n")]], g)[-1].rows())(G()),
+  "burntToast":     lambda: smoke(recolor(ART["toast"], {"n": "d", "N": "D", "C": "b"}), ((5, 1), (6, 0), (9, 1), (10, 0))),
+  "jumpingEgg":     lambda: (lambda g: (g.rect(0, 0, 15, 4, "."), g.rect(0, 0, 15, 5, "."), [g.px(x, y, "k") for x, y in []], g)[-1].rows())(from_rows(
+                         [r for r in (lambda e: ["................"] * 0 + e)(["................"] * 16)])) if False else
+                         (lambda t, e: [("".join(e[y][x] if e[y][x] != "." else t[y][x] for x in range(16))) for y in range(16)])(
+                         ["................"] * 6 + [r for r in TOASTER[6:]], [r[2:14].center(16, ".") if y < 9 else "................" for y, r in enumerate([row for row in [ "".join(c for c in rr) for rr in
+                         (lambda g: (g.ell(8, 4, 2.6, 3.3, "f"), g.px(7, 2, "w"), g.outline())[-1].rows())(G())]])]),
+  "cheeseDrip":     lambda: (lambda g: ([g.rect(x, 6, x, 6 + h, "y") for x, h in [(2, 3), (5, 6), (8, 2), (11, 5), (13, 3)]], g.rect(4, 4, 6, 5, "y"), g.rect(9, 4, 11, 5, "y"), g.outline())[-1].rows())(from_rows([r.replace("k", "k") for r in TOASTER])),
+  "stuckBanana":    lambda: (lambda t, b: ["".join((b[y][x] if b[y][x] != "." else t[y][x]) if y < 8 else t[y][x] for x in range(16)) for y in range(16)])(
+                         [r if y > 4 else "................" for y, r in enumerate(TOASTER)], ART["banana"][4:] + ["................"] * 4),
+  "sprinklePizza":  lambda: dots(ART["pizza"], [(5, 5), (8, 5), (11, 6), (6, 8), (9, 9), (4, 7), (12, 8), (7, 7)]),
+  "bananaPizza":    lambda: topped(ART["pizza"], [(5, 7, 1.4, 1.1, "Y"), (10, 6, 1.4, 1.1, "Y"), (8, 9, 1.4, 1.1, "Y")], [(5, 7, "C"), (10, 6, "C"), (8, 9, "C")]),
+  "cheeseIceCream": lambda: (lambda g: (g.poly([(4, 6), (12, 6), (12, 1.5)], "k"), g.poly([(5, 5.6), (11.4, 5.6), (11.4, 2.6)], "y"), g.rect(5, 5, 11, 5, "o"), g.px(9, 4, "o"), g.px(11, 3, "Y"), g)[-1].rows())(from_rows(cup_scoops(["f"], cup="x"))),
+  "coldCocoa":      lambda: (lambda g: (g.rect(7, 4, 9, 6, "i"), g.px(7, 4, "w"), g.outline(), [g.px(x, y, "g") for x, y in [(1, 4), (13, 3), (14, 6), (0, 9)]])[-2].rows())(from_rows(mug("b", "d", steam=False))),
+}
+for k, f in B7.items(): ART[k] = f()
+
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
 pal = {k: PAL[k] for k in used}
