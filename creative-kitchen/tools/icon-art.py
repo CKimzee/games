@@ -6,7 +6,9 @@ PAL = {"k":"#3b2418","w":"#ffffff","h":"#d6d6de","e":"#c8c8d2","c":"#f3e3c3","b"
  "p":"#f29bb5","P":"#d6688e","r":"#d8453c","R":"#a02828","y":"#f5d14a","o":"#d6a82e","t":"#6ebeaa","T":"#469687","m":"#deba8c","s":"#ffffff","n":"#e2a050","N":"#b26830",
  "u":"#f6e2ba","x":"#6e96e6","X":"#4669be","v":"#783ca0","V":"#be8cdc","G":"#78b45a",
  # new for the kitchen
- "q":"#4e8a3a","B":"#3f4c9e","j":"#e89a20","J":"#b86e10","z":"#9a9aa6","Z":"#5a5a66","a":"#8a5a32","Y":"#fff3a0","C":"#f8d98a","O":"#f08a3a","D":"#5c3a22","E":"#e05a5a"}
+ "q":"#4e8a3a","B":"#3f4c9e","j":"#e89a20","J":"#b86e10","z":"#9a9aa6","Z":"#5a5a66","a":"#8a5a32","Y":"#fff3a0","C":"#f8d98a","O":"#f08a3a","D":"#5c3a22","E":"#e05a5a",
+ # frozen fruit: the usual colors with a slight icy-blue tint
+ "A":"#e5d886","F":"#c4c08a","H":"#eef4d6","I":"#c95668","K":"#9f5267"}
 # reuse the bakery's ingredients so the two games match
 bak = open(os.path.join(ROOT, "..", "merge-bakery", "icons.js")).read()
 def bakery(key):
@@ -470,6 +472,113 @@ B4 = {
   "toastedMuffin":  lambda: (lambda r: recolor(r, {"n": "N", "N": "a"}))(muffin("n", "N", bits=[(5, 5, "w"), (9, 4, "w"), (10, 6, "w")])),
 }
 for k, f in B4.items(): ART[k] = f()
+
+# ---------------- batch 5: drinks and frozen things ----------------
+def shake(fill, dark, bits=(), cherry=True):
+    # a milkshake: flared glass, whipped cream, a cherry and a striped straw
+    g = G(); g.rect(11, 0, 12, 5, "w"); g.px(11, 1, "E"); g.px(12, 3, "E"); g.px(11, 5, "E")
+    g.poly([(2.5, 6), (13.5, 6), (11, 14), (5, 14)], fill); g.rect(5, 14, 10, 15, "i"); g.shade(fill, dark)
+    g.ell(8, 5.5, 5.8, 1.9, "w"); g.ell(7.5, 4, 3.4, 1.6, "w"); g.rect(3, 6, 13, 6, "h")
+    if cherry: g.rect(7, 1, 8, 2, "r"); g.px(8, 0, "q")
+    g.px(4, 8, "w"); g.px(4, 9, "w")
+    for x, y, c in bits: g.px(x, y, c)
+    return g.outline().rows()
+def tumbler(fill, dark, bits=(), straw=None, ice=False, rim=None):
+    # a straight glass of something to drink
+    g = G()
+    if straw: g.rect(10, 0, 11, 6, straw)
+    g.rect(3, 4, 12, 15, "i"); g.rect(4, 6, 11, 14, fill); g.rect(11, 6, 11, 14, dark); g.rect(4, 6, 10, 6, {"b": "N", "N": "n"}.get(fill, "w" if fill not in "wf" else "h"))
+    if straw: g.rect(10, 0, 10, 6, straw); g.px(11, 0, straw)
+    if ice: g.rect(5, 7, 6, 8, "i"); g.rect(8, 9, 9, 10, "i"); g.px(5, 7, "w"); g.px(8, 9, "w")
+    if rim: g.ell(3.5, 4.5, 2.4, 2.4, rim[0]); g.ell(3.5, 4.5, 1.5, 1.5, rim[1]); g.px(3, 4, rim[0])
+    g.px(4, 8, "w"); g.px(4, 9, "w")
+    for x, y, c in bits: g.px(x, y, c)
+    return g.outline().rows()
+def slush(fill, dark, specks="w"):
+    # a slushie cup with a dome lid and a straw, icy specks inside
+    g = G(); g.rect(9, 0, 10, 3, "E"); g.ell(8, 4.6, 5.4, 2.2, "i"); g.poly([(3, 5), (13, 5), (11.5, 15), (4.5, 15)], fill); g.shade(fill, dark)
+    g.rect(3, 5, 13, 5, "h")
+    for x, y in [(5, 7), (8, 6), (11, 7), (6, 13), (9, 13), (7, 9), (10, 10), (5, 11), (8, 11), (11, 13)]: g.px(x, y, specks)
+    return g.outline().rows()
+def cup_scoops(colors, cup="x", bits=()):
+    # round scoops of ice cream in a little paper cup, each scoop with its own outline
+    g = G(); dark = {"f": "c", "p": "P", "b": "d", "r": "R", "V": "v"}[colors[0]]
+    pts = [(5.2, 7.6), (10.8, 7.6), (8, 3.8)] if len(colors) > 1 else [(8, 6.2)]
+    r = 3.1 if len(colors) > 1 else 4.4
+    for (cx, cy), c in zip(pts, colors):
+        g.ell(cx, cy, r + .9, r + .8, "k"); g.ell(cx, cy, r, r - .1, c); g.ell(cx + .9, cy + .9, r - 1.2, r - 1.3, c)
+        g.px(int(cx + r * .5), int(cy + r * .5), dark); g.px(int(cx) - 1, int(cy) - 1, "w")
+    for x, y, c in bits: g.px(x, y, c)
+    g.poly([(2.5, 9.5), (13.5, 9.5), (11.5, 15), (4.5, 15)], cup); g.rect(3, 10, 12, 10, "w" if cup != "w" else "h"); g.shade(cup, {"x": "X", "p": "P", "t": "T", "y": "o", "w": "h"}[cup])
+    return g.outline().rows()
+def softserve(fill, dark, cup="p", bits=()):
+    g = G(); g.poly([(7, 3), (9.5, 0.5), (10, 3)], fill)
+    for cy, rx in [(3.6, 2.8), (6, 4.4), (8.4, 5.6)]: g.ell(8, cy + .5, rx, 1.6, dark); g.ell(8, cy, rx - .2, 1.4, fill)
+    for x, y, c in bits: g.px(x, y, c)
+    g.poly([(2.5, 9.5), (13.5, 9.5), (11.5, 15), (4.5, 15)], cup); g.rect(3, 10, 12, 10, "w"); g.shade(cup, {"p": "P", "x": "X", "t": "T"}[cup])
+    return g.outline().rows()
+def pop(fill, dark, stripes=None, bits=()):
+    # an ice pop on a wooden stick
+    g = G(); g.rect(7, 11, 8, 15, "n"); g.rect(8, 11, 8, 15, "N"); g.ell(7.5, 3.5, 4.5, 3, fill); g.rect(3, 4, 12, 11, fill); g.shade(fill, dark)
+    if stripes:
+        for i, c in enumerate(stripes): g.rect(3, 4 + i * 2 + 1, 12, 4 + i * 2 + 2, c)
+        g.shade(stripes[-1], dark)
+    g.px(5, 3, "w"); g.px(4, 4, "w"); g.px(4, 5, "w")
+    for x, y, c in bits: g.px(x, y, c)
+    return g.outline().rows()
+def frosty(rows, n=7):
+    g = from_rows(rows); spots = [(x, y) for y in range(16) for x in range(16) if rows[y][x] not in ".k"]
+    for x, y in spots[3::max(1, len(spots) // n)][:n]: g.px(x, y, "w")
+    return g.rows()
+
+B5 = {
+  "milkshake":      lambda: shake("f", "c"),
+  "strawberryShake":lambda: shake("p", "P"),
+  "chocShake":      lambda: shake("b", "d"),
+  "cookieShake":    lambda: shake("w", "h", bits=[(5, 8, "d"), (8, 9, "d"), (10, 8, "d"), (7, 11, "d"), (9, 12, "d"), (6, 10, "d")]),
+  "pbShake":        lambda: shake("n", "N"),
+  "frappe":         lambda: shake("N", "b", cherry=False, bits=[(6, 3, "b"), (8, 4, "b"), (9, 3, "b")]),
+  "bananaSmoothie": lambda: tumbler("Y", "y", straw="E", rim=("y", "Y")),
+  "fruitSmoothie":  lambda: tumbler("O", "j", straw="G", rim=("r", "E")),
+  "berryBanana":    lambda: tumbler("P", "v", straw="y", rim=("y", "Y")),
+  "blueberrySmoothie": lambda: tumbler("V", "v", straw="x", rim=("x", "B")),
+  "berryYogurtShake":  lambda: tumbler("p", "P", straw="w", rim=("r", "E")),
+  "chocMilk":       lambda: tumbler("N", "b"),
+  "vanillaMilk":    lambda: tumbler("f", "c", bits=[(7, 9, "y"), (8, 10, "o")]),
+  "strawberryMilk": lambda: tumbler("p", "P"),
+  "oatMilk":        lambda: tumbler("u", "m", bits=[(6, 10, "n"), (9, 12, "n")]),
+  "frostyMilk":     lambda: tumbler("w", "h", ice=True),
+  "icedChoc":       lambda: tumbler("b", "d", straw="w", ice=True),
+  "eggnog":         lambda: tumbler("C", "o", bits=[(6, 6, "N"), (8, 6, "N"), (9, 7, "N")]),
+  "lemonade":       lambda: tumbler("Y", "y", ice=True, rim=("y", "Y")),
+  "pinkLemonade":   lambda: tumbler("p", "P", ice=True, rim=("y", "Y")),
+  "appleJuice":     lambda: (lambda g: (g.rect(3, 4, 12, 15, "G"), g.rect(3, 4, 12, 5, "q"), g.rect(12, 4, 12, 15, "q"), g.rect(10, 0, 11, 3, "w"), g.px(11, 0, "w"),
+                       g.rect(5, 8, 10, 13, "w"), g.ell(7.5, 10.6, 1.8, 1.8, "r"), g.px(7, 8, "q"), g.outline())[-1].rows())(G()),
+  "slushie":        lambda: slush("r", "R"),
+  "bananaSlushie":  lambda: slush("Y", "y"),
+  "appleSlushie":   lambda: slush("G", "q"),
+  "berrySlushie":   lambda: slush("v", "B"),
+  "frozenLemonade": lambda: tumbler("Y", "y", straw="E", rim=("y", "Y"), bits=[(5, 7, "w"), (8, 8, "w"), (10, 7, "i"), (6, 10, "i"), (9, 11, "w"), (7, 13, "i"), (10, 13, "w"), (5, 12, "w")]),
+  "iceCream":       lambda: cup_scoops(["f", "f", "f"], cup="x"),
+  "strawberryIce":  lambda: cup_scoops(["p", "p", "p"], cup="t"),
+  "chocIce":        lambda: cup_scoops(["b", "b", "b"], cup="p"),
+  "sorbet":         lambda: cup_scoops(["r"], cup="w"),
+  "blueberrySorbet":lambda: cup_scoops(["V"], cup="w"),
+  "froyo":          lambda: softserve("w", "h", cup="p"),
+  "honeyFroyo":     lambda: softserve("w", "h", cup="x", bits=[(5, 8, "j"), (6, 7, "j"), (8, 6, "j"), (10, 8, "j"), (9, 4, "j"), (7, 3, "j")]),
+  "fruitPop":       lambda: pop("r", "R", stripes=["O", "y"]),
+  "lemonPop":       lambda: pop("Y", "y"),
+  "yogurtPop":      lambda: pop("p", "P", bits=[(6, 6, "w"), (9, 8, "w"), (10, 5, "w")]),
+  "blueberryYogurtPop": lambda: pop("V", "v", bits=[(6, 6, "w"), (9, 8, "w"), (10, 5, "w")]),
+  "puddingPop":     lambda: pop("b", "d"),
+  "icePop":         lambda: pop("g", "x"),
+  "frozenBanana":   lambda: frosty(recolor(ART["banana"], {"b": "Z", "y": "A", "o": "F", "Y": "H"}), 12),
+  "frozenBerries":  lambda: frosty(recolor(ART["strawberry"], {"G": "t", "q": "T", "r": "I", "R": "K"}), 10),
+  "snow":           lambda: (lambda g: (g.ell(8, 11, 7, 4.5, "w"), g.ell(5, 8, 3.5, 3, "w"), g.ell(10.5, 7, 3.6, 3.4, "w"), g.rect(0, 13, 15, 15, "."), g.shade("w", "i", "bottom"),
+                       g.outline(), g.px(3, 2, "g"), g.px(8, 1, "g"), g.px(13, 3, "g"), g.px(1, 6, "g"))[-5].rows())(G()),
+  "iceCreamCake":   lambda: cake("p", "b", line="w", bits=[(4, 5, "w"), (8, 4, "w"), (11, 5, "w")]),
+}
+for k, f in B5.items(): ART[k] = f()
 
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
