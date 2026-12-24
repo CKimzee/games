@@ -68,12 +68,33 @@
   body.side #counter { padding: 5px; gap: 4px; }
   body.side #trash { width: 48px; }
   @media (max-height: 430px) { header { padding: 2px 10px; } header h1 { font-size: 16px; } .icon-btn { width: 38px; height: 38px; font-size: 18px; } }
+  /* who's cooking: one kitchen per baker */
+  #who { position: fixed; inset: 0; z-index: 30; background: #f6e3c4; display: none; flex-direction: column; align-items: center; overflow-y: auto;
+    padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 14px); }
+  #who.show { display: flex; }
+  #who .in { margin: auto 0; width: 100%; max-width: 820px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #who h2 { margin: 0; font-size: 30px; text-align: center; } #who p { margin: 0; font-size: 17px; text-align: center; }
+  #slots { display: grid; grid-template-columns: repeat(4, minmax(120px, 190px)); gap: 12px; width: 100%; justify-content: center; }
+  @media (max-width: 620px) { #slots { grid-template-columns: repeat(2, minmax(120px, 190px)); } }
+  .pwrap { position: relative; }
+  .pslot { width: 100%; min-height: 190px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; border-radius: 22px; }
+  .pslot canvas { width: 80px; height: 120px; image-rendering: pixelated; pointer-events: none; }
+  .pslot b { font-size: 21px; } .pslot small { font-size: 14px; opacity: 0.85; }
+  .pslot .plus { font-size: 46px; opacity: 0.6; line-height: 1; }
+  .pdel { position: absolute; top: 6px; right: 6px; width: 38px; height: 38px; padding: 0; font-size: 17px; border-radius: 12px; }
+  .whoRow { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  #pickList { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 520px) { #pickList { grid-template-columns: repeat(2, 1fr); } }
+  #pickList .btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; }
+  #pickList canvas { width: 60px; height: 90px; image-rendering: pixelated; pointer-events: none; }
+  #whoBtn { padding: 0; overflow: hidden; } #whoBtn canvas { width: 26px; height: 39px; image-rendering: pixelated; margin-top: 8px; pointer-events: none; }
+  @media (max-height: 560px) { .pslot { min-height: 150px; } .pslot canvas { width: 56px; height: 84px; } #who h2 { font-size: 24px; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
 <header>
-  <button class="btn icon-btn" id="homeBtn" aria-label="All games">⌂</button>
+  <button class="btn icon-btn" id="whoBtn" aria-label="Change kitchen"></button>
   <h1>🍳 Creative Kitchen</h1>
   <span id="count">0 found</span>
   <button class="btn icon-btn" id="bookBtn" aria-label="Discovery book">📖</button>
@@ -87,6 +108,29 @@
 </main>
 <div id="ghost"></div>
 
+<section id="who"><div class="in">
+  <h2>🍳 Creative Kitchen</h2>
+  <p>Who's cooking today?</p>
+  <div id="slots"></div>
+  <div class="whoRow">
+    <button class="btn" id="trashBtn" style="display:none">🗑️ Recently deleted</button>
+    <button class="btn" id="soundBtn">🔊 Sound on</button>
+    <button class="btn" id="homeBtn">⌂ All games</button>
+  </div>
+</div></section>
+<div class="overlay" id="pick"><div class="card">
+  <h3>Pick a baker</h3><div id="pickList"></div>
+  <button class="btn" id="pickClose" style="margin-top:12px">Cancel</button>
+</div></div>
+<div class="overlay" id="delAsk"><div class="card">
+  <h3 id="delTitle">Delete this kitchen?</h3><p id="delText" style="font-size:16px;line-height:1.4"></p>
+  <div class="whoRow"><button class="btn" id="delKeep">Keep it</button><button class="btn" id="delGo" style="background:#fde6e1;border-color:#d9534f">Delete</button></div>
+</div></div>
+<div class="overlay" id="trashBox"><div class="card">
+  <h3>🗑️ Recently deleted</h3><div id="trashList" style="display:flex;flex-direction:column;gap:8px"></div>
+  <button class="btn" id="trashClose" style="margin-top:12px">Close</button>
+</div></div>
+
 <div class="overlay" id="book"><div class="card">
   <h3>📖 Discoveries</h3><div id="bookList"></div>
   <button class="btn" id="bookClose" style="margin-top:12px">Close</button>
@@ -98,17 +142,31 @@
   <button class="btn" id="ideasClose" style="margin-top:12px">Close</button>
 </div></div>
 
-<script src="recipes.js?v=18"></script>
-<script src="kitchen.js?v=18"></script>
-<script src="icons.js?v=18"></script>
+<script src="recipes.js?v=19"></script>
+<script src="kitchen.js?v=19"></script>
+<script src="icons.js?v=19"></script>
+<script src="bakers.js?v=19"></script>
 <script>
 (() => {
   const K = KITCHEN, S = SCENE, $ = id => document.getElementById(id);
-  const store = { get(k, d) { try { const v = localStorage.getItem("ck:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-                  set(k, v) { try { localStorage.setItem("ck:" + k, JSON.stringify(v)); } catch {} } };
+  // Each kitchen (one per baker, up to 4 on a device) keeps its own discoveries under "ck:p0:", "ck:p1:" ...;
+  // the list of kitchens, the recently deleted ones and the sound setting are shared. Kitchens are picked by baker, never by typing.
+  const SHARED = new Set(["profiles", "trash", "sound"]), PKEYS = ["found", "counter"];
+  let cur = null;
+  const slotKey = k => SHARED.has(k) || cur === null ? "ck:" + k : `ck:p${cur}:${k}`;
+  const store = { get(k, d) { try { const v = localStorage.getItem(slotKey(k)); return v === null ? d : JSON.parse(v); } catch { return d; } },
+                  set(k, v) { try { localStorage.setItem(slotKey(k), JSON.stringify(v)); } catch {} } };
+  const readP = (i, k, d) => { try { const v = localStorage.getItem(`ck:p${i}:${k}`); return v === null ? d : JSON.parse(v); } catch { return d; } };
   const SIZE = 24;
-  let found = new Set(store.get("found", [])), counter = store.get("counter", Array(SIZE).fill(null));
-  if (counter.length !== SIZE) counter = Array(SIZE).fill(null);
+  let profiles = store.get("profiles", null);
+  if (!profiles) {
+    // first time with kitchens: anything cooked before moves into the first kitchen, with Maple
+    profiles = [null, null, null, null];
+    let old = false; try { old = PKEYS.some(k => localStorage.getItem("ck:" + k) !== null); } catch {}
+    if (old) { profiles[0] = { baker: "maple" }; try { PKEYS.forEach(k => { const v = localStorage.getItem("ck:" + k); if (v !== null) { localStorage.setItem("ck:p0:" + k, v); localStorage.removeItem("ck:" + k); } }); } catch {} }
+    store.set("profiles", profiles);
+  }
+  let found = new Set(), counter = Array(SIZE).fill(null);
   const TOOLS = ["bowl", "pan", "oven", "blender", "freezer", "toaster"], toolIn = {}; TOOLS.forEach(t => toolIn[t] = []);
   let pantryOpen = false, fridgeOpen = false, freezerOpen = false, busy = null;
   const E = id => K.ITEMS[id][0], N = id => K.ITEMS[id][1];
@@ -118,7 +176,7 @@
     else el.textContent = E(id);
   }
   const say = (t, cls) => { $("say").textContent = t; $("say").className = cls || ""; };
-  const save = () => { store.set("found", [...found]); store.set("counter", counter); };
+  const save = () => { if (cur === null) return; store.set("found", [...found]); store.set("counter", counter); };
   function open() {
     const pantry = new Set(K.START.pantry), tools = new Set(K.START.tools);
     for (const u of K.UNLOCKS) if (found.size >= u.at) { (u.pantry || []).forEach(x => pantry.add(x)); (u.tools || []).forEach(x => tools.add(x)); }
@@ -132,15 +190,69 @@
   document.addEventListener("click", e => { if (e.target.closest("button")) { e.preventDefault(); e.stopPropagation(); } }, true);
 
   // ---------- soft sounds, made live ----------
-  let audio = null;
-  function wake() { if (!audio) { try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
-    if (audio.state !== "running") { try { audio.resume(); const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(); } catch {} } }
-  ["pointerup", "touchend", "click", "keydown"].forEach(ev => document.addEventListener(ev, wake, true));
-  function beep(f, d = 0.12, type = "sine", v = 0.06, at = 0) { if (!audio || audio.state !== "running") return;
-    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
-    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + d + 0.02); }
-  const sfx = { take: () => beep(660, 0.08, "triangle"), door: () => beep(300, 0.1, "sine", 0.05), drop: () => beep(520, 0.06, "triangle", 0.04),
-    nope: () => beep(240, 0.16, "sine", 0.045), made: () => beep(784, 0.12, "triangle"), wow: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.16, "triangle", 0.06, i * 0.1)) };
+  // Safari allows sound only after a finger lifts, and can leave it on hold after sleep or app switching:
+  // every tap checks, and a sound system that stays stuck is replaced with a fresh one.
+  let audio = null, soundOn = store.get("sound", true), wakeTries = 0, lastWake = 0;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  function blip() { try { const b = audio.createBuffer(1, 1, 22050), src = audio.createBufferSource(); src.buffer = b; src.connect(audio.destination); src.start(0); } catch {} }
+  function wakeAudio(e) {
+    if (!AC || (e && (e.type === "pointerdown" || e.type === "mousedown") && e.pointerType !== "mouse")) return;   // a finger landing doesn't count
+    try {
+      if (!audio) { audio = new AC(); wakeTries = 0; blip(); }
+      if (audio.state === "running") { wakeTries = 0; return; }
+      const now = performance.now(); if (now - lastWake < 300) return; lastWake = now;   // one tap: count it once
+      if (wakeTries >= 1) { try { audio.close(); } catch {} audio = new AC(); wakeTries = 0; blip(); } else wakeTries++;
+      audio.resume().catch(() => {}); blip();
+    } catch {}
+  }
+  ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && audio) audio.resume().catch(() => {}); });
+  addEventListener("pageshow", ev => { if (ev.persisted) wakeTries = 1; });
+  function beep(f, d = 0.12, type = "sine", v = 0.06, at = 0, to = null) { if (!audio || !soundOn || audio.state !== "running") return;
+    try { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+      o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + d + 0.02); } catch {} }
+  function hiss(d = 0.3, v = 0.03, at = 0, hi = 3000) {   // soft noise for sizzles and whirs
+    if (!audio || !soundOn || audio.state !== "running") return;
+    try { const n = Math.floor(audio.sampleRate * d), b = audio.createBuffer(1, n, audio.sampleRate), ch = b.getChannelData(0);
+      for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(), t = audio.currentTime + at;
+      f.type = "bandpass"; f.frequency.value = hi; f.Q.value = 0.8; g.gain.value = v; src.buffer = b; src.connect(f); f.connect(g); g.connect(audio.destination); src.start(t); } catch {} }
+  const sfx = { take: () => beep(660, 0.08, "triangle"), door: () => beep(300, 0.1, "sine", 0.05, 0, 220), drop: () => beep(520, 0.06, "triangle", 0.04),
+    nope: () => beep(240, 0.16, "sine", 0.045, 0, 180), made: () => beep(784, 0.12, "triangle"), wow: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, 0.16, "triangle", 0.06, i * 0.1)),
+    hi: () => [659, 880].forEach((f, i) => beep(f, 0.12, "sine", 0.05, i * 0.12)), trash: () => beep(200, 0.12, "triangle", 0.04, 0, 120),
+    // each tool has its own little sound
+    bowl: () => [0, 0.12, 0.24].forEach(a => beep(420, 0.07, "triangle", 0.035, a, 520)),
+    pan: () => hiss(0.5, 0.035, 0, 5000), oven: () => { hiss(0.25, 0.02, 0, 800); beep(1175, 0.35, "sine", 0.05, 0.3); },
+    blender: () => { beep(140, 0.5, "sawtooth", 0.018, 0, 260); hiss(0.5, 0.02, 0, 1500); }, freezer: () => [1319, 1568, 1976].forEach((f, i) => beep(f, 0.1, "sine", 0.03, i * 0.07)),
+    toaster: () => { beep(160, 0.08, "square", 0.02); beep(880, 0.1, "triangle", 0.05, 0.35, 1320); } };
+
+  // ---------- the baker: walks behind the counter to whatever you use (drawn in the picture, so never in the way) ----------
+  const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const baker = { x: S.SPOT.home, target: S.SPOT.home, id: "maple", pose: null, workUntil: 0, waveUntil: 0 };
+  let looping = false, homeTimer = 0;
+  // after a quiet spell the baker wanders back to the middle of the kitchen
+  const homeLater = () => { clearTimeout(homeTimer); homeTimer = setTimeout(() => { baker.target = S.SPOT.home; if (reduceMotion) baker.x = baker.target; loop(); }, 12000); };
+  function walk(spot, work = false) {
+    const x = S.SPOT[spot]; if (x === undefined) return;
+    baker.target = x; if (reduceMotion) baker.x = x;
+    baker.workUntil = work ? performance.now() + 900 : 0; baker.waveUntil = 0;
+    homeLater(); loop();
+  }
+  function loop() { if (!looping) { looping = true; requestAnimationFrame(tick); } }
+  let lastFrame = 0;
+  function tick(t) {
+    const dt = Math.min(50, t - (lastFrame || t)); lastFrame = t;
+    const dx = baker.target - baker.x, moving = Math.abs(dx) > 0.4;
+    if (moving) baker.x += Math.sign(dx) * Math.min(Math.abs(dx), dt * 0.09);
+    else baker.x = baker.target;
+    const arrivedWork = !moving && t < baker.workUntil, waving = t < baker.waveUntil;
+    baker.pose = waving ? "wave" : arrivedWork ? "work" : null;
+    baker.bob = moving ? Math.floor(t / 120) % 2 : 0;
+    baker.t = t; drawScene();
+    if (moving || arrivedWork || waving) requestAnimationFrame(tick);
+    else { looping = false; lastFrame = 0; baker.pose = null; drawScene(); }
+  }
 
   // ---------- the kitchen picture and its tap targets ----------
   const cv = $("scene"), ui = $("ui");
@@ -162,7 +274,7 @@
     document.documentElement.style.setProperty("--px", scale + "px");
     render();
   }
-  function drawScene() { const o = open(); S.draw(cv, { pantryOpen, fridgeOpen, freezerOpen: freezerOpen && o.tools.has("freezer"), busy, locked: TOOLS.filter(t => !o.tools.has(t)) }); }
+  function drawScene() { const o = open(); S.draw(cv, { baker: cur === null ? null : baker, pantryOpen, fridgeOpen, freezerOpen: freezerOpen && o.tools.has("freezer"), busy, locked: TOOLS.filter(t => !o.tools.has(t)) }); }
   const fs = k => Math.max(14, Math.round(k * scale)) + "px";
   function buildUI() {
     const o = open(); ui.replaceChildren();
@@ -170,9 +282,9 @@
     for (const [name, isOpen, door, inside] of [["pantry", pantryOpen, "pantryDoor", "pantryIn"], ["fridge", fridgeOpen, "fridgeDoor", "fridgeIn"]]) {
       if (!isOpen) {
         const b = document.createElement("button"); b.className = "door"; b.setAttribute("aria-label", `Open the ${name}`); placeBox(b, S.BOX[name]);
-        b.onclick = () => { if (name === "pantry") pantryOpen = true; else fridgeOpen = true; sfx.door(); render(); }; ui.appendChild(b);
+        b.onclick = () => { if (name === "pantry") pantryOpen = true; else fridgeOpen = true; sfx.door(); walk(name); render(); }; ui.appendChild(b);
       } else {
-        const shut = () => { if (name === "pantry") pantryOpen = false; else fridgeOpen = false; sfx.door(); render(); };
+        const shut = () => { if (name === "pantry") pantryOpen = false; else fridgeOpen = false; sfx.door(); walk(name); render(); };
         const d = document.createElement("button"); d.className = "shut"; d.setAttribute("aria-label", `Close the ${name}`); placeBox(d, S.BOX[door]); d.onclick = shut; ui.appendChild(d);
         if (name === "pantry") { const d2 = document.createElement("button"); d2.className = "shut"; d2.setAttribute("aria-label", "Close the pantry"); placeBox(d2, { x: S.BOX.pantry.x + S.BOX.pantry.w, y: S.BOX.pantry.y, w: 7, h: S.BOX.pantry.h }); d2.onclick = shut; ui.appendChild(d2); }
         // what's inside: two to a shelf
@@ -181,7 +293,7 @@
         items.forEach((it, k) => {
           const r = Math.floor(k / cols), c = k % cols, b = document.createElement("button"); b.className = "item"; face(b, it); b.title = N(it); b.setAttribute("aria-label", N(it));
           placeBox(b, { x: inb.x + c * colW + (colW - sz) / 2, y: inb.y + r * rowH + (rowH - sz) / 2 - 1, w: sz, h: sz }); b.style.fontSize = fs(sz * 0.62);
-          b.onclick = () => { if (place(it)) { sfx.take(); say(found.size ? `${E(it)} ${N(it)} on the counter.` : `${E(it)} ${N(it)} on the counter. Drag raw ingredients into the 🥣 mixing bowl!`); renderCounter(); } };
+          b.onclick = () => { walk(name); if (place(it)) { sfx.take(); say(found.size ? `${E(it)} ${N(it)} on the counter.` : `${E(it)} ${N(it)} on the counter. Drag raw ingredients into the 🥣 mixing bowl!`); renderCounter(); } };
           ui.appendChild(b);
         });
         if (!items.length) { const z = document.createElement("div"); z.className = "zone"; placeBox(z, inb); z.style.display = "flex"; z.style.alignItems = "center"; z.style.justifyContent = "center"; z.style.fontSize = fs(5); z.textContent = "Empty for now!"; ui.appendChild(z); }
@@ -193,14 +305,14 @@
       if (!o.pantry.has(it)) return;
       const sz = Math.min(slot - 1, sb.h - 2), b = document.createElement("button"); b.className = "item"; face(b, it); b.setAttribute("aria-label", N(it));
       placeBox(b, { x: sb.x + k * slot + (slot - sz) / 2, y: sb.y + sb.h - sz - 1, w: sz, h: sz }); b.style.fontSize = fs(sz * 0.62);
-      b.onclick = () => { if (place(it)) { sfx.take(); say(`${E(it)} ${N(it)} on the counter.`); renderCounter(); } };
+      b.onclick = () => { walk("spices"); if (place(it)) { sfx.take(); say(`${E(it)} ${N(it)} on the counter.`); renderCounter(); } };
       ui.appendChild(b);
     });
     // the freezer: a tool you can drop things on, and (open) a shelf with the ice and a frosty spot for dragging into
     if (o.tools.has("freezer")) {
       if (!freezerOpen) {
         const b = document.createElement("button"); b.className = "door"; b.setAttribute("aria-label", "Open the freezer"); placeBox(b, S.BOX.freezer);
-        b.onclick = () => { freezerOpen = true; sfx.door(); say("Tap the ice to take some, or drag things onto the ❄️ to make them cold."); render(); }; ui.appendChild(b);
+        b.onclick = () => { freezerOpen = true; sfx.door(); walk("freezer"); say("Tap the ice to take some, or drag things onto the ❄️ to make them cold."); render(); }; ui.appendChild(b);
       } else {
         const d = document.createElement("button"); d.className = "shut"; d.setAttribute("aria-label", "Close the freezer"); placeBox(d, S.BOX.freezerDoor);
         d.onclick = () => { freezerOpen = false; sfx.door(); render(); }; ui.appendChild(d);
@@ -208,7 +320,7 @@
         if (o.pantry.has("ice")) {
           const b = document.createElement("button"); b.className = "item"; face(b, "ice"); b.setAttribute("aria-label", N("ice"));
           placeBox(b, { x: ib.x + (ib.w - sz) / 2, y: ib.y + 1, w: sz, h: sz }); b.style.fontSize = fs(sz * 0.62);
-          b.onclick = () => { if (place("ice")) { sfx.take(); say("🧊 Ice on the counter."); renderCounter(); } };
+          b.onclick = () => { walk("freezer"); if (place("ice")) { sfx.take(); say("🧊 Ice on the counter."); renderCounter(); } };
           ui.appendChild(b);
         }
       }
@@ -225,7 +337,7 @@
       ui.appendChild(tray);
     }
     // the order board on the wall
-    const ob = document.createElement("button"); ob.className = "door"; ob.setAttribute("aria-label", "Order board"); placeBox(ob, S.BOX.board); ob.onclick = openIdeas; ui.appendChild(ob);
+    const ob = document.createElement("button"); ob.className = "door"; ob.setAttribute("aria-label", "Order board"); placeBox(ob, S.BOX.board); ob.onclick = () => { walk("board"); openIdeas(); }; ui.appendChild(ob);
   }
   function renderCounter() {
     const cb = $("counter"); cb.replaceChildren();
@@ -257,6 +369,7 @@
   }
   function cook(t) {
     const ins = toolIn[t].slice(), out = K.make(t, ins);
+    walk(t, true); if (sfx[t]) sfx[t]();
     busy = t; drawScene(); setTimeout(() => { busy = null; drawScene(); }, 600);
     toolIn[t] = [];
     if (!out) { ins.forEach(place); say(nudge(t, ins), "oops"); sfx.nope(); render(); return; }
@@ -284,12 +397,12 @@
     const t = lastT; lastT = null;
     if (!d.moved) { say(`${E(d.id)} ${N(d.id)}`); return; }
     if (!t) return;
-    if (t.id === "trash") { counter[d.from] = null; say(`Tossed ${N(d.id)}.`); renderCounter(); return; }
+    if (t.id === "trash") { counter[d.from] = null; sfx.trash(); say(`Tossed ${N(d.id)}.`); renderCounter(); return; }
     if (t.dataset.tool) {
       const tool = t.dataset.tool;
       if (!open().tools.has(tool)) { say("That one is still locked. Keep discovering!", "oops"); sfx.nope(); return; }
       if (toolIn[tool].length >= 2) { say(`The ${K.TOOLS[tool][1].toLowerCase()} is full: press Go! or take something out.`, "oops"); sfx.nope(); return; }
-      toolIn[tool].push(d.id); counter[d.from] = null; sfx.drop(); render();
+      toolIn[tool].push(d.id); counter[d.from] = null; sfx.drop(); walk(tool); render();
       say(`${E(d.id)} in the ${K.TOOLS[tool][1].toLowerCase()}. ${toolIn[tool].length === 1 ? "Add one more, or press Go!" : "Press Go!"}`); return;
     }
     const to = +t.dataset.i; if (to === d.from) return;
@@ -331,10 +444,114 @@
   $("ideasClose").onclick = () => $("ideas").classList.remove("show");
   $("homeBtn").onclick = () => { location.href = "../"; };
 
-  window.__ck = { get found() { return [...found]; }, get counter() { return counter.slice(); }, toolIn, get doors() { return { pantryOpen, fridgeOpen, freezerOpen }; } };
+  // tap the baker for a wave (taps on empty parts of the picture land here)
+  ui.addEventListener("pointerup", e => {
+    if (e.target !== ui || cur === null) return;
+    const r = ui.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * S.W, sy = (e.clientY - r.top) / r.height * S.H;
+    if (Math.abs(sx - baker.x) <= S.BAKER_BOX.w / 2 + 2 && sy >= S.BAKER_BOX.y - 2 && sy <= S.BAKER_BOX.y + S.BAKER_BOX.h) {
+      baker.waveUntil = performance.now() + 1400; sfx.hi(); say(`${BAKER_ART.BAKERS[baker.id].name} says hi! 👋`); loop();
+    }
+  });
+
+  // ---------- who's cooking: up to four kitchens, one per baker ----------
+  const BAKER_IDS = Object.keys(BAKER_ART.BAKERS), bname = id => BAKER_ART.BAKERS[id].name;
+  function picture(id) { const c = document.createElement("canvas"); c.width = 20; c.height = 30; BAKER_ART.portrait(c, id); return c; }
+  const show = id => $(id).classList.add("show"), hide = id => $(id).classList.remove("show");
+  function loadProfile(i) {
+    cur = i; baker.id = profiles[i].baker; baker.x = baker.target = S.SPOT.home;
+    found = new Set(store.get("found", [])); counter = store.get("counter", Array(SIZE).fill(null));
+    if (!Array.isArray(counter) || counter.length !== SIZE) counter = Array(SIZE).fill(null);
+    TOOLS.forEach(t => toolIn[t] = []); pantryOpen = fridgeOpen = freezerOpen = false;
+    $("whoBtn").replaceChildren(picture(baker.id));
+    say(found.size ? `Welcome back, ${bname(baker.id)}! Tap ${bname(baker.id)} to say hi.` : "Open the pantry or the fridge, tap ingredients, then drag them into the 🥣 mixing bowl.");
+  }
+  function enter(i) { loadProfile(i); hide("who"); layout(); }
+  function renderWho() {
+    const box = $("slots"); box.replaceChildren();
+    profiles.forEach((P, i) => {
+      const wrap = document.createElement("div"); wrap.className = "pwrap";
+      const b = document.createElement("button"); b.className = "btn pslot";
+      if (P) {
+        const nm = document.createElement("b"), sm = document.createElement("small");
+        nm.textContent = bname(P.baker); sm.textContent = `${readP(i, "found", []).length} of ${K.GOALS.length} found`;
+        b.append(picture(P.baker), nm, sm); b.onclick = () => enter(i);
+        const d = document.createElement("button"); d.className = "btn pdel"; d.textContent = "🗑️"; d.setAttribute("aria-label", `Delete ${bname(P.baker)}'s kitchen`); d.onclick = () => askDelete(i);
+        wrap.append(b, d);
+      } else {
+        const plus = document.createElement("div"), sm = document.createElement("small"); plus.className = "plus"; plus.textContent = "＋"; sm.textContent = "New kitchen";
+        b.append(plus, sm); b.onclick = () => pickBaker(i); wrap.append(b);
+      }
+      box.appendChild(wrap);
+    });
+    $("trashBtn").style.display = trash.length ? "" : "none";
+    $("trashBtn").textContent = `🗑️ Recently deleted (${trash.length})`;
+    $("soundBtn").textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off";
+  }
+  $("whoBtn").onclick = () => { save(); cur = null; renderWho(); show("who"); drawScene(); };
+  $("soundBtn").onclick = () => { soundOn = !soundOn; store.set("sound", soundOn); renderWho(); if (soundOn) sfx.made(); };
+  function pickBaker(i) {
+    const box = $("pickList"); box.replaceChildren();
+    BAKER_IDS.forEach(id => {
+      const b = document.createElement("button"), nm = document.createElement("b"); b.className = "btn";
+      nm.textContent = bname(id); b.append(picture(id), nm);
+      b.onclick = () => { hide("pick"); profiles[i] = { baker: id }; store.set("profiles", profiles); enter(i); };
+      box.appendChild(b);
+    });
+    show("pick");
+  }
+  $("pickClose").onclick = () => hide("pick");
+  // recently deleted: kept for 30 days so nothing is lost by accident
+  const KEEP_DAYS = 30;
+  let trash = store.get("trash", []).filter(x => x && x.baker && Date.now() - x.at < KEEP_DAYS * 864e5);
+  store.set("trash", trash);
+  function openTrash() {
+    const box = $("trashList"); box.replaceChildren();
+    trash.forEach((x, k) => {
+      const row = document.createElement("div"); row.style.cssText = "display:flex;align-items:center;gap:10px;text-align:left;background:rgba(255,255,255,0.6);border-radius:16px;padding:8px 10px";
+      const pic = picture(x.baker); pic.style.cssText = "width:40px;height:60px;image-rendering:pixelated;flex:none";
+      const info = document.createElement("div"); info.style.cssText = "flex:1;font-size:15px;line-height:1.35";
+      const days = Math.max(1, Math.ceil((KEEP_DAYS * 864e5 - (Date.now() - x.at)) / 864e5));
+      let n = 0; try { n = JSON.parse(x.data.found || "[]").length; } catch {}
+      const nm = document.createElement("b"); nm.textContent = bname(x.baker);
+      info.append(nm, ` · ${n} found`, document.createElement("br"), `Gone for good in ${days} day${days === 1 ? "" : "s"}`);
+      const b = document.createElement("button"); b.className = "btn"; b.textContent = "Bring back";
+      b.onclick = () => {
+        const to = profiles[x.slot] ? profiles.findIndex(z => !z) : x.slot;
+        if (to < 0) { info.textContent = "All 4 kitchens are full. Delete one first, then bring this one back."; return; }
+        try { Object.entries(x.data).forEach(([key, v]) => localStorage.setItem(`ck:p${to}:${key}`, v)); } catch {}
+        profiles[to] = { baker: x.baker }; store.set("profiles", profiles);
+        trash.splice(k, 1); store.set("trash", trash); renderWho();
+        if (trash.length) openTrash(); else hide("trashBox");
+      };
+      row.append(pic, info, b); box.appendChild(row);
+    });
+    show("trashBox");
+  }
+  $("trashBtn").onclick = openTrash;
+  $("trashClose").onclick = () => hide("trashBox");
+  let delSlot = -1, delTimer = 0;
+  function askDelete(i) {
+    delSlot = i; const name = bname(profiles[i].baker);
+    $("delTitle").textContent = `Delete ${name}'s kitchen?`;
+    $("delText").textContent = `${name}'s kitchen moves to Recently deleted, where you can bring it back for 30 days. After that, its discoveries are gone for good.`;
+    // the Delete button wakes up after 3 seconds, so nobody deletes a kitchen by accident
+    const go = $("delGo"); let n = 3; go.disabled = true; go.textContent = `Delete (${n})`; clearInterval(delTimer);
+    delTimer = setInterval(() => { n--; if (n > 0) go.textContent = `Delete (${n})`; else { clearInterval(delTimer); go.disabled = false; go.textContent = "Delete"; } }, 1000);
+    show("delAsk");
+  }
+  $("delKeep").onclick = () => { clearInterval(delTimer); hide("delAsk"); };
+  $("delGo").onclick = () => {
+    if (delSlot < 0) return; clearInterval(delTimer);
+    const data = {}; try { PKEYS.forEach(k => { const v = localStorage.getItem(`ck:p${delSlot}:${k}`); if (v !== null) data[k] = v; localStorage.removeItem(`ck:p${delSlot}:${k}`); }); } catch {}
+    trash.unshift({ baker: profiles[delSlot].baker, slot: delSlot, at: Date.now(), data }); store.set("trash", trash);
+    profiles[delSlot] = null; store.set("profiles", profiles); delSlot = -1; hide("delAsk"); renderWho();
+  };
+
+  window.__ck = { get found() { return [...found]; }, get counter() { return counter.slice(); }, toolIn, get doors() { return { pantryOpen, fridgeOpen, freezerOpen }; },
+    get baker() { return { x: baker.x, target: baker.target, id: baker.id, pose: baker.pose }; }, get cur() { return cur; }, get profiles() { return profiles.slice(); } };
   if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   addEventListener("resize", layout);
-  layout();
+  renderWho(); show("who"); layout();
 })();
 </script>
 <script>

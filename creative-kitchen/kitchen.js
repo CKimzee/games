@@ -140,10 +140,16 @@ const SCENE = (() => {
   // state: { pantryOpen, fridgeOpen, locked: Set of tool names, busy: tool name or null }
   function draw(canvas, st) {
     ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false;
-    wall(); windowAt(60, 12); board(); counter();
+    wall(); windowAt(60, 12); board();
+    // the baker stands behind the counter: seen from the waist up, with the tools on the counter in front of them
+    if (st.baker && typeof BAKER_ART !== "undefined") BAKER_ART.front(ctx, Math.round(st.baker.x) - 8, 36 + (st.baker.bob || 0), st.baker.id, st.baker.t || 0, st.baker.pose);
+    counter();
     bowl(st.busy === "bowl"); stove(st.busy === "pan" || st.busy === "oven"); blender(st.busy === "blender"); toaster(st.busy === "toaster");
     pantry(st.pantryOpen); fridge(st.fridgeOpen, st.busy === "freezer", st.freezerOpen);
     for (const t of st.locked || []) lockedLook(t);
   }
-  return { W, H, BOX, draw };
+  // where the baker stands to use each thing (the middle of the baker, in scene pixels), and where they rest
+  const SPOT = { pantry: 58, bowl: 75, pan: 112, oven: 119, blender: 161, toaster: 183, fridge: 184, freezer: 184, board: 120, spices: 167, home: 92 };
+  const BAKER_BOX = { y: 35, h: 39, w: 18 };      // the part of the baker you can see above the counter
+  return { W, H, BOX, SPOT, BAKER_BOX, draw };
 })();
