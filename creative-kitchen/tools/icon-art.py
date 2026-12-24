@@ -677,6 +677,105 @@ B6 = {
 }
 for k, f in B6.items(): ART[k] = f()
 
+# ---------------- batch 6b: breakfast, toast, sandwiches and snacks ----------------
+BARE_PANCAKES = ["................"] * 5 + PANCAKES[5:]
+TALL_STACK = ["................"] * 3 + PANCAKES[5:8] + ["knnnnnnnnnnnnnnk", "kNNNNNNNNNNNNNNk"] + PANCAKES[8:15] + ["................"]
+def topped(base, blobs=(), pix=()):
+    # put round toppings (and loose pixels) on top of an icon, then re-outline
+    g = from_rows(base)
+    for cx, cy, rx, ry, c in blobs: g.ell(cx, cy, rx, ry, c)
+    for x, y, c in pix: g.px(x, y, c)
+    return g.outline().rows()
+def pancakes_with(blobs=(), pix=()):
+    # each topping gets its own dark rim so it reads as a separate berry or slice sitting on the stack
+    g = from_rows(BARE_PANCAKES)
+    for cx, cy, rx, ry, c in blobs: g.ell(cx, cy, rx + .8, ry + .8, "k")
+    for cx, cy, rx, ry, c in blobs: g.ell(cx, cy, rx, ry, c)
+    for x, y, c in pix: g.px(x, y, c)
+    return g.outline().rows()
+def toast_with(spread=None, pix=()):
+    g = from_rows(ART["toast"])
+    if spread:
+        for y in range(5, 13):
+            for x in range(3, 13):
+                if g.g[y][x] in "nC" and not (y > 11): g.g[y][x] = spread
+    for x, y, c in pix: g.px(x, y, c)
+    return g.rows()
+def sandwich(filling, extra=None):
+    # two slices of soft bread with the filling showing in between (like the grilled cheese, but untoasted)
+    g = G(); g.rect(1, 3, 14, 6, "C"); g.rect(1, 3, 14, 3, "n"); g.rect(1, 9, 14, 12, "C"); g.rect(1, 12, 14, 12, "n"); g.rect(1, 6, 14, 6, "u"); g.rect(14, 3, 14, 12, "n")
+    g.rect(1, 7, 14, 8, filling)
+    if extra:
+        for x in (2, 5, 8, 11): g.px(x, 8, extra); g.px(x + 1, 8, extra)
+        g.px(6, 9, extra)
+    g.px(4, 4, "u"); g.px(10, 10, "u")
+    return g.outline().rows()
+def parfait(fruit=None):
+    g = G(); g.rect(3, 2, 12, 15, "i")
+    layers = [(3, 4, "n"), (5, 6, "w"), (7, 8, fruit or "n"), (9, 10, "w"), (11, 12, "n"), (13, 14, "w")]
+    for y0, y1, c in layers: g.rect(4, y0, 11, y1, c)
+    for x, y in [(5, 3), (8, 4), (10, 3), (6, 11), (9, 12)]: g.px(x, y, "N")
+    if fruit: [g.px(x, y, {"r": "R", "x": "B"}[fruit]) for x, y in [(5, 8), (9, 7), (11, 8)]]
+    g.rect(11, 3, 11, 14, "h") if False else None
+    g.px(4, 5, "i"); return g.outline().rows()
+
+def wedge(g, cx, cy):
+    # half an apple, cut side up: red peel round the edge, creamy inside, two seeds in the middle
+    g.ell(cx, cy, 3.9, 3.5, "k"); g.ell(cx, cy, 3.1, 2.8, "r"); g.ell(cx, cy, 2.3, 2, "Y"); g.px(int(cx) - 1, int(cy), "b"); g.px(int(cx), int(cy), "b"); g.px(int(cx), int(cy) - 3, "d")
+def cube(g, x, y):
+    g.rect(x - 1, y - 1, x + 3, y + 3, "k"); g.rect(x, y, x + 2, y + 2, "y"); g.rect(x, y, x + 2, y, "Y"); g.rect(x + 2, y + 1, x + 2, y + 2, "o")
+B6B = {
+  "pancakeStack":       lambda: TALL_STACK,
+  "butterStack":        lambda: topped(TALL_STACK, [(8, 1.6, 2.4, 1.3, "y")], [(7, 1, "Y")]),
+  "strawberryPancakes": lambda: pancakes_with([(5, 4, 1.3, 1.2, "r"), (11, 4, 1.3, 1.2, "r"), (8, 2.6, 1.3, 1.2, "r")], [(8, 1, "G"), (4, 3, "w")]),
+  "bananaPancakes":     lambda: pancakes_with([(4.5, 4, 1.3, 1.1, "Y"), (8, 4, 1.3, 1.1, "Y"), (11.5, 4, 1.3, 1.1, "Y")], [(4, 4, "C"), (8, 4, "C"), (11, 4, "C")]),
+  "blueberryPancakes":  lambda: pancakes_with([(4.5, 4.2, 0.9, 0.9, "x"), (7.5, 4.2, 0.9, 0.9, "x"), (10.5, 4.2, 0.9, 0.9, "x"), (6, 2, 0.9, 0.9, "x"), (9, 2, 0.9, 0.9, "x")]),
+  "applePancakes":      lambda: pancakes_with([(5, 4, 1.4, 1.1, "C"), (11, 4, 1.4, 1.1, "C"), (8, 2.6, 1.4, 1.1, "Y")], [(4, 4, "r"), (11, 4, "G"), (8, 2, "N")]),
+  "honeyPancakes":      lambda: topped(PANCAKES, (), [(x, 6, "j") for x in range(2, 14)] + [(3, 7, "j"), (3, 8, "j"), (9, 7, "j"), (12, 7, "j"), (12, 8, "j"), (12, 9, "j")]),
+  "fancyPancakes":      lambda: topped(PANCAKES, (), [(x, 6, "w") for x in range(2, 14, 2)] + [(x, 7, "w") for x in range(3, 14, 3)] + [(5, 4, "w"), (10, 3, "w")]),
+  "crepeStrawberry":    lambda: topped(ART["crepe"], [(9, 4, 1.7, 1.4, "r"), (12, 4.4, 1.7, 1.4, "r")], [(9, 3, "G"), (12, 3, "G"), (11, 9, "r")]),
+  "breakfastPlate":     lambda: onplate(lambda g: (g.rect(9, 6, 15, 11, "k"), g.rect(10, 7, 14, 7, "b"), g.rect(10, 8, 14, 8, "n"), g.rect(10, 9, 14, 9, "N"), g.rect(10, 10, 14, 10, "n"),
+                           g.ell(4.6, 8.8, 4.4, 2.8, "w"), g.ell(4.4, 8.4, 1.7, 1.4, "y"), g.px(4, 8, "Y"), g.px(12, 6, "y"), g.px(13, 6, "y"))),
+  "butteredToast":      lambda: toast_with(None, [(x, y, "o") for x in range(5, 11) for y in (6, 10)] + [(x, y, "o") for x in (5, 10) for y in range(6, 11)] +
+                           [(x, y, "y") for x in range(6, 10) for y in range(7, 10)] + [(6, 7, "Y"), (7, 7, "Y"), (9, 8, "o"), (9, 9, "o"), (8, 9, "o"), (6, 11, "y"), (11, 8, "y")]),
+  "jamToast":           lambda: toast_with("r", [(5, 7, "E"), (9, 9, "E")]),
+  "blueberryJamToast":  lambda: toast_with("v", [(5, 7, "V"), (9, 9, "V")]),
+  "honeyToast":         lambda: toast_with(None, [(x, y, "j") for x in range(4, 12) for y in range(6, 10) if (x - 7.5) ** 2 / 14 + (y - 7.5) ** 2 / 3.5 <= 1] +
+                           [(4, 10, "j"), (4, 11, "j"), (8, 10, "j"), (8, 11, "j"), (8, 12, "j"), (11, 10, "j"), (5, 7, "Y"), (6, 6, "Y"), (9, 9, "J"), (10, 8, "J")]),
+  "pbToast":            lambda: toast_with(None, [(x, y, "a") for x in range(3, 13) for y in range(5, 13) if (x - 7.5) ** 2 / 10 + (y - 8.5) ** 2 / 7 <= 1] +
+                           [(x, y, "a") for x, y in [(3, 6), (4, 6), (12, 7), (12, 8), (11, 12), (3, 11), (7, 4), (8, 4)]] + [(6, 7, "N"), (7, 6, "N"), (5, 7, "N"), (6, 6, "N"), (10, 11, "b"), (9, 12, "b"), (11, 10, "b"), (11, 9, "b")]),
+  "pbBananaToast":      lambda: toast_with("N", [(x, y, c) for cx, cy in [(5, 7), (9, 7), (7, 10)] for x, y, c in [(cx, cy, "Y"), (cx + 1, cy, "Y"), (cx, cy + 1, "Y"), (cx + 1, cy + 1, "C")]]),
+  "cinnamonToast":      lambda: toast_with("C", [(x, y, "N") for x, y in [(4, 6), (7, 7), (10, 6), (5, 9), (9, 10), (11, 9), (7, 11)]]),
+  "eggsOnToast":        lambda: (lambda g: (g.ell(8, 8.4, 5.2, 4, "k"), g.ell(8, 8.4, 4.4, 3.2, "y"),
+                           [g.px(x, y, c) for x, y, c in [(5, 7, "Y"), (6, 6, "Y"), (9, 6, "Y"), (10, 7, "Y"), (7, 9, "Y"), (11, 9, "Y"), (6, 10, "o"), (9, 8, "o"), (10, 10, "o"), (5, 9, "o"), (8, 6, "o"), (7, 7, "G"), (10, 8, "G")]], g)[-1].rows())(from_rows(ART["toast"])),
+  "fancyFrenchToast":   lambda: topped(ART["frenchToast"], (), [(x, y, "w") for x, y in [(4, 5), (6, 6), (8, 5), (10, 6), (12, 5), (5, 8), (9, 8), (11, 9), (7, 10), (4, 11)]]),
+  "berryFrenchToast":   lambda: (lambda g: ([(g.rect(x, y, x + 1, y + 1, "r"), g.px(x + 1, y + 1, "R"), g.px(x, y - 1, "G"), g.px(x + 1, y - 1, "G")) for x, y in [(4, 7), (9, 6), (6, 10), (11, 10), (8, 8)]], g)[-1].rows())(from_rows(ART["frenchToast"])),
+  "strawberryWaffle":   lambda: topped(WAFFLE, [(6, 7, 1.8, 1.5, "r"), (10, 8, 1.8, 1.5, "r"), (8, 5, 1.8, 1.5, "r")], [(8, 4, "G"), (5, 7, "w")]),
+  "blueberryWaffle":    lambda: topped(WAFFLE, [(6, 6, 1.3, 1.2, "x"), (10, 7, 1.3, 1.2, "x"), (7, 10, 1.3, 1.2, "x"), (10, 11, 1.3, 1.2, "x")]),
+  "honeyWaffle":        lambda: topped(WAFFLE, (), [(x, y, "j") for x, y in [(4, 4), (5, 5), (6, 6), (7, 6), (8, 7), (9, 8), (10, 8), (11, 9), (5, 9), (6, 10), (7, 11)]]),
+  "pbSandwich":         lambda: sandwich("N"),
+  "pbj":                lambda: sandwich("N", "r"),
+  "pbHoney":            lambda: sandwich("N", "j"),
+  "applePlate":         lambda: onplate(lambda g: (wedge(g, 5, 7.5), cube(g, 12, 4), cube(g, 10, 9))),
+  "appleALaMode":       lambda: (lambda g: (g.ell(6, 11, 4, 3.6, "r"), g.ell(10, 11, 4, 3.6, "r"), g.shade("r", "R"), g.ell(8, 6.2, 4.8, 3.8, "k"), g.ell(8, 6, 4, 3, "w"), g.rect(4, 8, 12, 8, "h"),
+                           g.px(6, 4, "i"), g.px(7, 4, "i"), g.px(5, 9, "w"), g.px(11, 9, "w"), g.px(5, 10, "w"), g.px(10, 10, "w"), g.outline())[-1].rows())(G()),
+  "applePB":            lambda: onplate(lambda g: (wedge(g, 5, 7.5), g.ell(12, 8.6, 3, 2.6, "k"), g.ell(12, 8.6, 2.3, 1.9, "w"), g.ell(12, 8.2, 1.6, 1.1, "N"), g.px(11, 8, "n"))),
+  "cinnamonApplesauce": lambda: topped(ART["applesauce"], (), [(5, 7, "N"), (8, 7, "N"), (10, 8, "N"), (6, 13, "N"), (10, 13, "N")]),
+  "parfait":            lambda: parfait(),
+  "strawberryParfait":  lambda: parfait("r"),
+  "blueberryParfait":   lambda: parfait("x"),
+  "granolaBar":         lambda: (lambda g: (g.poly([(1, 10), (11, 3), (15, 7), (5, 14)], "n"), g.poly([(1, 10), (5, 14), (5, 15), (1, 11)], "N"), g.poly([(5, 14), (15, 7), (15, 8), (5, 15)], "N"),
+                           [g.px(x, y, c) for x, y, c in [(4, 10, "u"), (7, 8, "N"), (9, 7, "u"), (11, 6, "N"), (6, 11, "N"), (10, 9, "u"), (12, 8, "u"), (8, 10, "u")]], g.outline())[-1].rows())(G()),
+  "bananaOatmeal":      lambda: topped(ART["oatmeal"], [(5, 5.5, 1.7, 1.3, "Y"), (9, 4.5, 1.7, 1.3, "Y"), (11, 7, 1.7, 1.3, "Y")], [(5, 5, "C"), (9, 4, "C"), (11, 7, "C")]),
+  "honeyOatmeal":       lambda: topped(ART["oatmeal"], (), [(x, y, "j") for x, y in [(3, 7), (4, 6), (5, 5), (6, 5), (7, 4), (8, 4), (9, 5), (10, 5), (11, 6), (12, 7), (7, 7), (8, 8)]]),
+  "blueberryOatmeal":   lambda: topped(ART["oatmeal"], [(5, 6, 1.3, 1.2, "x"), (8.5, 4.5, 1.3, 1.2, "x"), (11, 7, 1.3, 1.2, "x"), (7, 8, 1.3, 1.2, "x")]),
+  "appleOatmeal":       lambda: topped(ART["oatmeal"], [(5, 6, 1.6, 1.3, "Y"), (9, 4.6, 1.6, 1.3, "C"), (11, 7, 1.6, 1.3, "Y")], [(5, 6, "r"), (9, 4, "r"), (7, 7, "N"), (10, 8, "N"), (4, 8, "N")]),
+  "cinnamonCocoa":      lambda: topped(ART["hotChoc"], (), [(11, 2, "N"), (11, 3, "N"), (11, 4, "N"), (10, 5, "N"), (12, 1, "b")]),
+  "holidayNog":         lambda: topped(ART["eggnog"], (), [(11, 1, "G"), (12, 2, "G"), (10, 2, "G"), (11, 3, "r"), (12, 3, "r")]),
+  "honeyMilk":          lambda: topped(ART["warmMilk"], (), [(4, 5, "j"), (5, 6, "j"), (7, 5, "j"), (8, 6, "j"), (12, 3, "j"), (13, 2, "j"), (13, 4, "J")]),
+}
+for k, f in B6B.items(): ART[k] = f()
+
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
 pal = {k: PAL[k] for k in used}
