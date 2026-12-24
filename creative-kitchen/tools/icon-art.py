@@ -580,6 +580,103 @@ B5 = {
 }
 for k, f in B5.items(): ART[k] = f()
 
+# ---------------- batch 6a: desserts ----------------
+PARTY, CUPCAKE, DONUT, SUNDAE, SPLIT = bakery("sweets7"), bakery("sweets4"), bakery("sweets2"), bakery("breakfast6"), bakery("breakfast7")
+NOCANDLES = ["................"] * 3 + PARTY[4:] + ["................"]
+def dots(rows, pts, cols="rxGyVp"):
+    g = from_rows(rows)
+    for i, (x, y) in enumerate(pts): g.px(x, y, cols[i % len(cols)])
+    return g.rows()
+def plaindonut(glaze, dark):
+    return recolor(DONUT, {"p": glaze, "P": dark, "x": glaze, "y": glaze, "G": glaze})
+def snowcone(fill, dark):
+    g = G(); g.ell(8, 5.5, 5.6, 4.6, fill); g.shade(fill, dark); g.px(5, 3, "w"); g.px(6, 2, "w")
+    g.poly([(2.5, 8), (13.5, 8), (8, 15.5)], "w"); g.rect(3, 8, 13, 8, "h")
+    for y in range(9, 14): g.px(8 - (14 - y) // 2, y, "x"); g.px(8 + (14 - y) // 2, y, "x")
+    return g.outline().rows()
+def dipped(rows, dip, dark, frm, bits=()):
+    # cover the bottom part (from row frm down) in a coating
+    g = from_rows(rows)
+    for y in range(frm, 16):
+        for x in range(16):
+            if g.g[y][x] not in ".k": g.g[y][x] = dark if (x + 1 < 16 and g.g[y][x + 1] == "k") else dip
+    for x, y, c in bits: g.px(x, y, c)
+    return g.rows()
+def onstick(rows):
+    g = from_rows(rows); g.rect(7, 0, 8, 3, "n"); g.rect(8, 0, 8, 3, "N"); return g.rows()
+
+B6 = {
+  # cakes
+  "frostedCake":    lambda: recolor(NOCANDLES, {"p": "C", "P": "o"}),
+  "strawberryCake": lambda: dots(NOCANDLES, [(3, 4), (6, 4), (9, 4), (12, 4), (4, 3), (10, 3)], cols="rrrrGG"),
+  "chocCake":       lambda: recolor(NOCANDLES, {"p": "b", "P": "d"}),
+  "birthdayCake":   lambda: dots(["".join("y" if (y == 0 and x in (3, 6, 9, 12)) else "o" if (y == 1 and x in (3, 6, 9, 12)) else c if (y > 1 and x in (3, 6, 9, 12)) else "." for x, c in enumerate(row)) if y < 4 else row
+                       for y, row in enumerate(["................", "................", "...x..p..x..p...", "...x..p..x..p..."] + PARTY[4:])], [(3, 7), (6, 9), (9, 7), (12, 9), (4, 10), (10, 10), (7, 8)]),
+  "lemonDrizzle":   lambda: cake("Y", "C", bits=[(4, 6, "w"), (4, 7, "w"), (7, 6, "w"), (7, 7, "w"), (7, 8, "w"), (11, 6, "w"), (11, 7, "w"), (9, 4, "y"), (6, 4, "y")]),
+  "shortcake":      lambda: cake("w", "C", line="r", bits=[(4, 4, "r"), (5, 4, "r"), (8, 3, "r"), (9, 3, "r"), (11, 5, "r"), (12, 5, "r"), (8, 2, "G")]),
+  "trifle":         lambda: (lambda g: ([g.rect(4, y0, 11, y1, c) for y0, y1, c in [(6, 7, "w"), (8, 9, "r"), (10, 11, "C"), (12, 13, "y")]], g)[-1].rows())(from_rows(dessert("C", "o"))),
+  # cupcakes and donuts
+  "cupcake":        lambda: recolor(CUPCAKE, {"p": "w", "P": "h"}),
+  "pinkCupcake":    lambda: CUPCAKE,
+  "fancyCupcake":   lambda: dots(CUPCAKE, [(5, 5), (8, 4), (10, 6), (6, 7), (11, 5)], cols="ddbdb"),
+  "sprinkleCupcake":lambda: dots(recolor(CUPCAKE, {"p": "w", "P": "h"}), [(5, 5), (8, 4), (10, 6), (6, 7), (11, 5), (4, 6), (9, 7)]),
+  "pinkDonut":      lambda: plaindonut("p", "P"),
+  "sprinkleDonut":  lambda: DONUT,
+  "chocDonut":      lambda: plaindonut("b", "d"),
+  "powderedDonut":  lambda: dots(plaindonut("w", "h"), [(4, 4), (9, 3), (12, 6), (3, 8), (12, 9)], cols="hhhhh"),
+  "cinnamonDonut":  lambda: dots(plaindonut("C", "n"), [(4, 4), (9, 3), (12, 6), (3, 8), (12, 9), (6, 10), (10, 11)], cols="NNNNNNN"),
+  "jellyDonut":     lambda: (lambda g: (g.ell(8, 8.5, 6.8, 5.8, "n"), g.shade("n", "N", "bottom"), g.ell(8, 7.6, 5.6, 4.4, "C"),
+                       [g.px(x, y, "w") for x, y in [(5, 5), (8, 4), (11, 6), (6, 8), (10, 9), (8, 7)]], g.rect(1, 8, 3, 10, "r"), g.px(2, 9, "E"), g.outline())[-1].rows())(G()),
+  # sundaes and ice cream treats
+  "sundae":         lambda: recolor(SUNDAE, {"p": "f", "P": "c"}),
+  "strawberrySundae": lambda: recolor(SUNDAE, {"p": "f", "P": "c", "b": "r", "d": "R"}),
+  "caramelSundae":  lambda: recolor(SUNDAE, {"p": "f", "P": "c", "b": "j", "d": "J"}),
+  "blueberrySundae":lambda: recolor(SUNDAE, {"p": "f", "P": "c", "b": "V", "d": "v"}),
+  "rainbowSundae":  lambda: dots(recolor(SUNDAE, {"b": "f", "d": "c", "p": "f", "P": "c"}), [(3, 6), (5, 5), (9, 6), (11, 7), (6, 7), (12, 5), (10, 5)]),
+  "brownieSundae":  lambda: recolor(SUNDAE, {"p": "f", "P": "c", "g": "b"}),
+  "bananaSplit":    lambda: SPLIT,
+  "waffleSundae":   lambda: (lambda g: (g.ell(8, 4.6, 4.2, 3.4, "k"), g.ell(8, 4.6, 3.3, 2.6, "f"), g.px(7, 3, "w"), g.rect(7, 0, 8, 1, "r"), g.ell(9, 6.2, 2.4, 1.2, "c"), g)[-1].rows())(from_rows(WAFFLE)),
+  "cookiesCream":   lambda: dots(cup_scoops(["w", "w", "w"] and ["f", "f", "f"], cup="x"), [(4, 7), (6, 8), (9, 7), (11, 8), (7, 3), (9, 4), (5, 6), (12, 7)], cols="d"),
+  "iceCreamSandwich": lambda: (lambda g: (g.rect(1, 3, 14, 6, "b"), g.rect(1, 6, 14, 6, "d"), g.rect(1, 7, 14, 9, "f"), g.rect(1, 10, 14, 13, "b"), g.rect(1, 13, 14, 13, "d"),
+                       [g.px(x, y, "d") for x, y in [(3, 4), (6, 5), (9, 4), (12, 5), (4, 11), (8, 12), (11, 11)]], g.rect(14, 7, 14, 9, "c"), g.outline())[-1].rows())(G()),
+  "snowCone":       lambda: snowcone("r", "R"),
+  "blueberrySnowCone": lambda: snowcone("V", "v"),
+  # frozen yogurt toppings
+  "sprinkleFroyo":  lambda: softserve("w", "h", cup="p", bits=[(6, 3, "r"), (9, 4, "x"), (5, 6, "G"), (10, 6, "y"), (7, 8, "V"), (11, 8, "r"), (4, 8, "x")]),
+  "strawberryFroyo":lambda: softserve("p", "P", cup="t", bits=[(6, 4, "r"), (7, 4, "r"), (9, 6, "r"), (10, 6, "r"), (5, 8, "r"), (11, 8, "r")]),
+  "blueberryFroyo": lambda: softserve("V", "v", cup="p", bits=[(6, 5, "x"), (9, 4, "x"), (5, 8, "x"), (10, 7, "x"), (8, 8, "B")]),
+  "chipFroyo":      lambda: softserve("w", "h", cup="x", bits=[(6, 3, "d"), (9, 4, "d"), (5, 6, "d"), (10, 6, "d"), (7, 8, "d"), (11, 8, "d"), (4, 8, "d")]),
+  "granolaFroyo":   lambda: softserve("w", "h", cup="t", bits=[(7, 2, "n"), (6, 4, "N"), (9, 4, "n"), (5, 6, "n"), (10, 6, "N"), (7, 7, "n"), (4, 8, "N"), (11, 8, "n")]),
+  "cookieFroyo":    lambda: softserve("w", "h", cup="p", bits=[(6, 3, "d"), (9, 4, "b"), (5, 6, "d"), (10, 6, "b"), (7, 8, "d"), (11, 8, "b"), (4, 8, "d"), (8, 6, "d")]),
+  # cookies
+  "frostedCookie":  lambda: (lambda g: (g.ell(8, 7.5, 4.4, 3.8, "w"), g.px(6, 5, "i"), g)[-1].rows())(from_rows(ART["cookie"])),
+  "sprinkleCookie": lambda: (lambda g: (g.ell(8, 7.5, 4.4, 3.8, "w"), [g.px(x, y, c) for x, y, c in [(6, 6, "r"), (9, 5, "x"), (10, 8, "G"), (7, 9, "y"), (5, 8, "V"), (8, 7, "p")]], g)[-1].rows())(from_rows(ART["cookie"])),
+  "dippedCookie":   lambda: dipped(ART["chipCookie"], "b", "d", 8),
+  "noBake":         lambda: (lambda g: ([g.ell(cx, cy, 2.6, 2.2, "b") for cx, cy in [(5, 7), (10, 6.5), (7.5, 10), (11, 10), (4.5, 10.5), (8, 5)]], g.shade("b", "d"),
+                       [g.px(x, y, "u") for x, y in [(4, 6), (9, 5), (7, 9), (11, 9), (5, 11), (8, 4), (12, 7)]], g.outline())[-1].rows())(G()),
+  "cookieStack":    lambda: (lambda g: ([(g.ell(8, cy, 6.2, 1.9, "n"), g.rect(2, int(cy), 13, int(cy) + 1, "N"), [g.px(x, int(cy) - 1, "d") for x in (5, 9, 11)]) for cy in (11.5, 8, 4.5)], g.outline())[-1].rows())(G()),
+  "milkAndCookies": lambda: (lambda g: (g.rect(1, 2, 8, 14, "i"), g.rect(2, 4, 7, 13, "w"), g.rect(7, 4, 7, 13, "h"), g.ell(11.5, 11, 4, 3.6, "n"), g.shade("n", "N"),
+                       [g.px(x, y, "d") for x, y in [(10, 10), (12, 9), (13, 12), (10, 13)]], g.outline())[-1].rows())(G()),
+  # dipped and coated
+  "pbCup":          lambda: (lambda g: (g.poly([(2, 5), (14, 5), (12, 13), (4, 13)], "b"), [g.rect(x, 7, x, 12, "d") for x in (5, 7, 9, 11)], g.ell(8, 5, 6, 2.4, "b"), g.ell(8, 4.8, 4, 1.4, "N"), g.px(6, 4, "n"), g.outline())[-1].rows())(G()),
+  "chocStrawberry": lambda: dipped(ART["strawberry"], "b", "d", 9, bits=[(5, 9, "w"), (8, 11, "w"), (10, 9, "w")]),
+  "chocApple":      lambda: onstick(dipped(ART["apple"], "b", "d", 10)),
+  "caramelApple":   lambda: onstick(dipped(ART["apple"], "j", "J", 9, bits=[(5, 10, "Y")])),
+  "chocoBananaPop": lambda: (lambda g: (g.rect(5, 1, 10, 11, "y"), g.ell(7.5, 1.6, 2.6, 1.8, "y"), g.rect(5, 6, 10, 11, "b"), g.rect(10, 6, 10, 11, "d"),
+                       [g.px(x, y, c) for x, y, c in [(6, 7, "r"), (8, 8, "x"), (7, 10, "G"), (9, 9, "p")]], g.rect(7, 12, 8, 15, "n"), g.rect(8, 12, 8, 15, "N"), g.px(6, 2, "Y"), g.outline())[-1].rows())(G()),
+  # fancy desserts
+  "pavlova":        lambda: (lambda g: (g.ell(8, 11, 7, 3.2, "f"), g.ell(8, 10, 6.4, 2.6, "w"), g.ell(8, 7.6, 4.6, 2.2, "w"), g.rect(1, 11, 14, 12, "c"),
+                       [g.rect(x, y, x + 1, y, "r") or g.px(x, y + 1, "R") for x, y in [(4, 6), (8, 5), (11, 7), (6, 8)]], g.px(8, 4, "G"), g.outline())[-1].rows())(G()),
+  "lemonMeringue":  lambda: (lambda g: ([g.ell(cx, 4.6, 1.8, 1.7, "w") for cx in (4.5, 8, 11.5)], [g.px(int(cx), 2, "w") for cx in (4.5, 8, 11.5)], [g.px(int(cx), 5, "C") for cx in (4.5, 8, 11.5)], g.outline())[-1].rows())(from_rows([r.replace("k", ".") if i < 3 else r for i, r in enumerate(shell("y", "o"))])),
+  "chocCoveredCustard": lambda: (lambda g: ([g.px(x, y, "b") for y in range(16) for x in range(16) if g.g[y][x] == "b" or (g.g[y][x] in "D" )], [g.rect(x, 7, x, 7 + h, "b") for x, h in [(5, 1), (8, 2), (11, 1)]], g)[-1].rows())(from_rows(recolor(CUSTARD, {"b": "b"}))),
+  "jamTart":        lambda: shell("r", "R", bits=[(8, 4, "E"), (7, 5, "E"), (9, 5, "E"), (8, 6, "E"), (8, 5, "y")]),
+  "dirtCup":        lambda: (lambda g: (g.rect(4, 6, 11, 8, "d"), [g.px(x, y, "D") for x, y in [(5, 6), (8, 7), (10, 6), (6, 8)]], g.rect(6, 4, 7, 5, "p"), g.px(8, 3, "p"), g.px(9, 3, "G"), g.px(10, 4, "G"), g.px(10, 5, "G"), g)[-1].rows())(from_rows(dessert("b", "d"))),
+  "puddingCookie":  lambda: (lambda g: (g.ell(10, 4, 3.4, 2.8, "k"), g.ell(10, 4, 2.6, 2.1, "n"), g.px(9, 3, "d"), g.px(11, 5, "d"), g)[-1].rows())(from_rows(dessert("Y", "C"))),
+  "bananaCream":    lambda: (lambda g: (g.ell(7.5, 4.4, 4.4, 1.9, "w"), g.rect(4, 4, 11, 5, "w"), [g.px(x, 4, "Y") for x in (5, 8, 10)], [g.px(x, y, "y") for x, y in [(6, 9), (9, 11), (7, 12)]], g.outline())[-1].rows())(from_rows([r for r in dessert("Y", "C")])),
+  "frostedRoll":    lambda: (lambda g: ([g.px(x, y, "w") for x, y in [(4, 5), (5, 4), (6, 4), (7, 5), (8, 6), (9, 7), (10, 7), (11, 8), (6, 8), (7, 9), (8, 10), (5, 10), (10, 4), (11, 5)]], g)[-1].rows())(from_rows(ART["cinnamonRoll"])),
+}
+for k, f in B6.items(): ART[k] = f()
+
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
 pal = {k: PAL[k] for k in used}

@@ -353,6 +353,12 @@ const KITCHEN = (() => {
     ["hand", ["pancake", "pancake"], "pancakeStack", "🥞", "Pancake Stack", "treats"],
     ["hand", ["pancakeStack", "butter"], "butterStack", "🥞", "Buttery Pancake Stack", "treats"],
     ["hand", ["cookie", "cookie"], "cookieStack", "🍪", "Cookie Tower", "treats"],
+    // frozen yogurt toppings
+    ["hand", ["froyo", "strawberrySauce"], "strawberryFroyo", "🍦", "Strawberry Froyo", "treats"],
+    ["hand", ["froyo", "blueberry"], "blueberryFroyo", "🍦", "Blueberry Froyo", "treats"],
+    ["hand", ["froyo", "chocShavings"], "chipFroyo", "🍦", "Chocolate Chip Froyo", "treats"],
+    ["hand", ["froyo", "granola"], "granolaFroyo", "🍦", "Granola Froyo Cup", "treats"],
+    ["hand", ["froyo", "cookieCrumbs"], "cookieFroyo", "🍦", "Cookies and Cream Froyo", "treats"],
     // fruit: alone in the blender makes puree, puree + sugar makes syrup, syrup cooked in the pan thickens into jam
     ["bowl", ["strawberryPuree", "sugar"], "strawberrySauce"],
     ["blender", ["strawberryPuree", "sugar"], "strawberrySauce"],
