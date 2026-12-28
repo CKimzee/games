@@ -5,9 +5,9 @@ const TD = (() => {
   const SPOTS = []; for (let r = 0; r < 6; r++) for (const x of [112, 248]) SPOTS.push({ x, y: 70 + r * 84 });
   // each list is level 1, 2, 3. reload = seconds between shots
   const TOWERS = {
-    splash: { name: "Splash", cost: [70, 80, 130], dmg: [17, 29, 48], reload: [1.7, 1.6, 1.5], range: [86, 92, 98], radius: [42, 48, 56] },
+    splash: { name: "Splash", cost: [70, 80, 130], dmg: [17, 29, 48], reload: [1.7, 1.6, 1.5], range: [106, 112, 118], radius: [42, 48, 56] },
     quick:  { name: "Quick",  cost: [50, 60, 100], dmg: [5, 10, 18], reload: [0.36, 0.33, 0.3], range: [130, 140, 152] },
-    sniper: { name: "Sniper", cost: [90, 110, 170], dmg: [60, 125, 250], reload: [3.0, 2.8, 2.6], range: [250, 290, 340] }
+    sniper: { name: "Sniper", cost: [90, 110, 170], dmg: [60, 125, 250], reload: [4.4, 4.2, 4.0], range: [250, 290, 340] }
   };
   // armor takes that much off every hit (never below 1), so tanks shrug off small shots
   const ENEMIES = {
@@ -19,12 +19,12 @@ const TD = (() => {
   };
   // each wave: groups of [enemy, how many, seconds between them, seconds to wait before the group]
   const WAVES = [
-    [["walker", 6, 1.3, 0]],
-    [["walker", 9, 1.0, 0]],
-    [["runner", 5, 1.2, 0], ["walker", 5, 1.0, 1]],
-    [["swarm", 14, 0.4, 0]],
-    [["walker", 8, 0.8, 0], ["tank", 1, 1, 1]],
-    [["runner", 10, 0.6, 0], ["swarm", 14, 0.25, 1]],
+    [["walker", 8, 1.0, 0]],
+    [["walker", 11, 0.75, 0]],
+    [["walker", 8, 0.7, 0], ["runner", 6, 0.8, 1]],
+    [["swarm", 20, 0.32, 0], ["walker", 5, 0.8, 1]],
+    [["walker", 10, 0.65, 0], ["tank", 2, 2.2, 1]],
+    [["runner", 14, 0.5, 0], ["swarm", 18, 0.22, 1]],
     [["tank", 3, 2.4, 0], ["walker", 8, 0.7, 0]],
     [["swarm", 30, 0.2, 0], ["runner", 8, 0.5, 0]],
     [["walker", 14, 0.5, 0], ["tank", 3, 2, 0]],
@@ -35,7 +35,7 @@ const TD = (() => {
     [["tank", 8, 1.4, 0], ["runner", 14, 0.4, 0]],
     [["boss", 2, 7, 0], ["swarm", 40, 0.18, 1], ["tank", 4, 1.5, 0]]
   ];
-  const hpScale = w => Math.pow(1.1, Math.min(w, 5) - 1) * Math.pow(1.14, Math.max(0, w - 5)), waveBonus = w => 24 + 4 * w;
+  const hpScale = w => Math.pow(1.1, Math.min(w, 5) - 1) * Math.pow(1.16, Math.max(0, w - 5)), waveBonus = w => 24 + 4 * w;
 
   function create() {
     return { energy: START_ENERGY, lives: LIVES, wave: 0, state: "ready", t: 0, enemies: [], shells: [], queue: [], towers: SPOTS.map(() => null),

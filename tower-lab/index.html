@@ -42,7 +42,7 @@
   </div>
 </main>
 <div id="end"><div><h2 id="endTitle"></h2><p id="endText"></p><button id="again">Play again</button></div></div>
-<script src="engine.js?v=1"></script>
+<script src="engine.js?v=2"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), cv = $("field"), g = cv.getContext("2d");
@@ -74,20 +74,21 @@
         add("", "Sell", "gives back most of the energy", -TD.sellValue(tw), () => { TD.sell(S, sel); panel(); });
       }
     }
-    for (const b of box.children) if (b.dataset.cost) b.disabled = S.energy < +b.dataset.cost;
+    for (const b of box.children) b.disabled = paused || (!!b.dataset.cost && S.energy < +b.dataset.cost);
     $("energy").textContent = "⚡ " + S.energy; $("lives").textContent = "♥ " + S.lives; $("wave").textContent = `Wave ${S.wave} of ${TD.WAVES.length}`;
     $("go").disabled = S.state !== "ready"; const next = S.state === "ready" ? S.wave + 1 : S.wave;
     $("go").textContent = S.state === "ready" ? `Start wave ${next}` : "Wave " + S.wave + "…";
-    $("pause").textContent = paused ? "▶" : "⏸"; $("speed").textContent = speed + "×";
+    $("pause").textContent = paused ? "▶" : "⏸"; $("pause").disabled = S.state !== "wave"; $("speed").textContent = speed + "×";
     if (sel === null && S.state === "ready") { const names = [...new Set(TD.WAVES[S.wave].map(w => TD.ENEMIES[w[0]].name))]; $("info").textContent = `Next: ${names.join(" + ")}. Tap a ＋ to build, or tap a tower to upgrade it.`; } else if (sel === null) $("info").textContent = "Tap a ＋ to build a tower, or tap a tower to upgrade it.";
   }
   $("go").onclick = () => { if (TD.startWave(S)) { paused = false; panel(); } };
-  $("pause").onclick = () => { paused = !paused; panel(); };
+  // pausing is for real-life interruptions, not planning: it covers the field and locks building
+  $("pause").onclick = () => { paused = !paused && S.state === "wave"; panel(); };
   $("speed").onclick = () => { speed = speed === 3 ? 1 : speed + 1; panel(); };
   $("again").onclick = () => { S = TD.create(); sel = null; shown = ""; fx = []; ended = false; paused = false; $("end").classList.remove("show"); panel(); };
   let fieldDown = false;
   cv.addEventListener("pointerdown", () => { fieldDown = true; });
-  cv.addEventListener("pointerup", e => { if (!fieldDown) return; fieldDown = false; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k; let b = null, bd = 42;
+  cv.addEventListener("pointerup", e => { if (!fieldDown) return; fieldDown = false; if (paused) { paused = false; panel(); return; } const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k; let b = null, bd = 42;
     TD.SPOTS.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; b = i; } }); sel = b; panel(); });
 
   // ---------- drawing (filler shapes for now) ----------
@@ -97,7 +98,8 @@
   function shape(type, x, y, r) { g.beginPath(); if (type === "splash") g.arc(x, y, r, 0, 7); else if (type === "quick") g.rect(x - r * .88, y - r * .88, r * 1.76, r * 1.76); else { g.moveTo(x, y - r * 1.15); g.lineTo(x + r * 1.1, y + r * .85); g.lineTo(x - r * 1.1, y + r * .85); g.closePath(); } }
   function ring(x, y, r, c, fill) { circ(x, y, r); if (fill) { g.globalAlpha = .12; g.fillStyle = c; g.fill(); } g.globalAlpha = .8; g.strokeStyle = c; g.lineWidth = 2; g.setLineDash([6, 5]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
   function draw() {
-    g.setTransform(k * dpr, 0, 0, k * dpr, 0, 0); g.fillStyle = "#3d5a48"; g.fillRect(0, 0, TD.W, TD.H);
+    g.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
+    if (paused) { g.fillStyle = "#1b252f"; g.fillRect(0, 0, TD.W, TD.H); text("Paused", TD.W / 2, TD.H * .44, 34, "#eef3f7"); text("Tap to keep going", TD.W / 2, TD.H * .52, 18, "#b8c4cf"); return; } g.fillStyle = "#3d5a48"; g.fillRect(0, 0, TD.W, TD.H);
     g.fillStyle = "#c9ad84"; g.fillRect(TD.PATH_X - 27, 0, 54, TD.H); g.globalAlpha = .35; for (let y = 28; y < TD.H; y += 70) text("▼", TD.PATH_X, y, 15, "#7d6544"); g.globalAlpha = 1;
     if (sel !== null) { const p = TD.SPOTS[sel], tw = S.towers[sel]; if (tw) ring(p.x, p.y, TD.stat(tw, "range"), COL[tw.type], true); else for (const t in TD.TOWERS) ring(p.x, p.y, TD.TOWERS[t].range[0], COL[t]); }
     TD.SPOTS.forEach((p, i) => { const tw = S.towers[i];

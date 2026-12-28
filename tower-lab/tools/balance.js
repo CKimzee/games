@@ -27,3 +27,7 @@ for (const [name, a] of Object.entries(plans)) {
   const T = D.splash + D.quick + D.sniper;
   console.log(name.padEnd(22), "wins", (100 * w / G).toFixed(0).padStart(3) + "%", "lives left", w ? (lv / w).toFixed(1) : "-", "min", (tm / G / 60).toFixed(1), "damage s/q/n", Object.values(D).map(x => (100 * x / T).toFixed(0)).join("/"), "lost at", JSON.stringify(died));
 }
+// how long the laziest opening lasts: two quick towers and nothing else
+{ const S = TD.create(); TD.build(S, 4, "quick"); TD.build(S, 5, "quick"); const log = [];
+  while (S.state !== "lost" && S.state !== "won") { if (S.state === "ready") { if (S.wave) log.push(S.lives); TD.startWave(S); } TD.step(S, 1 / 60); S.events.length = 0; }
+  console.log("two quick towers only: hearts left after each wave", log.join(" "), "- lost on wave", S.wave); }
