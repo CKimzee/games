@@ -28,6 +28,11 @@
   .splash { background: #ffb27a !important; } .quick { background: #8fd0ff !important; } .sniper { background: #d6b3ff !important; }
   #end { position: fixed; inset: 0; background: rgba(10,16,22,0.72); display: none; justify-content: center; overflow-y: auto; padding: 16px; } #end.show { display: flex; }
   #end div { margin: auto 0; background: #eef3f7; color: #17202a; border-radius: 20px; padding: 20px; max-width: 380px; text-align: center; } #end h2 { margin: 0 0 8px; } #end p { line-height: 1.5; margin: 0 0 14px; white-space: pre-line; } #end button { background: #7ddc8a; font-size: 18px; padding: 12px 22px; }
+  #maps { position: fixed; inset: 0; background: #26323f; display: none; justify-content: center; overflow-y: auto; padding: 16px; z-index: 2; } #maps.show { display: flex; }
+  #maps > div { margin: auto 0; text-align: center; } #maps h2 { margin: 0 0 14px; } #mapList { display: flex; gap: 14px; justify-content: center; }
+  #mapList button { width: 150px; padding: 10px; font-size: 17px; } #mapList canvas { position: static; transform: none; width: 108px; height: 168px; border-radius: 8px; pointer-events: none; margin: 0 auto 6px; } #mapList small { display: block; font-weight: 600; font-size: 13px; min-height: 32px; }
+  @media (max-height: 430px) { #mapList canvas { width: 83px; height: 129px; } #maps h2 { margin-bottom: 6px; } }
+  #end button { margin: 4px; } #end #other { background: #cfd8e0; }
   /* sideways: field on the left, buttons on the right */
   @media (orientation: landscape) { main { flex-direction: row; justify-content: center; } #fieldWrap { width: auto; flex: 1; height: 100%; } #panel { width: 44%; max-width: 420px; height: 100%; justify-content: center; } #choices { flex: 0 1 auto; flex-direction: column; } #choices button { flex: none; min-height: 54px; }
     #info { min-height: 40px; } }
@@ -35,7 +40,7 @@
 </style>
 </head>
 <body>
-<div id="bar"><span id="energy"></span><span id="lives"></span><span id="wave"></span></div>
+<div id="bar"><button id="roads" aria-label="Pick a road">🗺️</button><span id="energy"></span><span id="lives"></span><span id="wave"></span></div>
 <div id="next"></div>
 <main>
   <div id="fieldWrap"><canvas id="field"></canvas></div>
@@ -45,13 +50,14 @@
     <div id="ctl"><button id="go">Start wave 1</button><button id="pause" aria-label="Pause">⏸</button><button id="speed" aria-label="Speed">1×</button></div>
   </div>
 </main>
-<div id="end"><div><h2 id="endTitle"></h2><p id="endText"></p><button id="again">Play again</button></div></div>
-<script src="engine.js?v=3"></script>
+<div id="end"><div><h2 id="endTitle"></h2><p id="endText"></p><button id="again">Play again</button><button id="other">Pick a road</button></div></div>
+<div id="maps"><div><h2>Pick a road</h2><div id="mapList"></div></div></div>
+<script src="engine.js?v=4"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), cv = $("field"), g = cv.getContext("2d");
-  const COL = { splash: "#ff9a52", quick: "#5bb8ff", sniper: "#b98aff" }, ECOL = { walker: "#8fce6a", runner: "#ffe066", swarm: "#ff9ac2", tank: "#9aa7b5", boss: "#ff6b6b" };
-  let S = TD.create(), sel = null, speed = 1, paused = false, fx = [], k = 1, dpr = 1, ended = false;
+  const COL = { splash: "#ff9a52", quick: "#5bb8ff", sniper: "#b98aff" }, ECOL = { walker: "#8fce6a", runner: "#ffe066", swarm: "#ff9ac2", chief: "#e0559a", tank: "#9aa7b5", boss: "#ff6b6b" };
+  let mapId = "straight", S = TD.create(mapId), sel = null, speed = 1, paused = false, fx = [], k = 1, dpr = 1, ended = false;
 
   // buttons act when the finger lifts; keyboard presses still arrive as clicks (detail 0)
   let down = null;
@@ -63,9 +69,9 @@
   let shown = "", shownWave = "";
   function preview() {   // "Next:" between waves, "Now:" while one is marching
     const w = S.state === "ready" ? S.wave + 1 : S.wave, key = S.state + w; if (key === shownWave) return; shownWave = key;
-    const n = {}; TD.WAVES[w - 1].forEach(([t, c]) => n[t] = (n[t] || 0) + c);
+    const n = TD.count(S.map, w);
     const box = $("next"), lead = document.createElement("span"); lead.textContent = S.state === "ready" ? `Next, wave ${w}:` : `Now, wave ${w}:`; box.replaceChildren(lead);
-    for (const t in n) { const s = document.createElement("span"), d = document.createElement("i"), r = Math.min(18, TD.ENEMIES[t].r * 1.1 + 4), nm = TD.ENEMIES[t].name.toLowerCase(); d.style.cssText = `width:${r}px;height:${r}px;background:${ECOL[t]}`; s.append(d, `${n[t]} ${n[t] === 1 || t === "swarm" ? nm : nm === "boss" ? "bosses" : nm + "s"}`); box.append(s); }
+    for (const t in n) { const s = document.createElement("span"), d = document.createElement("i"), r = Math.min(18, TD.ENEMIES[t].r * 1.1 + 4), nm = TD.ENEMIES[t].name.toLowerCase(); d.style.cssText = `width:${r}px;height:${r}px;background:${ECOL[t]}`; s.append(d, `${n[t]} ${t === "swarm" ? "swarmers" : n[t] === 1 ? nm : nm === "boss" ? "bosses" : nm + "s"}`); box.append(s); }
   }
   function panel() {
     preview();
@@ -86,7 +92,7 @@
       }
     }
     for (const b of box.children) b.disabled = paused || (!!b.dataset.cost && S.energy < +b.dataset.cost);
-    $("energy").textContent = "⚡ " + S.energy; $("lives").textContent = "♥ " + S.lives; $("wave").textContent = `Wave ${S.wave} of ${TD.WAVES.length}`;
+    $("energy").textContent = "⚡ " + S.energy; $("lives").textContent = "♥ " + S.lives; $("wave").textContent = `Wave ${S.wave} of ${S.map.waves.length}`;
     $("go").disabled = S.state !== "ready"; const next = S.state === "ready" ? S.wave + 1 : S.wave;
     $("go").textContent = S.state === "ready" ? `Start wave ${next}` : "Wave " + S.wave + "…";
     $("pause").textContent = paused ? "▶" : "⏸"; $("pause").disabled = S.state !== "wave"; $("speed").textContent = speed + "×";
@@ -95,11 +101,14 @@
   // pausing is for real-life interruptions, not planning: it covers the field and locks building
   $("pause").onclick = () => { paused = !paused && S.state === "wave"; panel(); };
   $("speed").onclick = () => { speed = speed === 3 ? 1 : speed + 1; panel(); };
-  $("again").onclick = () => { S = TD.create(); sel = null; shown = ""; fx = []; ended = false; paused = false; $("end").classList.remove("show"); panel(); };
+  function start(id) { mapId = id; S = TD.create(id); sel = null; shown = shownWave = ""; fx = []; ended = false; paused = false; $("end").classList.remove("show"); $("maps").classList.remove("show"); panel(); }
+  $("again").onclick = () => start(mapId);
+  const pickRoad = () => { if (S.state === "wave") paused = true; $("end").classList.remove("show"); $("maps").classList.add("show"); };
+  $("other").onclick = pickRoad; $("roads").onclick = () => { if (S.state === "wave" || S.wave > 0) { if (!$("roads").dataset.sure) { $("roads").dataset.sure = 1; $("roads").textContent = "Leave game?"; setTimeout(() => { delete $("roads").dataset.sure; $("roads").textContent = "🗺️"; }, 3000); return; } delete $("roads").dataset.sure; $("roads").textContent = "🗺️"; } pickRoad(); };
   let fieldDown = false;
   cv.addEventListener("pointerdown", () => { fieldDown = true; });
   cv.addEventListener("pointerup", e => { if (!fieldDown) return; fieldDown = false; if (paused) { paused = false; panel(); return; } const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k; let b = null, bd = 42;
-    TD.SPOTS.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; b = i; } }); sel = b; panel(); });
+    S.map.spots.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; b = i; } }); sel = b; panel(); });
 
   // ---------- drawing (filler shapes for now) ----------
   function layout() { const w = $("fieldWrap"); k = Math.min(w.clientWidth / TD.W, w.clientHeight / TD.H); dpr = Math.min(3, devicePixelRatio || 1); cv.style.width = TD.W * k + "px"; cv.style.height = TD.H * k + "px"; cv.width = Math.round(TD.W * k * dpr); cv.height = Math.round(TD.H * k * dpr); }
@@ -107,12 +116,24 @@
   const text = (t, x, y, s, c) => { g.font = `800 ${s}px system-ui, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = c; g.fillText(t, x, y); };
   function shape(type, x, y, r) { g.beginPath(); if (type === "splash") g.arc(x, y, r, 0, 7); else if (type === "quick") g.rect(x - r * .88, y - r * .88, r * 1.76, r * 1.76); else { g.moveTo(x, y - r * 1.15); g.lineTo(x + r * 1.1, y + r * .85); g.lineTo(x - r * 1.1, y + r * .85); g.closePath(); } }
   function ring(x, y, r, c, fill) { circ(x, y, r); if (fill) { g.globalAlpha = .12; g.fillStyle = c; g.fill(); } g.globalAlpha = .8; g.strokeStyle = c; g.lineWidth = 2; g.setLineDash([6, 5]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+  // the road, with arrows showing which way they march (also used for the little pictures on the road picker)
+  function road(c, M) {
+    c.beginPath(); c.moveTo(M.line[0][0], M.line[0][1] - 40); M.line.forEach(q => c.lineTo(q[0], q[1])); const z = M.line[M.line.length - 1]; c.lineTo(z[0], z[1] + 40);
+    c.lineJoin = "round"; c.lineWidth = TD.ROAD * 2; c.strokeStyle = "#c9ad84"; c.stroke();
+    c.fillStyle = "rgba(125,101,68,0.4)";
+    for (let d = 30; d < M.length; d += 70) { const [x, y] = TD.where(M, d, 0), [x2, y2] = TD.where(M, d + 1, 0); c.save(); c.translate(x, y); c.rotate(Math.atan2(y2 - y, x2 - x)); c.beginPath(); c.moveTo(7, 0); c.lineTo(-5, 7); c.lineTo(-5, -7); c.closePath(); c.fill(); c.restore(); }
+  }
+  for (const id in TD.MAPS) {
+    const M = TD.MAPS[id], b = document.createElement("button"), c = document.createElement("canvas"), sm = document.createElement("small"); c.width = 216; c.height = 336; const q = c.getContext("2d"); q.scale(.6, .6); q.fillStyle = "#3d5a48"; q.fillRect(0, 0, TD.W, TD.H); road(q, M);
+    q.fillStyle = "rgba(255,255,255,0.55)"; M.spots.forEach(p => { q.beginPath(); q.arc(p.x, p.y, 15, 0, 7); q.fill(); });
+    sm.textContent = M.note; b.append(c, M.name, sm); b.onclick = () => start(id); $("mapList").append(b);
+  }
   function draw() {
     g.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
     if (paused) { g.fillStyle = "#1b252f"; g.fillRect(0, 0, TD.W, TD.H); text("Paused", TD.W / 2, TD.H * .44, 34, "#eef3f7"); text("Tap to keep going", TD.W / 2, TD.H * .52, 18, "#b8c4cf"); return; } g.fillStyle = "#3d5a48"; g.fillRect(0, 0, TD.W, TD.H);
-    g.fillStyle = "#c9ad84"; g.fillRect(TD.PATH_X - 27, 0, 54, TD.H); g.globalAlpha = .35; for (let y = 28; y < TD.H; y += 70) text("▼", TD.PATH_X, y, 15, "#7d6544"); g.globalAlpha = 1;
-    if (sel !== null) { const p = TD.SPOTS[sel], tw = S.towers[sel]; if (tw) ring(p.x, p.y, TD.stat(tw, "range"), COL[tw.type], true); else for (const t in TD.TOWERS) ring(p.x, p.y, TD.TOWERS[t].range[0], COL[t]); }
-    TD.SPOTS.forEach((p, i) => { const tw = S.towers[i];
+    road(g, S.map);
+    if (sel !== null) { const p = S.map.spots[sel], tw = S.towers[sel]; if (tw) ring(p.x, p.y, TD.stat(tw, "range"), COL[tw.type], true); else for (const t in TD.TOWERS) ring(p.x, p.y, TD.TOWERS[t].range[0], COL[t]); }
+    S.map.spots.forEach((p, i) => { const tw = S.towers[i];
       if (!tw) { circ(p.x, p.y, 20); g.fillStyle = sel === i ? "#e9eef3" : "rgba(255,255,255,0.16)"; g.fill(); g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 2; g.stroke(); text("+", p.x, p.y + 1, 24, sel === i ? "#26323f" : "#eef3f7"); return; }
       if (sel === i) { circ(p.x, p.y, 28); g.strokeStyle = "#fff"; g.lineWidth = 3; g.stroke(); }
       shape(tw.type, p.x, p.y, 20); g.fillStyle = COL[tw.type]; g.fill(); g.strokeStyle = "#17202a"; g.lineWidth = 2.5; g.stroke();
@@ -128,8 +149,8 @@
     for (const f of fx) { const a = 1 - f.t / f.life; g.globalAlpha = Math.max(0, a);
       if (f.k === "boom") { circ(f.x, f.y, f.r * (.5 + .5 * Math.min(1, f.t / .12))); g.fillStyle = "rgba(255,154,82,0.5)"; g.fill(); }
       else if (f.k === "beam") { g.beginPath(); g.moveTo(f.x, f.y); g.lineTo(f.x2, f.y2); g.strokeStyle = "#e6d4ff"; g.lineWidth = 4; g.stroke(); }
-      else if (f.k === "kill") text("+" + f.pay, f.x + 38, f.y - f.t * 26, 14, "#ffd84d");
-      else if (f.k === "leak") { g.fillStyle = "rgba(255,60,60,0.45)"; g.fillRect(0, TD.H - 60, TD.W, 60); }
+      else if (f.k === "kill") text("+" + f.pay, Math.min(TD.W - 16, f.x + 38), f.y - f.t * 26, 14, "#ffd84d");
+      else if (f.k === "leak") { g.fillStyle = "rgba(255,60,60,0.45)"; g.fillRect(f.x - 60, TD.H - 60, 120, 60); }
       else if (f.k === "clear") text(`Wave clear! +⚡${f.bonus}`, TD.W / 2, TD.H * .4, 26, "#fff");
       g.globalAlpha = 1; }
   }
@@ -151,7 +172,7 @@
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden && S.state === "wave") paused = true; });
   new ResizeObserver(layout).observe($("fieldWrap")); addEventListener("resize", layout); window.__td = { get S() { return S; } };
-  layout(); requestAnimationFrame(frame);
+  $("maps").classList.add("show"); layout(); requestAnimationFrame(frame);
 })();
 </script>
 </body>

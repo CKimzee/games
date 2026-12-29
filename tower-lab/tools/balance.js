@@ -1,10 +1,12 @@
-// Automatic players for the tower defense prototype: node tower-lab/tools/balance.js [games] [old]   ("old" turns off smart aiming)
+// Automatic players for the tower defense prototype: node tower-lab/tools/balance.js [games] [straight|winding]
 // Each plan buys towers in its own mix, spending as soon as it can. A good balance: one-tower plans lose, mixes can win.
-const TD = require("../engine.js"), G = +process.argv[2] || 60, OLD = process.argv[3] === "old";
+const TD = require("../engine.js"), G = +process.argv[2] || 60, MAP = process.argv[3] || "straight", M = TD.MAPS[MAP];
 let seed = 7; const R = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const ORDER = [4, 5, 6, 7, 2, 3, 8, 9, 0, 1, 10, 11];
+// best spots first: the ones with the most road in reach
+const cover = s => { let n = 0; for (let i = 1; i < M.line.length; i++) for (let k = 0; k < 20; k++) if (Math.hypot(M.line[i - 1][0] + (M.line[i][0] - M.line[i - 1][0]) * k / 20 - s.x, M.line[i - 1][1] + (M.line[i][1] - M.line[i - 1][1]) * k / 20 - s.y) <= 110) n += (M.at[i] - M.at[i - 1]) / 20; return n; };
+const ORDER = MAP === "straight" ? [4, 5, 6, 7, 2, 3, 8, 9, 0, 1, 10, 11] : M.spots.map((s, i) => [cover(s), i]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
 function play(mix, up, wild) {
-  const S = TD.create(Math.floor(R() * 1e9)), types = Object.keys(mix), tot = types.reduce((a, k) => a + mix[k], 0); let want = null; S.smart = !OLD;
+  const S = TD.create(MAP, Math.floor(R() * 1e9)), types = Object.keys(mix), tot = types.reduce((a, k) => a + mix[k], 0); let want = null; 
   const pick = () => {
     const have = S.towers.map((t, i) => t && i).filter(i => i !== null && i !== false && TD.upgradeCost(S.towers[i])), free = ORDER.filter(i => !S.towers[i]);
     if (!free.length && !have.length) return null;
@@ -28,6 +30,6 @@ for (const [name, a] of Object.entries(plans)) {
   console.log(name.padEnd(22), "wins", (100 * w / G).toFixed(0).padStart(3) + "%", "lives left", w ? (lv / w).toFixed(1) : "-", "min", (tm / G / 60).toFixed(1), "damage s/q/n", Object.values(D).map(x => (100 * x / T).toFixed(0)).join("/"), "lost at", JSON.stringify(died));
 }
 // how long the laziest opening lasts: two quick towers and nothing else
-{ const S = TD.create(5); S.smart = !OLD; TD.build(S, 4, "quick"); TD.build(S, 5, "quick"); const log = [];
+{ const S = TD.create(MAP, 5); TD.build(S, ORDER[0], "quick"); TD.build(S, ORDER[1], "quick"); const log = [];
   while (S.state !== "lost" && S.state !== "won") { if (S.state === "ready") { if (S.wave) log.push(S.lives); TD.startWave(S); } TD.step(S, 1 / 60); S.events.length = 0; }
   console.log("two quick towers only: hearts left after each wave", log.join(" "), "- lost on wave", S.wave); }
