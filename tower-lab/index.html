@@ -12,6 +12,9 @@
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   #bar { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px 16px; padding: 6px 10px; font-weight: 800; font-size: 18px; flex-wrap: wrap; }
   #bar span { white-space: nowrap; } #energy { color: #ffd84d; } #lives { color: #ff8f8f; }
+  /* what's in the wave: always showing */
+  #next { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 12px; min-height: 24px; padding: 0 10px 6px; font-size: 15px; font-weight: 700; }
+  #next span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } #next i { display: inline-block; border-radius: 50%; border: 2px solid #17202a; box-sizing: border-box; }
   main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; }
   #fieldWrap { flex: 1; min-height: 0; min-width: 0; width: 100%; position: relative; }
   canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block; touch-action: manipulation; border-radius: 12px; cursor: pointer; }
@@ -28,11 +31,12 @@
   /* sideways: field on the left, buttons on the right */
   @media (orientation: landscape) { main { flex-direction: row; justify-content: center; } #fieldWrap { width: auto; flex: 1; height: 100%; } #panel { width: 44%; max-width: 420px; height: 100%; justify-content: center; } #choices { flex: 0 1 auto; flex-direction: column; } #choices button { flex: none; min-height: 54px; }
     #info { min-height: 40px; } }
-  @media (max-height: 430px) { #bar { padding: 2px 8px; font-size: 15px; } #choices button { min-height: 44px; padding: 3px 8px; } #info { font-size: 13px; min-height: 34px; } #ctl button { height: 40px; } #panel { gap: 5px; padding: 2px 10px; } }
+  @media (max-height: 430px) { #next { font-size: 13px; padding-bottom: 3px; min-height: 20px; } #bar { padding: 2px 8px; font-size: 15px; } #choices button { min-height: 44px; padding: 3px 8px; } #info { font-size: 13px; min-height: 34px; } #ctl button { height: 40px; } #panel { gap: 5px; padding: 2px 10px; } }
 </style>
 </head>
 <body>
 <div id="bar"><span id="energy"></span><span id="lives"></span><span id="wave"></span></div>
+<div id="next"></div>
 <main>
   <div id="fieldWrap"><canvas id="field"></canvas></div>
   <div id="panel">
@@ -42,7 +46,7 @@
   </div>
 </main>
 <div id="end"><div><h2 id="endTitle"></h2><p id="endText"></p><button id="again">Play again</button></div></div>
-<script src="engine.js?v=2"></script>
+<script src="engine.js?v=3"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), cv = $("field"), g = cv.getContext("2d");
@@ -56,8 +60,15 @@
   document.addEventListener("click", e => { if (e.target.closest("button") && e.detail !== 0) { e.preventDefault(); e.stopPropagation(); } }, true);
 
   // ---------- the buttons under the field ----------
-  let shown = "";
+  let shown = "", shownWave = "";
+  function preview() {   // "Next:" between waves, "Now:" while one is marching
+    const w = S.state === "ready" ? S.wave + 1 : S.wave, key = S.state + w; if (key === shownWave) return; shownWave = key;
+    const n = {}; TD.WAVES[w - 1].forEach(([t, c]) => n[t] = (n[t] || 0) + c);
+    const box = $("next"), lead = document.createElement("span"); lead.textContent = S.state === "ready" ? `Next, wave ${w}:` : `Now, wave ${w}:`; box.replaceChildren(lead);
+    for (const t in n) { const s = document.createElement("span"), d = document.createElement("i"), r = Math.min(18, TD.ENEMIES[t].r * 1.1 + 4), nm = TD.ENEMIES[t].name.toLowerCase(); d.style.cssText = `width:${r}px;height:${r}px;background:${ECOL[t]}`; s.append(d, `${n[t]} ${n[t] === 1 || t === "swarm" ? nm : nm === "boss" ? "bosses" : nm + "s"}`); box.append(s); }
+  }
   function panel() {
+    preview();
     const tw = sel !== null && S.towers[sel], key = sel === null ? "none" : tw ? "t" + sel + tw.type + tw.lv : "b" + sel, box = $("choices");
     if (key !== shown) {
       shown = key; box.replaceChildren();
@@ -79,7 +90,6 @@
     $("go").disabled = S.state !== "ready"; const next = S.state === "ready" ? S.wave + 1 : S.wave;
     $("go").textContent = S.state === "ready" ? `Start wave ${next}` : "Wave " + S.wave + "…";
     $("pause").textContent = paused ? "▶" : "⏸"; $("pause").disabled = S.state !== "wave"; $("speed").textContent = speed + "×";
-    if (sel === null && S.state === "ready") { const names = [...new Set(TD.WAVES[S.wave].map(w => TD.ENEMIES[w[0]].name))]; $("info").textContent = `Next: ${names.join(" + ")}. Tap a ＋ to build, or tap a tower to upgrade it.`; } else if (sel === null) $("info").textContent = "Tap a ＋ to build a tower, or tap a tower to upgrade it.";
   }
   $("go").onclick = () => { if (TD.startWave(S)) { paused = false; panel(); } };
   // pausing is for real-life interruptions, not planning: it covers the field and locks building
@@ -109,8 +119,11 @@
       g.save(); g.translate(p.x, p.y); g.rotate(tw.aim); g.fillStyle = "#17202a"; g.fillRect(4, -3, tw.type === "sniper" ? 26 : 19, 6); g.restore();
       for (let d = 0; d <= tw.lv; d++) { circ(p.x + (d - tw.lv / 2) * 9, p.y + 28, 3.2); g.fillStyle = "#ffd84d"; g.fill(); }
       if (tw.type !== "quick") { const f = 1 - Math.max(0, tw.cool) / TD.stat(tw, "reload"); g.beginPath(); g.arc(p.x, p.y, 24, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); g.strokeStyle = f >= 1 ? "#fff" : "rgba(255,255,255,0.5)"; g.lineWidth = 3; g.stroke(); } });
-    for (const e of S.enemies) { circ(e.x, e.y, e.r); g.fillStyle = e.flash > 0 ? "#fff" : ECOL[e.type]; g.fill(); g.strokeStyle = "#17202a"; g.lineWidth = e.armor ? 4 : 2; g.stroke();
-      if (e.hp < e.max) { const w = Math.max(18, e.r * 2); g.fillStyle = "#17202a"; g.fillRect(e.x - w / 2 - 1, e.y - e.r - 9, w + 2, 6); g.fillStyle = "#7ddc8a"; g.fillRect(e.x - w / 2, e.y - e.r - 8, w * e.hp / e.max, 4); } }
+    for (const e of S.enemies) { circ(e.x, e.y, e.r); g.fillStyle = e.flash > 0 ? "#fff" : ECOL[e.type]; g.fill(); g.strokeStyle = "#17202a"; g.lineWidth = e.armor ? 4 : 2; g.stroke(); }
+    // life bars go on after every enemy, so nobody covers one; slightly see-through, big enemies' bars last (on top)
+    g.globalAlpha = .82;
+    for (const e of S.enemies.filter(e => e.hp < e.max).sort((a, b) => a.r - b.r)) { const w = Math.max(13, e.r * 2), h = e.r < 9 ? 3 : e.r > 14 ? 5 : 4, y = e.y - e.r - h - 3, f = e.hp / e.max; g.fillStyle = "#17202a"; g.fillRect(e.x - w / 2 - 1, y - 1, w + 2, h + 2); g.fillStyle = f > .5 ? "#7ddc8a" : f > .25 ? "#ffd84d" : "#ff7a6b"; g.fillRect(e.x - w / 2, y, w * f, h); }
+    g.globalAlpha = 1;
     for (const s of S.shells) { circ(s.x, s.y, s.type === "splash" ? 6 : 3.5); g.fillStyle = COL[s.type]; g.fill(); g.strokeStyle = "#17202a"; g.lineWidth = 1.5; g.stroke(); }
     for (const f of fx) { const a = 1 - f.t / f.life; g.globalAlpha = Math.max(0, a);
       if (f.k === "boom") { circ(f.x, f.y, f.r * (.5 + .5 * Math.min(1, f.t / .12))); g.fillStyle = "rgba(255,154,82,0.5)"; g.fill(); }

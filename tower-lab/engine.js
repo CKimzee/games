@@ -35,37 +35,58 @@ const TD = (() => {
     [["tank", 8, 1.4, 0], ["runner", 14, 0.4, 0]],
     [["boss", 2, 7, 0], ["swarm", 40, 0.18, 1], ["tank", 4, 1.5, 0]]
   ];
+  const PACK = { swarm: 6 };            // these arrive in packs of this many, three across; everyone else picks a spot across the road
+  const LATE = 0.7;                     // past this much of the road, an enemy is about to get through
+  const ROAD = 27;                      // half the road's width
   const hpScale = w => Math.pow(1.1, Math.min(w, 5) - 1) * Math.pow(1.16, Math.max(0, w - 5)), waveBonus = w => 24 + 4 * w;
 
-  function create() {
-    return { energy: START_ENERGY, lives: LIVES, wave: 0, state: "ready", t: 0, enemies: [], shells: [], queue: [], towers: SPOTS.map(() => null),
+  // S.smart: towers go for what they're best at (false = everyone but snipers just aims at whoever is furthest along)
+  function create(seed = Math.floor(Math.random() * 1e9)) {
+    return { seed, smart: true, side: 1, energy: START_ENERGY, lives: LIVES, wave: 0, state: "ready", t: 0, enemies: [], shells: [], queue: [], towers: SPOTS.map(() => null),
       events: [], dealt: { splash: 0, quick: 0, sniper: 0 }, kills: 0, id: 0 };
   }
   const stat = (tw, k) => TOWERS[tw.type][k][tw.lv];
   const upgradeCost = tw => tw.lv < 2 ? TOWERS[tw.type].cost[tw.lv + 1] : null;
   const sellValue = tw => Math.floor(TOWERS[tw.type].cost.slice(0, tw.lv + 1).reduce((a, b) => a + b, 0) * SELL);
+  const rnd = S => { S.seed = S.seed + 0x6D2B79F5 | 0; let t = Math.imul(S.seed ^ S.seed >>> 15, 1 | S.seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   function build(S, i, type) { const c = TOWERS[type].cost[0]; if (S.towers[i] || S.energy < c || S.state === "lost") return false; S.energy -= c; S.towers[i] = { type, lv: 0, cool: 0.3, x: SPOTS[i].x, y: SPOTS[i].y, aim: 0 }; return true; }
   function upgrade(S, i) { const tw = S.towers[i], c = tw && upgradeCost(tw); if (!c || S.energy < c) return false; S.energy -= c; tw.lv++; return true; }
   function sell(S, i) { const tw = S.towers[i]; if (!tw) return false; S.energy += sellValue(tw); S.towers[i] = null; return true; }
   function startWave(S) {
     if (S.state !== "ready") return false;
     S.wave++; S.state = "wave"; let t = S.t;
-    for (const [type, n, gap, wait] of WAVES[S.wave - 1]) { t += wait; for (let k = 0; k < n; k++) { S.queue.push({ at: t, type }); t += gap; } }
+    for (const [type, n, gap, wait] of WAVES[S.wave - 1]) { t += wait; const pack = PACK[type] || 1;
+      for (let k = 0; k < n; k++) {
+        const room = Math.max(0, ROAD - ENEMIES[type].r - 2); let dx, dy = 0;
+        if (pack > 1) { const j = k % pack; dx = ((j % 3) - 1) * 15 + (rnd(S) - .5) * 5; dy = Math.floor(j / 3) * 15 + (rnd(S) - .5) * 5; }
+        else { S.side = -S.side; dx = S.side * room * (.15 + .85 * rnd(S)); }          // left, right, left, right, by different amounts
+        S.queue.push({ at: t, type, dx: Math.max(-room, Math.min(room, dx)), dy }); if (pack === 1 || (k + 1) % pack === 0 || k === n - 1) t += gap * pack;
+      } }
     return true;
   }
   function hit(S, e, dmg, type) {
     if (e.dead) return; const d = Math.min(e.hp, Math.max(1, dmg - e.armor)); e.hp -= d; e.flash = 0.1; S.dealt[type] += d;
     if (e.hp <= 0) { e.dead = true; S.kills++; S.energy += e.pay; S.events.push({ k: "kill", x: e.x, y: e.y, pay: e.pay, type: e.type }); }
   }
+  // how much a tower wants to shoot an enemy; ties go to whoever is furthest along
+  function want(S, tw, e) {
+    if (tw.type === "sniper") return e.hp;                                       // the toughest
+    if (!S.smart) return 0;
+    const late = e.y > H * LATE ? 1000 * (1 + e.hurt) : 0;                       // about to get through: drop everything, biggest threat first
+    if (tw.type === "quick") { const d = stat(tw, "dmg"); return late + (e.type === "runner" ? 2 : (d - e.armor) / d >= 0.6 ? 1 : 0); }   // runners first; armor last, until its hits are strong enough
+    let sum = late; const r = stat(tw, "radius"), d = stat(tw, "dmg");           // splash: wherever the blast does the most
+    for (const o of S.enemies) if (!o.dead && Math.hypot(o.x - e.x, o.y - e.y) <= r + o.r * 0.5) sum += Math.min(o.hp, Math.max(1, d - o.armor));
+    return sum;
+  }
   function step(S, dt) {
     if (S.state === "lost" || S.state === "won") return; S.t += dt;
-    while (S.queue.length && S.queue[0].at <= S.t) { const q = S.queue.shift(), E = ENEMIES[q.type], hp = Math.round(E.hp * hpScale(S.wave)); S.enemies.push({ id: ++S.id, type: q.type, x: PATH_X, y: -E.r, hp, max: hp, speed: E.speed, armor: E.armor, pay: E.pay, hurt: E.hurt, r: E.r, flash: 0 }); }
+    while (S.queue.length && S.queue[0].at <= S.t) { const q = S.queue.shift(), E = ENEMIES[q.type], hp = Math.round(E.hp * hpScale(S.wave)); S.enemies.push({ id: ++S.id, type: q.type, x: PATH_X + q.dx, y: -E.r - q.dy, hp, max: hp, speed: E.speed, armor: E.armor, pay: E.pay, hurt: E.hurt, r: E.r, flash: 0 }); }
     for (const e of S.enemies) { e.y += e.speed * dt; e.flash = Math.max(0, e.flash - dt);
       if (e.y > H + e.r) { e.dead = true; S.lives = Math.max(0, S.lives - e.hurt); S.events.push({ k: "leak" }); } }
     for (const tw of S.towers) { if (!tw) continue; tw.cool -= dt; if (tw.cool > 0) continue;
       const R = stat(tw, "range"); let best = null;
-      // snipers pick the toughest enemy they can see; the others pick whoever is closest to getting through
-      for (const e of S.enemies) if (!e.dead && e.y > 0 && Math.hypot(e.x - tw.x, e.y - tw.y) <= R + e.r * 0.5) if (!best || (tw.type === "sniper" ? e.hp > best.hp || (e.hp === best.hp && e.y > best.y) : e.y > best.y)) best = e;
+          const see = S.enemies.filter(e => !e.dead && e.y > 0 && Math.hypot(e.x - tw.x, e.y - tw.y) <= R + e.r * 0.5); let top = -Infinity;
+      for (const e of see) { const v = want(S, tw, e); if (v > top || (v === top && e.y > best.y)) { top = v; best = e; } }
       if (!best) { tw.cool = 0; continue; }
       tw.cool = stat(tw, "reload"); tw.aim = Math.atan2(best.y - tw.y, best.x - tw.x);
       if (tw.type === "sniper") { S.events.push({ k: "beam", x: tw.x, y: tw.y, x2: best.x, y2: best.y }); hit(S, best, stat(tw, "dmg"), "sniper"); }
