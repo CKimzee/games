@@ -63,4 +63,4 @@ To reuse the engine in another game, copy `music.js`, replace the `TUNES`, and a
 8. **Iterate one song at a time** based on what they hear, and keep the previous version handy.
 
 ### Battle music for busy games: "Breach"
-The first version had a melody; the parent's favorite part was the running arpeggios, so the melody went. For action games full of sound effects: no tune on top, just arpeggios (chords played one note at a time) over bass and a light beat, with a new pattern every eight measures. Music sits about 2.5 dB under the sound effects overall; quieter than that was too faint.
+The first version had a melody; the parent's favorite part was the running arpeggios, so the melody went. For action games full of sound effects: no tune on top, just arpeggios (chords played one note at a time) over bass and a light beat, with a new pattern every eight measures. Music sits about 5 dB under the sound effects overall: 7.4 was too faint, 2.5 a bit too loud.

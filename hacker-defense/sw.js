@@ -1,7 +1,7 @@
 // Keeps Hacker Defense working offline. Bump VERSION whenever you upload new files.
-const VERSION = "hacker-defense-v1";
+const VERSION = "hacker-defense-v2";
 const PREFIX = "hacker-defense-v"; // all games share one site, so only clear this game's own old copies
-const FILES = ["./", "index.html", "engine.js?v=1", "art.js?v=1", "scene.js?v=1", "hacker-art.js?v=1", "sounds.js?v=1", "music.js?v=1", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
+const FILES = ["./", "index.html", "engine.js?v=1", "art.js?v=1", "scene.js?v=1", "hacker-art.js?v=1", "sounds.js?v=1", "music.js?v=2", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
 // Moving to www.kimzeegames.com: a copy installed from the old github.io address deletes its offline copy and
 // steps aside, so the game loads from the web, where GitHub forwards it to the new address.

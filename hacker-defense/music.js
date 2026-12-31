@@ -67,8 +67,8 @@ const MUSIC = (() => {
   }
   // echo: how loud each repeat of the melody and rain is. level: set so both tunes sit equally under the sound effects
   const TUNES = {
-    rain:   { name: "Digital Rain", bpm: 86,  beats: 96,  lead: LEAD, bars: BARS, jobs: rainJobs, echo: [.36, .15, .06], tail: .22, level: .39 },
-    breach: { name: "Breach", bpm: 108, beats: 128, lead: [], bars: B_BARS, jobs: breachJobs, echo: [.16, .05], tail: .07, level: .428 }
+    rain:   { name: "Digital Rain", bpm: 86,  beats: 96,  lead: LEAD, bars: BARS, jobs: rainJobs, echo: [.36, .15, .06], tail: .22, level: .308 },
+    breach: { name: "Breach", bpm: 108, beats: 128, lead: [], bars: B_BARS, jobs: breachJobs, echo: [.16, .05], tail: .07, level: .323 }
   };
   for (const T of Object.values(TUNES)) { T.beat = 60 / T.bpm; T.n = Math.round(T.beats * T.beat * RATE); }
   let sd = 9; const noise = () => { sd = sd * 1103515245 + 12345 & 0x7fffffff; return sd / 0x3fffffff - 1; };
