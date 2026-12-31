@@ -1,6 +1,6 @@
 // Hacker Defense music: original chip tunes, worked out in code (no recordings).
 //   rain   "Digital Rain": the title screen. Hushed question, brighter answer, then a sparse, eerie stretch where the rain takes over.
-//   breach "Breach": the battle. Same world, but quicker: short punchy phrases, bouncing bass, a backbeat, little echo.
+//   breach "Breach": the battle. Same world, but quicker: no melody, just running arpeggios over a bouncing bass and a backbeat, so the sound effects stay the star.
 // A loop is made once, a little at a time so the game never stutters, then repeats without a seam.
 const MUSIC = (() => {
   const RATE = 22050;
@@ -40,41 +40,35 @@ const MUSIC = (() => {
     return J;
   }
   // ---------- Breach ----------
-  const B_BARS = ["Am7", "Am7", "D7", "D7", "Am7", "Am7", "F7", "G6", "F7", "G6", "Am7", "C7", "F7", "G6", "Em7", "Am7", "Am7", "Am7", "F7", "F7", "Dm", "Dm", "E7", "E7", "Am7", "C7", "D7", "F7", "Am7", "C7", "F7", "E7"];
-  const hook = (a, b, c, d, e) => [[a, .75], [b, .75], [c, .5], [null, .5], [d, .5], [e, .5], [null, .5]], land = (a, b, c) => [[a, 1], [b, .5], [c, 1.5], [null, 1]];
-  const B_LEAD = [
-    ...hook("A4", "C5", "E5", "D5", "C5"), ...land("A4", "G4", "A4"), ...hook("A4", "D5", "F#5", "E5", "D5"), ...land("D5", "C5", "A4"),
-    ...hook("E5", "D5", "C5", "A4", "C5"), ...land("E5", "G5", "E5"), ...hook("C5", "A4", "C5", "D5", "C5"), ...land("B4", "D5", "B4"),
-    ["A4", .5], ["C5", .5], ["F5", 1.5], ["E5", .5], ["C5", 1],   ["D5", 1.5], ["B4", .5], ["G4", 1], [null, 1],   ["A4", .5], ["C5", .5], ["E5", 1.5], ["D5", .5], ["E5", 1],   ["G5", 2], ["E5", 1], [null, 1],
-    ["A5", 1.5], ["G5", .5], ["F5", 1], ["C5", 1],   ["D5", 1.5], ["G5", .5], ["B4", 1], [null, 1],   ["E5", .75], ["D5", .75], ["B4", .5], ["G4", 1], ["B4", 1],   ["A4", 3], [null, 1],
-    [null, 4],   ["A4", .5], [null, .5], ["A4", .5], ["C5", .5], [null, 2],   [null, 4],   ["C5", .5], [null, .5], ["C5", .5], ["A4", .5], [null, 2],
-    ["D5", 1.5], ["F5", .5], ["A5", 2],   ["G5", 1], ["F5", 1], ["D5", 2],   ["E5", 1.5], ["D5", .5], ["B4", 2],   ["G#4", 1], ["B4", 1], ["D5", 1], ["E5", 1],
-    ...hook("A4", "C5", "E5", "D5", "C5"), ...land("G5", "E5", "C5"), ...hook("A4", "D5", "F#5", "E5", "D5"), ...land("A5", "F5", "C5"),
-    ...hook("E5", "G5", "A5", "G5", "E5"), ...land("G5", "E5", "C5"), ...hook("C5", "D5", "F5", "E5", "C5"), ...land("B4", "D5", "E5")
+  // No melody on purpose: the parent liked the running arpeggios best, and the sound effects are the star. Four sections, each with its own pattern.
+  const B_BARS = ["Am7", "Am7", "F7", "F7", "Dm", "Dm", "E7", "E7", "Am7", "C7", "D7", "F7", "Am7", "C7", "D7", "E7", "F7", "G6", "Em7", "Am7", "F7", "G6", "Em7", "E7", "Am7", "C7", "D7", "F7", "Am7", "C7", "F7", "E7"];
+  // sixteen steps a measure; each number picks a chord note, 4-7 are the same notes an octave up, "." rests
+  const RUNS = [
+    ["4567012345670123", "4576013245760132"],                       // the part they liked: runs that climb, drop an octave and climb again
+    ["0246742064207420", "0246764202467531"],                       // rolling up and back down
+    ["4.6.5.7.4.6.75.4", "5.7.6.4.5.7.64.5"],                       // sparse, bouncing
+    ["0427154604271735", "0427154671534260"]                        // leaping between octaves
   ];
   function breachJobs() {
-    const J = []; let t = 0; for (const [n, b] of B_LEAD) { if (n) J.push([t, b * .86, hz(n), "lead", 1]); t += b; }
+    const J = [];
     B_BARS.forEach((c, m) => {
       const [root, ...ch] = CH[c], r = hz(root), b = m * 4, sec = Math.floor(m / 8), late = m % 8 > 3;
-      // bass: a bounce, then steady eighths, then held notes that wake up, then the bounce with more push
-      if (sec === 0 || sec === 3) for (const [q, l, k, v] of [[0, .6, 1, 1], [.75, .5, 1, .8], [1.5, .4, 2, .75], [2, .6, 1, .95], [2.75, .5, sec ? 1.5 : 1, .8], [3.5, .4, 2, .75]]) J.push([b + q, l, r * k, "bass", v]);
-      else if (sec === 1) for (let q = 0; q < 8; q++) J.push([b + q / 2, .38, r * [1, 1, 2, 1, 1, 1.5, 2, 1.5][q], "bass", q % 2 ? .72 : .95]);
-      else if (!late) J.push([b, 2.6, r, "bass", 1], [b + 3, .4, r * 2, "bass", .7], [b + 3.5, .4, r * 1.5, "bass", .7]);
-      else for (let q = 0; q < 8; q++) J.push([b + q / 2, .38, r * (q % 4 === 3 ? 2 : 1), "bass", .7 + .035 * q]);
-      ch.slice(0, 3).forEach(n => { if (sec === 1 || sec === 2) J.push([b, 3.8, hz(n) / 2, "pad", .9]); else J.push([b + .5, .3, hz(n), "stab", 1], [b + 2.5, .3, hz(n), "stab", .8]); });
-      // data: rising sixteenths instead of falling rain, thicker as the tune goes on
-      const up = [[0, 1, 2, 3], [1, 2, 3, 1], [0, 2, 3, 2], [3, 2, 1, 2]][m % 4]; for (let q = 0; q < 16; q++) if (sec === 2 || (sec === 1 ? q % 2 === 0 : [2, 3, 6, 10, 11, 14].includes(q))) J.push([b + q / 4, .22, hz(ch[up[q % 4]]) * (sec === 2 ? 2 - (q % 8 > 3 && !late ? 1 : 0) : 2), "rain", (sec === 2 ? .55 + (late ? .25 : 0) : .8) * (q % 4 ? .85 : 1)]);
-      // drums: a real backbeat, thinned out and then built back up in the third part
-      const thin = sec === 2 && !late; J.push([b, .3, 0, "kick", 1]); if (!thin) J.push([b + 2, .3, 0, "kick", .9], [b + (m % 2 ? 2.75 : 1.5), .3, 0, "kick", .65], [b + 1, .25, 0, "brush", 1.5], [b + 3, .25, 0, "brush", 1.7]);
-      for (let q = 0; q < 8; q++) if (!thin || q % 2) J.push([b + q / 2, .1, 0, "tick", q % 2 ? 1.5 : .8]);
-      if (m === 23 || m === 31) for (const q of [3.25, 3.5, 3.75]) J.push([b + q, .2, 0, "brush", .7 + (q - 3)]);
+      // bass: held and then waking up; a bounce; steady eighths; a bounce with more push
+      if (sec === 0) { if (!late) J.push([b, 2.6, r, "bass", 1], [b + 3, .4, r * 2, "bass", .7], [b + 3.5, .4, r * 1.5, "bass", .7]); else for (let q = 0; q < 8; q++) J.push([b + q / 2, .38, r * (q % 4 === 3 ? 2 : 1), "bass", .7 + .035 * q]); }
+      else if (sec === 2) for (let q = 0; q < 8; q++) J.push([b + q / 2, .38, r * [1, 1, 2, 1, 1, 1.5, 2, 1.5][q], "bass", q % 2 ? .72 : .95]);
+      else for (const [q, l, k, v] of [[0, .6, 1, 1], [.75, .5, 1, .8], [1.5, .4, 2, .75], [2, .6, 1, .95], [2.75, .5, sec === 3 ? 1.5 : 1, .8], [3.5, .4, 2, .75]]) J.push([b + q, l, r * k, "bass", v]);
+      if (sec !== 1) ch.slice(0, 3).forEach(n => J.push([b, 3.8, hz(n) / 2, "pad", sec === 3 ? .8 : 1]));
+      [...RUNS[sec][m % 2]].forEach((d, q) => { if (d === ".") return; const k = +d, f = hz(ch[k % 4]) * (k > 3 ? 2 : 1); J.push([b + q / 4, .24, f, "rain", [1.25, 1.2, 1.4, 1.2][sec] * (q % 4 ? .82 : 1) * (k > 3 ? 1 : 1.2)]); });
+      const thin = sec === 0 && !late; J.push([b, .3, 0, "kick", 1]); if (!thin) J.push([b + 2, .3, 0, "kick", .9], [b + (m % 2 ? 2.75 : 1.5), .3, 0, "kick", .65], [b + 1, .25, 0, "brush", 1.3], [b + 3, .25, 0, "brush", 1.5]);
+      for (let q = 0; q < 8; q++) if (!thin || q % 2) J.push([b + q / 2, .1, 0, "tick", q % 2 ? 1.4 : .7]);
+      if (m % 8 === 7) for (const q of [3.25, 3.5, 3.75]) J.push([b + q, .2, 0, "brush", .6 + (q - 3)]);
     });
     return J;
   }
   // echo: how loud each repeat of the melody and rain is. level: set so both tunes sit equally under the sound effects
   const TUNES = {
-    rain:   { name: "Digital Rain", bpm: 86,  beats: 96,  lead: LEAD, bars: BARS, jobs: rainJobs, echo: [.36, .15, .06], tail: .22, level: .244 },
-    breach: { name: "Breach", bpm: 108, beats: 128, lead: B_LEAD, bars: B_BARS, jobs: breachJobs, echo: [.13, .04], tail: .07, level: .244 }
+    rain:   { name: "Digital Rain", bpm: 86,  beats: 96,  lead: LEAD, bars: BARS, jobs: rainJobs, echo: [.36, .15, .06], tail: .22, level: .39 },
+    breach: { name: "Breach", bpm: 108, beats: 128, lead: [], bars: B_BARS, jobs: breachJobs, echo: [.16, .05], tail: .07, level: .428 }
   };
   for (const T of Object.values(TUNES)) { T.beat = 60 / T.bpm; T.n = Math.round(T.beats * T.beat * RATE); }
   let sd = 9; const noise = () => { sd = sd * 1103515245 + 12345 & 0x7fffffff; return sd / 0x3fffffff - 1; };

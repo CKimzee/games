@@ -61,3 +61,6 @@ To reuse the engine in another game, copy `music.js`, replace the `TUNES`, and a
 6. **Test in the game:** each world plays its tune, switching is clean, music off and on resumes the right tune, sliders work, a full battle plays with no errors, and there are **no network requests**.
 7. **Publish:** bump `VERSION` in that game's `sw.js` (otherwise iPads keep the old music), then commit and push. Tell the parent to close and reopen the app.
 8. **Iterate one song at a time** based on what they hear, and keep the previous version handy.
+
+### Battle music for busy games: "Breach"
+The first version had a melody; the parent's favorite part was the running arpeggios, so the melody went. For action games full of sound effects: no tune on top, just arpeggios (chords played one note at a time) over bass and a light beat, with a new pattern every eight measures. Music sits about 2.5 dB under the sound effects overall; quieter than that was too faint.

@@ -38,7 +38,10 @@
   #title { position: fixed; inset: 0; background: #0b0d1f; display: none; z-index: 3; overflow: hidden; } #title.show { display: block; }
   #rain { position: absolute; inset: 0; transform: none; border-radius: 0; cursor: default; width: 100%; height: 100%; image-rendering: pixelated; } #titleIn { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom); }
   #titleIn .big { image-rendering: pixelated; display: block; height: auto; } #logo { display: flex; flex-direction: column; align-items: center; gap: 8px; } #startBtn { background: #0f5f48; border-color: #4dffb0; color: #d8ffee; font-size: 22px; padding: 14px 34px; }
-  @media (max-height: 430px) { #titleIn { gap: 10px; } #startBtn { padding: 8px 28px; font-size: 18px; } #queen { height: 84px !important; width: auto !important; } #logo { flex-direction: row; gap: 16px; } #logo .big { max-width: 40vw; } }
+  #titleIn { gap: 0; } #logo { position: relative; z-index: 1; } #startBtn { position: relative; margin-top: -34px; box-shadow: 0 0 0 6px #0b0d1f; }
+  #hacker { position: static; transform: none; border-radius: 0; cursor: default; image-rendering: pixelated; flex: none; width: min(100vw, calc((100dvh - 325px) * 1.375), 900px); height: auto; aspect-ratio: 220 / 160; margin-top: 4px;
+    background: radial-gradient(ellipse 60% 62% at 50% 52%, #0b0d1f 72%, transparent); -webkit-mask-image: linear-gradient(#000 86%, transparent); mask-image: linear-gradient(#000 86%, transparent); }
+  @media (max-height: 560px) and (orientation: landscape) { #titleIn { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 20px; } #hacker { grid-row: 1 / 3; grid-column: 1; width: min(56vw, calc((100dvh - 16px) * 1.375)); margin: 0; } #logo { grid-column: 2; align-self: end; } #startBtn { grid-column: 2; justify-self: center; align-self: start; margin-top: 14px; } #logo .big { max-width: 36vw; } }
   .jack { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
   @media (max-width: 480px) { #bar { gap: 6px 9px; font-size: 15px; } #bar button { padding: 3px 5px; } }
   /* sideways: field on the left, buttons on the right */
@@ -59,13 +62,14 @@
   </div>
 </main>
 <div id="end"><div><h2 id="endTitle"></h2><p id="endText"></p><button id="again">Play again</button><button id="other">Pick a pipe</button></div></div>
-<div id="title"><canvas id="rain"></canvas><div id="titleIn"><div id="logo"></div><button id="startBtn">Start</button></div></div>
+<div id="title"><canvas id="rain"></canvas><div id="titleIn"><div id="logo"></div><canvas id="hacker" role="img" aria-label="A hacker at a computer, lit green by the screen"></canvas><button id="startBtn">Start</button></div></div>
 <div id="maps"><div><h2>Pick a pipe</h2><div id="mapList"></div></div></div>
 <script src="engine.js?v=5"></script>
 <script src="art.js?v=4"></script>
 <script src="scene.js?v=1"></script>
+<script src="hacker-art.js?v=1"></script>
 <script src="sounds.js?v=1"></script>
-<script src="music.js?v=1"></script>
+<script src="music.js?v=2"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), cv = $("field"), g = cv.getContext("2d");
@@ -232,7 +236,7 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
   function frame(t) {
     const dt = Math.min(.1, (t - (last || t)) / 1000); last = t;
     if (!paused) { acc += dt * speed; while (acc >= 1 / 60) { TD.step(S, 1 / 60); acc -= 1 / 60; } }
-    MUSIC.check(audio); MUSIC.hush(paused && tune === "breach"); if (titleUp) { fall(dt); requestAnimationFrame(frame); return; }
+    MUSIC.check(audio); MUSIC.hush(paused && tune === "breach"); if (titleUp) { fall(dt); typing(performance.now()); requestAnimationFrame(frame); return; }
     listen(); now += dt; shake = Math.max(0, shake - dt);
     for (const e of S.events) { if (e.k === "kill") burst(e); if (e.k === "leak") shake = .35; }
     if (!paused) { for (const b of bitsFx) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; } bitsFx = bitsFx.filter(b => b.t < b.life); }
@@ -243,7 +247,7 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden && S.state === "wave") paused = true; });
   new ResizeObserver(layout).observe($("fieldWrap")); addEventListener("resize", layout); window.__td = { get S() { return S; }, get audio() { return audio; }, get soundOn() { return soundOn; }, get music() { return MUSIC.playing; } };
-  // ---------- the title: falling code, the Queen, and the name. The first tap is what lets an iPad make sound ----------
+  // ---------- the title: falling code, the hacker at work, and the name. The first tap is what lets an iPad make sound ----------
   let titleUp = true; const rc = $("rain"), rg = rc.getContext("2d"), drops = [];
   function sizeRain() { rc.width = Math.ceil(innerWidth / 3); rc.height = Math.ceil(innerHeight / 3); drops.length = 0; for (let x = 2; x < rc.width; x += 7) for (let k = 0; k < 2; k++) drops.push({ x, y: Math.random() * rc.height * 1.4, v: 12 + Math.random() * 26, n: 6 + Math.floor(Math.random() * 12), s: Math.floor(Math.random() * 99) }); }
   function fall(dt) {
@@ -251,7 +255,9 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
       const row = Math.floor(d.y / 7); for (let i = 0; i < d.n; i++) { const y = (row - i) * 7; if (y < -7 || y > rc.height) continue; rg.globalAlpha = i ? .5 * (1 - i / d.n) : .85; rg.fillStyle = i ? "#22b98a" : "#c8ffe9"; if ((d.s + (row - i) * 5) % 3) { rg.fillRect(d.x, y, 3, 1); rg.fillRect(d.x, y + 4, 3, 1); rg.fillRect(d.x, y + 1, 1, 3); rg.fillRect(d.x + 2, y + 1, 1, 3); } else rg.fillRect(d.x + 1, y, 1, 5); } } rg.globalAlpha = 1;
   }
   const big = (c, w) => { const im = pic(c, 10, "big"); im.style.height = "auto"; im.style.width = w; return im; };
-  { const L = $("logo"), q = big(ART.E.boss(0), "min(46vw, 228px)"), w = document.createElement("div"); q.id = "queen"; const a1 = big(ART.words("HACKER", "#37e7ff", "#e6ffff"), "min(78vw, 480px)"), a2 = big(ART.words("DEFENSE", "#4dffb0", "#e6fff4"), "min(88vw, 540px)"); for (const x of [a1, a2]) x.style.margin = "6px auto"; w.append(a1, a2); w.setAttribute("role", "img"); w.setAttribute("aria-label", "Hacker Defense"); L.append(q, w); }
+  { const L = $("logo"), w = document.createElement("div"); const a1 = big(ART.words("HACKER", "#37e7ff", "#e6ffff"), "min(78vw, 480px)"), a2 = big(ART.words("DEFENSE", "#4dffb0", "#e6fff4"), "min(88vw, 540px)"); for (const x of [a1, a2]) x.style.margin = "6px auto"; w.append(a1, a2); w.setAttribute("role", "img"); w.setAttribute("aria-label", "Hacker Defense"); L.append(w); }
+  const hk = $("hacker"), hg = hk.getContext("2d"); hk.width = HACKER.W; hk.height = HACKER.H; let hkAt = -1;
+  function typing(now) { const f = calm ? 0 : Math.floor(now / 280) % 4; if (f === hkAt) return; hkAt = f; hg.clearRect(0, 0, hk.width, hk.height); hg.drawImage(HACKER.frame(f), 0, 0); }   // fingers tapping, code scrolling
   $("startBtn").onclick = () => { titleUp = false; $("title").classList.remove("show"); $("maps").classList.add("show"); sfx("tap"); };
   $("title").addEventListener("pointerup", e => { if (!e.target.closest("button")) playTune("rain"); });   // a tap anywhere starts the music, so you can sit and listen
   addEventListener("resize", sizeRain); sizeRain(); $("title").classList.add("show"); tune = "rain"; MUSIC.play(null, "rain"); layout(); requestAnimationFrame(frame);
