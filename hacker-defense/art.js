@@ -43,6 +43,7 @@ const ART = (() => {
   // little pictures for the buttons and the bar along the top
   const bits = (key, rows, pal) => sprite(key, rows[0].length + 2, rows.length + 2, T => rows.forEach((r, y) => [...r].forEach((c, x) => { if (pal[c]) T.px(x + 1, y + 1, pal[c]); })));
   const I = {
+    trash: () => bits("trash", ["....rrr....", ".rrrrrrrrr.", "...........", "..rrrrrrr..", "..r.r.r.r..", "..r.r.r.r..", "..r.r.r.r..", "..r.r.r.r..", "..r.r.r.r..", "..rrrrrrr.."], { r: "#ff8fa3" }),
     bolt: () => bits("bolt", ["....yy.", "...yy..", "..yyw..", ".yyyyyy", "...wyy.", "..yy...", ".yy....", ".y....."], { y: "#ffd84d", w: "#fff6c4" }),
     heart: () => bits("heart", [".rr.rr.", "rwrrrrr", "rwrrrrr", "rrrrrrr", ".rrrrr.", "..rrr..", "...r..."], { r: "#ff4d6d", w: "#ffd0d8" }),
     pipe: () => bits("pipe", ["cdc....", "cdcccc.", "cddddc.", "ccccdc.", "...cdc.", "...cdc."], { c: "#5ff5ff", d: "#0b3a4a" }),
