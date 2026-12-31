@@ -40,7 +40,7 @@
   #maps > div { margin: auto 0; text-align: center; } #maps h2 { margin: 0 0 14px; } #mapList { display: flex; gap: 14px; justify-content: center; }
   #mapList button { width: 150px; padding: 10px; font-size: 17px; } #mapList canvas { display: block; width: 108px; height: 168px; border-radius: 8px; pointer-events: none; margin: 0 auto 6px; } #mapList small { display: block; font-weight: 600; font-size: 13px; min-height: 32px; }
   @media (orientation: landscape) { #mapList button { width: 236px; } #mapList canvas { width: 210px; height: 135px; } #mapList small { min-height: 0; } } @media (max-height: 430px) { #maps h2 { margin-bottom: 6px; } }
-  #end button { margin: 4px; } #end #other { background: #1a2145; border-color: #3b4a8f; }
+  #end button { margin: 4px; } #end #other, #end #look { background: #1a2145; border-color: #3b4a8f; }
   #title { position: fixed; inset: 0; background: #0b0d1f; display: none; z-index: 3; overflow: hidden; } #title.show { display: block; }
   #rain { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; } #titleIn { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom); }
   #titleIn .big { image-rendering: pixelated; display: block; height: auto; } #logo { display: flex; flex-direction: column; align-items: center; gap: 8px; } #startBtn { background: #0f5f48; border-color: #4dffb0; color: #d8ffee; font-size: 22px; padding: 14px 34px; }
@@ -48,6 +48,7 @@
   #hacker { display: block; image-rendering: pixelated; flex: none; width: min(100vw, calc((100dvh - 325px) * 1.375), 900px); height: auto; aspect-ratio: 220 / 160; margin-top: 4px;
     background: radial-gradient(ellipse 60% 62% at 50% 52%, #0b0d1f 72%, transparent); -webkit-mask-image: linear-gradient(#000 86%, transparent); mask-image: linear-gradient(#000 86%, transparent); }
   @media (max-height: 560px) and (orientation: landscape) { #titleIn { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 20px; } #hacker { grid-row: 1 / 3; grid-column: 1; width: min(56vw, calc((100dvh - 16px) * 1.375)); margin: 0; } #logo { grid-column: 2; align-self: end; } #startBtn { grid-column: 2; justify-self: center; align-self: start; margin-top: 14px; } #logo .big { max-width: 36vw; } }
+  #endBest { color: #ffd84d; font-weight: 800; } #mapList .best { color: #ffd84d; font-weight: 800; margin-top: 4px; min-height: 0; }
   .jack { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
   @media (max-width: 400px) and (orientation: portrait) { #bar { gap: 8px; font-size: 15px; } #bar button { width: 36px; } #energy { min-width: 58px; } #lives { min-width: 42px; } }
   @media (max-width: 350px) and (orientation: portrait) { #bar { gap: 4px; font-size: 13px; padding: 0 4px; } #bar button { width: 32px; } #energy { min-width: 50px; } #lives { min-width: 38px; } }
@@ -66,7 +67,7 @@
   <div id="ask" class="bub" role="alertdialog" aria-labelledby="askText"><div id="askText"></div><div><button id="askYes"></button><button id="askNo"></button></div></div>
 </div>
 <div id="ctl"><button id="go">Start wave 1</button><button id="pause" aria-label="Pause"></button><button id="speed" aria-label="Speed">1×</button></div>
-<div id="end"><div><h2 id="endTitle"></h2><p id="endText"></p><button id="again">Play again</button><button id="other">Pick a pipe</button></div></div>
+<div id="end"><div><h2 id="endTitle"></h2><p id="endText"></p><p id="endBest"></p><button id="again">Play again</button><button id="look">View map</button><button id="other">Pick a pipe</button></div></div>
 <div id="title"><canvas id="rain"></canvas><div id="titleIn"><div id="logo"></div><canvas id="hacker" role="img" aria-label="A hacker at a computer, lit green by the screen"></canvas><button id="startBtn">Start</button></div></div>
 <div id="maps"><div><h2>Pick a pipe</h2><div id="mapList"></div></div></div>
 <script src="engine.js?v=1"></script>
@@ -132,13 +133,13 @@ const COL = { splash: "#ff8a2b", quick: "#37c8ff", sniper: "#b56bff" }, ECOL = {
   function preview() {   // "Next:" between waves, "Now:" while one is marching
     const w = S.state === "ready" ? S.wave + 1 : S.wave, key = S.state + w; if (key === shownWave) return; shownWave = key;
     const n = TD.count(S.map, w);
-    const box = $("next"), lead = document.createElement("span"); lead.textContent = S.state === "ready" ? "Next:" : "Now:"; box.replaceChildren(lead);
+    const box = $("next"), lead = document.createElement("span"); lead.textContent = S.state === "ready" ? "Next:" : S.state === "wave" ? "Now:" : "Last:"; box.replaceChildren(lead);
     for (const t in n) { const s = document.createElement("span"); const nm = document.createElement("em"); nm.textContent = BUG[t][n[t] === 1 ? 0 : 1]; s.append(pic(ART.E[t](0), 20), String(n[t]), nm); box.append(s); }
   }
   function panel() {
     preview(); $("hint").hidden = $("hint").style.display = S.wave || sel !== null || paused || S.towers.some(Boolean) ? "none" : "";
     $("pop").classList.toggle("show", sel !== null && !paused);
-    const tw = sel !== null && S.towers[sel], key = sel === null ? "none" : tw ? "t" + sel + tw.type + tw.lv : "b" + sel, box = $("choices");
+    const tw = sel !== null && S.towers[sel], key = sel === null ? "none" : ended ? "e" + sel : tw ? "t" + sel + tw.type + tw.lv : "b" + sel, box = $("choices");
     if (key !== shown) {
       shown = key; box.replaceChildren();
       const add = (cls, art, title, small, cost, fn) => { const b = document.createElement("button"), w = document.createElement("div"), sm = document.createElement("small"), c = document.createElement("small"); b.className = cls; sm.textContent = small; w.append(title, sm); if (art) b.append(pic(art, 36)); b.append(w);
@@ -149,8 +150,9 @@ const COL = { splash: "#ff8a2b", quick: "#37c8ff", sniper: "#b56bff" }, ECOL = {
         const say = { splash: "blasts groups", quick: "fast hits", sniper: "far, big hit" };
         for (const t in TD.TOWERS) add(t, ART.D[t](0), NAME[t], say[t], TD.TOWERS[t].cost[0], () => { if (TD.build(S, sel, t)) { sfx("build"); compile(sel); sel = null; panel(); } });
       } else {
-        const T = TD.TOWERS[tw.type], c = TD.upgradeCost(tw), l = tw.lv, r = f => f(l) + (c ? " → " + f(l + 1) : "");
+        const T = TD.TOWERS[tw.type], c = ended ? null : TD.upgradeCost(tw), l = tw.lv, r = f => f(l) + (c ? " → " + f(l + 1) : "");
         $("info").textContent = `${NAME[tw.type]} v${l + 1} · damage ${r(i => T.dmg[i])}\nevery ${r(i => T.reload[i])}s · range ${r(i => T.range[i])}`;
+        if (ended) return finishPanel(box);
         if (c) add(tw.type, ART.D[tw.type](l + 1), "Upgrade to v" + (l + 2), "", c, () => { if (TD.upgrade(S, sel)) { sfx("upgrade"); compile(sel); panel(); } });
         // at the top version a "best" label keeps the upgrade button's place, so Delete never slides under a tapping finger
         else { const m = add(tw.type, ART.D[tw.type](l), "Best version", "", 0, null); m.dataset.best = 1; }
@@ -171,11 +173,11 @@ const COL = { splash: "#ff8a2b", quick: "#37c8ff", sniper: "#b56bff" }, ECOL = {
     if (sel !== null && !paused) place();
     for (const b of box.children) b.disabled = paused || !!b.dataset.best || (!!b.dataset.cost && S.energy < +b.dataset.cost);
 $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave").textContent = `Wave ${S.wave}/${S.map.waves.length}`;
-    $("go").disabled = S.state !== "ready"; const next = S.state === "ready" ? S.wave + 1 : S.wave;
-    $("go").textContent = S.state === "ready" ? `Start wave ${next}` : "Wave " + S.wave + "…";
+    $("go").disabled = S.state !== "ready" && !ended; const next = S.state === "ready" ? S.wave + 1 : S.wave;
+    $("go").textContent = ended ? "Results" : S.state === "ready" ? `Start wave ${next}` : "Wave " + S.wave + "…";
     if ($("pause").dataset.p !== String(paused)) { $("pause").dataset.p = paused; $("pause").replaceChildren(pic(paused ? ART.I.play() : ART.I.pause(), 20)); } $("pause").disabled = S.state !== "wave"; $("speed").textContent = speed + "×";
   }
-  $("go").onclick = () => { if (TD.startWave(S)) { sfx("wave"); paused = false; panel(); } };
+  $("go").onclick = () => { if (ended) { sel = null; $("end").classList.add("show"); return; } if (TD.startWave(S)) { sfx("wave"); paused = false; panel(); } };
   // pausing is for real-life interruptions, not planning: it covers the field and locks building
   $("pause").onclick = () => { unask(); paused = !paused && S.state === "wave"; panel(); };
   $("speed").onclick = () => { speed = speed === 3 ? 1 : speed + 1; panel(); };
@@ -185,14 +187,16 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
   $("snd").onclick = () => { soundOn = !soundOn; try { localStorage.setItem("hd:sound", soundOn ? "on" : "off"); } catch {} soundIcon(); sfx("tap"); };
   const musicIcon = () => $("mus").replaceChildren(pic(musicOn ? ART.I.note() : ART.I.noteOff(), 20)); musicIcon();
   $("mus").onclick = () => { musicOn = !musicOn; try { localStorage.setItem("hd:music", musicOn ? "on" : "off"); } catch {} MUSIC.setOn(musicOn, audio); musicIcon(); };
-  function start(id) { unask(); playTune("breach"); mapId = id; S = TD.create(id); made = {}; bitsFx = []; sel = null; shown = shownWave = ""; fx = []; ended = false; paused = false; $("end").classList.remove("show"); $("maps").classList.remove("show"); panel(); }
+  function start(id) { unask(); newBest = false; playTune("breach"); mapId = id; S = TD.create(id); made = {}; bitsFx = []; sel = null; shown = shownWave = ""; fx = []; ended = false; paused = false; $("end").classList.remove("show"); $("maps").classList.remove("show"); panel(); }
+  // look over the finished map: tap a defense to see its reach; the green button brings the results back
+  $("look").onclick = () => { $("end").classList.remove("show"); panel(); };
   $("again").onclick = () => start(mapId);
   const pickRoad = () => { if (S.state === "wave") paused = true; $("end").classList.remove("show"); $("maps").classList.add("show"); playTune("rain"); };
   $("other").onclick = pickRoad; $("roads").onclick = () => { if (!ended && S.wave > 0) ask("Leave this game?\nIt won't be saved.", "Leave", "Keep playing", pickRoad); else pickRoad(); };
   let fieldDown = false;
   cv.addEventListener("pointerdown", () => { fieldDown = true; });
   cv.addEventListener("pointerup", e => { if (!fieldDown) return; fieldDown = false; if ($("ask").classList.contains("show")) { if (!early()) unask(); return; } if (paused) { paused = false; panel(); return; } const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k; let b = null, bd = 42;
-    S.map.spots.forEach((s, i) => { const v = view(s), d = Math.hypot(v.x - x, v.y - y); if (d < bd) { bd = d; b = i; } }); sel = b === sel ? null : b; if (b !== null) sfx("tap"); panel(); });
+    S.map.spots.forEach((s, i) => { const v = view(s), d = Math.hypot(v.x - x, v.y - y); if (d < bd) { bd = d; b = i; } }); if (ended && !S.towers[b]) b = null; sel = b === sel ? null : b; if (b !== null) sfx("tap"); panel(); });
 
   // ---------- drawing: pixel art on a small 360 x 560 picture, blown up; text and life bars go on top at full sharpness ----------
   // Held sideways, the map is flipped so the enemies run left to right. The rules never know: only what's drawn (and tapped) is turned.
@@ -259,14 +263,28 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
   function burst(e) { const n = e.type === "boss" ? 40 : e.type === "tank" ? 16 : e.type === "swarm" ? 4 : 8; if (bitsFx.length > 220) return; for (let i = 0; i < n; i++) { const t = Math.random() * 7, v = 18 + Math.random() * (e.type === "boss" ? 90 : 45); bitsFx.push({ x: e.x, y: e.y, vx: Math.cos(t) * v, vy: Math.sin(t) * v, one: Math.random() < .5, c: Math.random() < .3 ? "#ffffff" : ECOL[e.type], t: 0, life: .5 + Math.random() * .4 }); } }
   for (const id in TD.MAPS) {
     const b = document.createElement("button"), c = document.createElement("canvas"), sm = document.createElement("small"), M = TD.MAPS[id]; c.dataset.id = id;
-    sm.textContent = M.note; b.append(c, PIPE[id], sm); b.onclick = () => start(id); $("mapList").append(b);
+    sm.textContent = M.note; const bs = document.createElement("small"); bs.className = "best"; bs.dataset.id = id; b.append(c, PIPE[id], sm, bs); b.onclick = () => start(id); $("mapList").append(b);
   }
+  // the best run on each pipe, kept only on this device: waves cleared, then hearts left if every wave was beaten
+  const cleanBest = b => b && Number.isInteger(b.waves) && b.waves > 0 && b.waves <= 99 ? { waves: b.waves, hearts: Math.max(0, Math.min(TD.LIVES, b.hearts | 0)) } : null;
+  const best = {}; for (const id in TD.MAPS) { try { best[id] = cleanBest(JSON.parse(localStorage.getItem("hd:best:" + id))); } catch { best[id] = null; } }
+  const beats = (a, b) => !b || a.waves > b.waves || (a.waves === b.waves && a.hearts > b.hearts);
+  const bestText = (b, id) => b.waves >= TD.MAPS[id].waves.length ? `won with ${b.hearts} ${b.hearts === 1 ? "heart" : "hearts"} left` : `made it through wave ${b.waves}`;
+  let newBest = false;
+  function record() {   // after every cleared wave, so a game that's closed early still counts
+    const won = S.state === "won", r = { waves: won ? S.map.waves.length : S.state === "ready" ? S.wave : S.wave - 1, hearts: won ? S.lives : 0 };
+    if (r.waves < 1 || !beats(r, best[mapId])) return;
+    best[mapId] = r; newBest = true; try { localStorage.setItem("hd:best:" + mapId, JSON.stringify(r)); } catch {} showBest();
+  }
+  function showBest() { for (const e of document.querySelectorAll("#mapList .best")) { const b = best[e.dataset.id]; e.textContent = b ? "Best: " + bestText(b, e.dataset.id) : ""; } }
+  showBest();
   const LIFE = { boom: .32, beam: .26, kill: .9, leak: .5, clear: 1.6 };
   function finish() {
     ended = true; sel = null; unask(); playTune(null); const T = Object.values(S.dealt).reduce((a, b) => a + b, 0) || 1;
     $("endTitle").textContent = S.state === "won" ? "System clean! You did it!" : `The viruses got in on wave ${S.wave}`;
     $("endText").textContent = `${S.kills} viruses deleted · core health ${S.lives} of ${TD.LIVES}\nDamage done: ` + Object.keys(S.dealt).map(t => `${NAME[t]} ${Math.round(100 * S.dealt[t] / T)}%`).join(" · ");
-    setTimeout(() => $("end").classList.add("show"), 700);
+    record(); $("endBest").textContent = newBest ? `★ New best: ${bestText(best[mapId], mapId)}!` : best[mapId] ? `Your best: ${bestText(best[mapId], mapId)}` : "";
+    const g0 = S; setTimeout(() => { if (S === g0 && !$("maps").classList.contains("show")) $("end").classList.add("show"); }, 700);
   }
   let last = 0, acc = 0;
   function frame(t) {
@@ -274,7 +292,7 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
     if (!paused) { acc += dt * speed; while (acc >= 1 / 60) { TD.step(S, 1 / 60); acc -= 1 / 60; } }
     MUSIC.check(audio); MUSIC.hush(paused && tune === "breach"); if (titleUp) { fall(dt); typing(performance.now()); requestAnimationFrame(frame); return; }
     listen(); now += dt; shake = Math.max(0, shake - dt);
-    for (const e of S.events) { if (e.k === "kill") burst(e); if (e.k === "leak") shake = .35; }
+    for (const e of S.events) { if (e.k === "kill") burst(e); if (e.k === "leak") shake = .35; if (e.k === "clear") record(); }
     if (!paused) { for (const b of bitsFx) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; } bitsFx = bitsFx.filter(b => b.t < b.life); }
     for (const e of S.events) if (LIFE[e.k]) fx.push({ ...e, t: 0, life: LIFE[e.k] }); S.events.length = 0;
     fx.forEach(f => f.t += dt); fx = fx.filter(f => f.t < f.life);

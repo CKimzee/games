@@ -1,5 +1,5 @@
 // Keeps Hacker Defense working offline. Bump VERSION whenever you upload new files.
-const VERSION = "hacker-defense-v3";
+const VERSION = "hacker-defense-v4";
 const PREFIX = "hacker-defense-v"; // all games share one site, so only clear this game's own old copies
 const FILES = ["./", "index.html", "engine.js?v=1", "art.js?v=2", "scene.js?v=2", "hacker-art.js?v=1", "sounds.js?v=1", "music.js?v=2", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 
