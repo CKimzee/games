@@ -35,6 +35,12 @@
   #mapList button { width: 150px; padding: 10px; font-size: 17px; } #mapList canvas { position: static; transform: none; width: 108px; height: 168px; border-radius: 8px; pointer-events: none; margin: 0 auto 6px; } #mapList small { display: block; font-weight: 600; font-size: 13px; min-height: 32px; }
   @media (max-height: 430px) { #mapList canvas { width: 83px; height: 129px; } #maps h2 { margin-bottom: 6px; } }
   #end button { margin: 4px; } #end #other { background: #1a2145; border-color: #3b4a8f; }
+  #title { position: fixed; inset: 0; background: #0b0d1f; display: none; z-index: 3; overflow: hidden; } #title.show { display: block; }
+  #rain { position: absolute; inset: 0; transform: none; border-radius: 0; cursor: default; width: 100%; height: 100%; image-rendering: pixelated; } #titleIn { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom); }
+  #titleIn .big { image-rendering: pixelated; display: block; height: auto; } #logo { display: flex; flex-direction: column; align-items: center; gap: 8px; } #startBtn { background: #0f5f48; border-color: #4dffb0; color: #d8ffee; font-size: 22px; padding: 14px 34px; }
+  @media (max-height: 430px) { #titleIn { gap: 10px; } #startBtn { padding: 8px 28px; font-size: 18px; } #queen { height: 84px !important; width: auto !important; } #logo { flex-direction: row; gap: 16px; } #logo .big { max-width: 40vw; } }
+  .jack { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+  @media (max-width: 480px) { #bar { gap: 6px 9px; font-size: 15px; } #bar button { padding: 3px 5px; } }
   /* sideways: field on the left, buttons on the right */
   @media (orientation: landscape) { main { flex-direction: row; justify-content: center; } #fieldWrap { width: auto; flex: 1; height: 100%; } #panel { width: 44%; max-width: 420px; height: 100%; justify-content: center; } #choices { flex: 0 1 auto; flex-direction: column; } #choices button { flex: none; min-height: 54px; }
     #info { min-height: 40px; } }
@@ -42,7 +48,7 @@
 </style>
 </head>
 <body>
-<div id="bar"><button id="roads" aria-label="Pick a pipe"></button><span id="energy"><b id="energyN"></b></span><span id="lives"><b id="livesN"></b></span><span id="wave"></span><button id="snd" aria-label="Sound on or off"></button></div>
+<div id="bar"><button id="roads" aria-label="Pick a pipe"></button><span id="energy"><b id="energyN"></b></span><span id="lives"><b id="livesN"></b></span><span id="wave"></span><button id="mus" aria-label="Music on or off"></button><button id="snd" aria-label="Sounds on or off"></button></div>
 <div id="next"></div>
 <main>
   <div id="fieldWrap"><canvas id="field"></canvas></div>
@@ -53,11 +59,13 @@
   </div>
 </main>
 <div id="end"><div><h2 id="endTitle"></h2><p id="endText"></p><button id="again">Play again</button><button id="other">Pick a pipe</button></div></div>
+<div id="title"><canvas id="rain"></canvas><div id="titleIn"><div id="logo"></div><button id="startBtn">Start</button></div></div>
 <div id="maps"><div><h2>Pick a pipe</h2><div id="mapList"></div></div></div>
 <script src="engine.js?v=5"></script>
-<script src="art.js?v=3"></script>
+<script src="art.js?v=4"></script>
 <script src="scene.js?v=1"></script>
 <script src="sounds.js?v=1"></script>
+<script src="music.js?v=1"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), cv = $("field"), g = cv.getContext("2d");
@@ -86,6 +94,11 @@ const COL = { splash: "#ff8a2b", quick: "#37c8ff", sniper: "#b56bff" }, ECOL = {
   ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
   document.addEventListener("visibilitychange", () => { if (!document.hidden && audio) audio.resume().catch(() => {}); });
   addEventListener("pageshow", ev => { if (ev.persisted) wakeTries = 1; });
+  // music: "Digital Rain" on the title and pipe picker, "Breach" in play; hushed while paused, silent once a game ends
+  let musicOn = true; try { musicOn = localStorage.getItem("hd:music") !== "off"; } catch {}
+  MUSIC.setOn(musicOn); let tune = null;
+  const playTune = n => { tune = n; if (n) MUSIC.play(audio, n); else MUSIC.stop(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden && audio) audio.suspend().catch(() => {}); });
   const sfx = (name, vol) => { if (soundOn) SOUNDS.play(audio, name, vol); };
   let heard = new WeakSet();                                       // shots and queens already announced
   function listen() {
@@ -141,9 +154,11 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
   roadIcon(); $("energy").prepend(pic(ART.I.bolt(), 22)); $("lives").prepend(pic(ART.I.heart(), 20));
   const soundIcon = () => $("snd").replaceChildren(pic(soundOn ? ART.I.sound() : ART.I.mute(), 20)); soundIcon();
   $("snd").onclick = () => { soundOn = !soundOn; try { localStorage.setItem("hd:sound", soundOn ? "on" : "off"); } catch {} soundIcon(); sfx("tap"); };
-  function start(id) { mapId = id; S = TD.create(id); made = {}; bitsFx = []; sel = null; shown = shownWave = ""; fx = []; ended = false; paused = false; $("end").classList.remove("show"); $("maps").classList.remove("show"); panel(); }
+  const musicIcon = () => $("mus").replaceChildren(pic(musicOn ? ART.I.note() : ART.I.noteOff(), 20)); musicIcon();
+  $("mus").onclick = () => { musicOn = !musicOn; try { localStorage.setItem("hd:music", musicOn ? "on" : "off"); } catch {} MUSIC.setOn(musicOn, audio); musicIcon(); };
+  function start(id) { playTune("breach"); mapId = id; S = TD.create(id); made = {}; bitsFx = []; sel = null; shown = shownWave = ""; fx = []; ended = false; paused = false; $("end").classList.remove("show"); $("maps").classList.remove("show"); panel(); }
   $("again").onclick = () => start(mapId);
-  const pickRoad = () => { if (S.state === "wave") paused = true; $("end").classList.remove("show"); $("maps").classList.add("show"); };
+  const pickRoad = () => { if (S.state === "wave") paused = true; $("end").classList.remove("show"); $("maps").classList.add("show"); playTune("rain"); };
   $("other").onclick = pickRoad; $("roads").onclick = () => { if (S.state === "wave" || S.wave > 0) { if (!$("roads").dataset.sure) { $("roads").dataset.sure = 1; $("roads").textContent = "Leave game?"; setTimeout(() => { delete $("roads").dataset.sure; roadIcon(); }, 3000); return; } delete $("roads").dataset.sure; roadIcon(); } pickRoad(); };
   let fieldDown = false;
   cv.addEventListener("pointerdown", () => { fieldDown = true; });
@@ -208,7 +223,7 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
   }
   const LIFE = { boom: .32, beam: .26, kill: .9, leak: .5, clear: 1.6 };
   function finish() {
-    ended = true; const T = Object.values(S.dealt).reduce((a, b) => a + b, 0) || 1;
+    ended = true; playTune(null); const T = Object.values(S.dealt).reduce((a, b) => a + b, 0) || 1;
     $("endTitle").textContent = S.state === "won" ? "System clean! You did it!" : `The viruses got in on wave ${S.wave}`;
     $("endText").textContent = `${S.kills} viruses deleted · core health ${S.lives} of ${TD.LIVES}\nDamage done: ` + Object.keys(S.dealt).map(t => `${NAME[t]} ${Math.round(100 * S.dealt[t] / T)}%`).join(" · ");
     setTimeout(() => $("end").classList.add("show"), 700);
@@ -217,6 +232,7 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
   function frame(t) {
     const dt = Math.min(.1, (t - (last || t)) / 1000); last = t;
     if (!paused) { acc += dt * speed; while (acc >= 1 / 60) { TD.step(S, 1 / 60); acc -= 1 / 60; } }
+    MUSIC.check(audio); MUSIC.hush(paused && tune === "breach"); if (titleUp) { fall(dt); requestAnimationFrame(frame); return; }
     listen(); now += dt; shake = Math.max(0, shake - dt);
     for (const e of S.events) { if (e.k === "kill") burst(e); if (e.k === "leak") shake = .35; }
     if (!paused) { for (const b of bitsFx) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; } bitsFx = bitsFx.filter(b => b.t < b.life); }
@@ -226,8 +242,19 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
     panel(); draw(); requestAnimationFrame(frame);
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden && S.state === "wave") paused = true; });
-  new ResizeObserver(layout).observe($("fieldWrap")); addEventListener("resize", layout); window.__td = { get S() { return S; }, get audio() { return audio; }, get soundOn() { return soundOn; } };
-  $("maps").classList.add("show"); layout(); requestAnimationFrame(frame);
+  new ResizeObserver(layout).observe($("fieldWrap")); addEventListener("resize", layout); window.__td = { get S() { return S; }, get audio() { return audio; }, get soundOn() { return soundOn; }, get music() { return MUSIC.playing; } };
+  // ---------- the title: falling code, the Queen, and the name. The first tap is what lets an iPad make sound ----------
+  let titleUp = true; const rc = $("rain"), rg = rc.getContext("2d"), drops = [];
+  function sizeRain() { rc.width = Math.ceil(innerWidth / 3); rc.height = Math.ceil(innerHeight / 3); drops.length = 0; for (let x = 2; x < rc.width; x += 7) for (let k = 0; k < 2; k++) drops.push({ x, y: Math.random() * rc.height * 1.4, v: 12 + Math.random() * 26, n: 6 + Math.floor(Math.random() * 12), s: Math.floor(Math.random() * 99) }); }
+  function fall(dt) {
+    rg.clearRect(0, 0, rc.width, rc.height); for (const d of drops) { if (!calm) d.y += d.v * dt; if (d.y - d.n * 7 > rc.height) { d.y = -Math.random() * 60; d.s = Math.floor(Math.random() * 99); }
+      const row = Math.floor(d.y / 7); for (let i = 0; i < d.n; i++) { const y = (row - i) * 7; if (y < -7 || y > rc.height) continue; rg.globalAlpha = i ? .5 * (1 - i / d.n) : .85; rg.fillStyle = i ? "#22b98a" : "#c8ffe9"; if ((d.s + (row - i) * 5) % 3) { rg.fillRect(d.x, y, 3, 1); rg.fillRect(d.x, y + 4, 3, 1); rg.fillRect(d.x, y + 1, 1, 3); rg.fillRect(d.x + 2, y + 1, 1, 3); } else rg.fillRect(d.x + 1, y, 1, 5); } } rg.globalAlpha = 1;
+  }
+  const big = (c, w) => { const im = pic(c, 10, "big"); im.style.height = "auto"; im.style.width = w; return im; };
+  { const L = $("logo"), q = big(ART.E.boss(0), "min(46vw, 228px)"), w = document.createElement("div"); q.id = "queen"; const a1 = big(ART.words("HACKER", "#37e7ff", "#e6ffff"), "min(78vw, 480px)"), a2 = big(ART.words("DEFENSE", "#4dffb0", "#e6fff4"), "min(88vw, 540px)"); for (const x of [a1, a2]) x.style.margin = "6px auto"; w.append(a1, a2); w.setAttribute("role", "img"); w.setAttribute("aria-label", "Hacker Defense"); L.append(q, w); }
+  $("startBtn").onclick = () => { titleUp = false; $("title").classList.remove("show"); $("maps").classList.add("show"); sfx("tap"); };
+  $("title").addEventListener("pointerup", e => { if (!e.target.closest("button")) playTune("rain"); });   // a tap anywhere starts the music, so you can sit and listen
+  addEventListener("resize", sizeRain); sizeRain(); $("title").classList.add("show"); tune = "rain"; MUSIC.play(null, "rain"); layout(); requestAnimationFrame(frame);
 })();
 </script>
 </body>

@@ -48,9 +48,14 @@ const ART = (() => {
     pipe: () => bits("pipe", ["cdc....", "cdcccc.", "cddddc.", "ccccdc.", "...cdc.", "...cdc."], { c: "#5ff5ff", d: "#0b3a4a" }),
     sound: () => bits("sound", ["...c....d", "..cc..d.d", "cccc.d.dd", "cccc.d.dd", "cccc.d.dd", "..cc..d.d", "...c....d"], { c: "#d9f7ff", d: "#37e7ff" }),
     mute: () => bits("mute", ["...c.....", "..cc.r.r.", "cccc.r.r.", "cccc..r..", "cccc.r.r.", "..cc.r.r.", "...c....."], { c: "#7f8fa6", r: "#ff4d6d" }),
+    note: () => bits("note", ["...ccc", "...cdc", "...c.c", "...c.c", ".ccc.c", "cccccc", ".cc.cc"], { c: "#d9f7ff", d: "#37e7ff" }),
+    noteOff: () => bits("noteOff", ["...ccr", "...crr", "...rrc", "..rr.c", ".rrc.c", "rrcccc", "rcc.cc"], { c: "#7f8fa6", r: "#ff4d6d" }),
     pause: () => bits("pause", ["cc.cc", "cc.cc", "cc.cc", "cc.cc", "cc.cc", "cc.cc"], { c: "#d9f7ff" }),
     play: () => bits("play", ["cc....", "cccc..", "cccccc", "cccccc", "cccc..", "cc...."], { c: "#d9f7ff" })
   };
+  // chunky letters for the title
+  const FONT = { H: "101101111101101", A: "111101111101101", C: "111100100100111", K: "101101110101101", E: "111100110100111", R: "111101110101101", D: "110101101101110", F: "111100110100100", N: "111101101101101", S: "111100111001111" };
+  function words(t, c, hi) { return sprite("t" + t + c, t.length * 16, 24, T => [...t].forEach((L, i) => [...FONT[L]].forEach((b, k) => { if (b === "1") { const x = i * 16 + 1 + (k % 3) * 4, y = 2 + Math.floor(k / 3) * 4; T.rect(x, y, 4, 4, c); if (k < 3 || FONT[L][k - 3] === "0") T.rect(x, y, 4, 1, hi); } }))); }
   const urls = {}, url = c => { const k = c.width + "x" + c.height + c.getContext("2d").getImageData(0, 0, c.width, c.height).data.join(""); return urls[k] || (urls[k] = c.toDataURL()); };
   // an enemy turned to one of 8 directions (0 = facing down), optionally flashed white (gently on the big ones, which get hit constantly)
   const turned = {};
@@ -63,5 +68,5 @@ const ART = (() => {
   // the computer core at the end of the pipe; it goes from blue to yellow to red as it gets hurt
   function core(health) { const m = health > .6 ? 0 : health > .3 ? 1 : 2, c = ["#37e7ff", "#ffd84d", "#ff4d6d"][m], d = ["#0f5f78", "#8a6a10", "#7a1f3d"][m];
     return sprite("core" + m, 72, 34, T => { T.rect(2, 8, 68, 25, "#232a45"); T.rect(2, 8, 68, 2, "#5a678f"); T.rect(2, 10, 2, 23, "#3b4670"); T.rect(68, 10, 2, 23, "#161b30"); for (const x of [7, 60]) for (let i = 0; i < 4; i++) T.rect(x, 14 + i * 4, 5, 2, i % 2 ? d : c); T.ell(36, 19, 17, 17, "#10142a"); T.ell(36, 19, 14.5, 14.5, d); T.ell(36, 19, 10.5, 10.5, c); T.ell(35, 17.5, 6, 6, "#ffffff"); T.rect(35, 2, 2, 6, d); T.rect(18, 18, 6, 2, d); T.rect(48, 18, 6, 2, d); }); }
-  return { E, D, I, bug, core, url, sprite, INK };
+  return { E, D, I, bug, core, words, url, sprite, INK };
 })();

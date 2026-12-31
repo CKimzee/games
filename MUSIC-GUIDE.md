@@ -26,6 +26,17 @@ This guide is for whoever (person or AI agent) adds music to these games. It rec
 - **Marimba:** roll long notes (quick repeated soft strikes). The roll must **fade away** as it holds, with every other strike a bit softer like two mallets. A roll at steady volume sounded "iffy".
 - **Plucked strings:** a sudden switch from pluck to bow sounded discordant. What worked: start with the **same pluck**, let a soft bow **fade in underneath** (about 0.35 s), give the bow the **same mellow tone as the end of the pluck**, then add a slight vibrato and a **gentle tremolo**.
 
+**The favorite so far: "Digital Rain"** (`tower-lab/music.js`, Hacker Defense title). The parent called it "by far the best song" yet and asked to keep doing what made it work. What was different from the earlier tunes:
+- **Start from one picture and a mood** (falling code, calm, a bit mysterious), not from an instrument. Every part serves it: the trickling "rain" notes are the idea, and the melody sits on top.
+- **Leave space.** The melody often begins with a beat of rest and ends phrases on long notes. The backing fills the gaps, not the tune.
+- **A small idea that answers itself:** the same rhythm returns every two measures with new notes.
+- **Three or four sections with a clear change in texture** (hushed, brighter, sparse), so a loop lasts over a minute. Each section has its own bass pattern.
+- **Richer chords:** sevenths and ninths, plus one surprising chord (F major in E minor) for color.
+- **Soft old-chip sound is fine here:** pulse and triangle waves with few volume steps, filtered so under about 2% is above 4 kHz.
+- **Echo in time with the beat** on the melody and rain only.
+- **Always preview the tune twice:** alone, and under real sound effects. That second one showed Digital Rain was too dreamy for battles, so it became the title tune.
+- **Check by machine before sending:** beats add up, long melody notes belong to their chord, each part's loudness, and how much sits below 150 Hz (an iPad can't play it).
+
 **Loudness**
 - Music sits in the background under the sound effects. Number Knights sets each tune about 30% quieter than the old chiptune (see "Balancing loudness" below). Boss and villain music sits about 15% above the others.
 - Volume sliders: music defaults to 60 and sound effects to 80. Both curve as (slider/100)² so low settings are truly quiet.
