@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#0b0d1f">
 <meta name="description" content="Program defenses to stop spider-like computer viruses coming down the pipe. A free tower defense game with no ads.">
 <title>Hacker Defense</title>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json?v=2">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
 <style>
   html { background: #0b0d1f; touch-action: manipulation; }
   body { position: fixed; inset: 0; margin: 0; display: grid; grid-template: "bar" 46px "field" minmax(0, 1fr) "ctl" 56px / minmax(0, 1fr); background: #0b0d1f; color: #d9f7ff; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -73,7 +73,7 @@
 <script src="engine.js?v=1"></script>
 <script src="art.js?v=2"></script>
 <script src="scene.js?v=2"></script>
-<script src="hacker-art.js?v=1"></script>
+<script src="hacker-art.js?v=2"></script>
 <script src="sounds.js?v=1"></script>
 <script src="music.js?v=2"></script>
 <script>
@@ -311,7 +311,7 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
   const big = (c, w) => { const im = pic(c, 10, "big"); im.style.height = "auto"; im.style.width = w; return im; };
   { const L = $("logo"), w = document.createElement("div"); const a1 = big(ART.words("HACKER", "#37e7ff", "#e6ffff"), "min(78vw, 480px)"), a2 = big(ART.words("DEFENSE", "#4dffb0", "#e6fff4"), "min(88vw, 540px)"); for (const x of [a1, a2]) x.style.margin = "6px auto"; w.append(a1, a2); w.setAttribute("role", "img"); w.setAttribute("aria-label", "Hacker Defense"); L.append(w); }
   const hk = $("hacker"), hg = hk.getContext("2d"); hk.width = HACKER.W; hk.height = HACKER.H; let hkAt = -1;
-  function typing(now) { const f = calm ? 0 : Math.floor(now / 280) % 4; if (f === hkAt) return; hkAt = f; hg.clearRect(0, 0, hk.width, hk.height); hg.drawImage(HACKER.frame(f), 0, 0); }   // fingers tapping, code scrolling
+  function typing(now) { const f = calm ? 0 : Math.floor(now / 280) % HACKER.FRAMES; if (f === hkAt) return; hkAt = f; hg.clearRect(0, 0, hk.width, hk.height); hg.drawImage(HACKER.frame(f), 0, 0); }   // code scrolling on the screen and in the glasses, and a glint now and then
   $("startBtn").onclick = () => { titleUp = false; $("title").classList.remove("show"); $("maps").classList.add("show"); sfx("tap"); };
   $("title").addEventListener("pointerup", e => { if (!e.target.closest("button")) playTune("rain"); });   // a tap anywhere starts the music, so you can sit and listen
   addEventListener("resize", sizeRain); sizeRain(); $("title").classList.add("show"); tune = "rain"; MUSIC.play(null, "rain"); layout(); requestAnimationFrame(frame);
