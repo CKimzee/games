@@ -50,12 +50,12 @@ const ART = (() => {
     play: () => bits("play", ["cc....", "cccc..", "cccccc", "cccccc", "cccc..", "cc...."], { c: "#d9f7ff" })
   };
   const urls = {}, url = c => { const k = c.width + "x" + c.height + c.getContext("2d").getImageData(0, 0, c.width, c.height).data.join(""); return urls[k] || (urls[k] = c.toDataURL()); };
-  // an enemy turned to one of 8 directions (0 = facing down), optionally flashed white
+  // an enemy turned to one of 8 directions (0 = facing down), optionally flashed white (gently on the big ones, which get hit constantly)
   const turned = {};
   function bug(type, f, dir, white) {
     const k = type + f + dir + (white ? "w" : ""); if (turned[k]) return turned[k];
     const s = E[type](f), n = Math.ceil(Math.hypot(s.width, s.height)) + 2, c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
-    g.translate(n / 2, n / 2); g.rotate(dir * Math.PI / 4); g.drawImage(s, -s.width / 2, -s.height / 2); if (white) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = type === "boss" ? "rgba(255,255,255,0.14)" : type === "tank" ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.6)";   // gentle on big ones, which get hit constantly g.fillRect(0, 0, n, n); }
+    g.translate(n / 2, n / 2); g.rotate(dir * Math.PI / 4); g.drawImage(s, -s.width / 2, -s.height / 2); if (white) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-atop"; g.fillStyle = type === "boss" ? "rgba(255,255,255,0.14)" : type === "tank" ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.6)"; g.fillRect(0, 0, n, n); }
     return (turned[k] = c);
   }
   // the computer core at the end of the pipe; it goes from blue to yellow to red as it gets hurt
