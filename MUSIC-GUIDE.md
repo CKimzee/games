@@ -26,7 +26,7 @@ This guide is for whoever (person or AI agent) adds music to these games. It rec
 - **Marimba:** roll long notes (quick repeated soft strikes). The roll must **fade away** as it holds, with every other strike a bit softer like two mallets. A roll at steady volume sounded "iffy".
 - **Plucked strings:** a sudden switch from pluck to bow sounded discordant. What worked: start with the **same pluck**, let a soft bow **fade in underneath** (about 0.35 s), give the bow the **same mellow tone as the end of the pluck**, then add a slight vibrato and a **gentle tremolo**.
 
-**The favorite so far: "Digital Rain"** (`tower-lab/music.js`, Hacker Defense title). The parent called it "by far the best song" yet and asked to keep doing what made it work. What was different from the earlier tunes:
+**The favorite so far: "Digital Rain"** (`hacker-defense/music.js`, Hacker Defense title). The parent called it "by far the best song" yet and asked to keep doing what made it work. What was different from the earlier tunes:
 - **Start from one picture and a mood** (falling code, calm, a bit mysterious), not from an instrument. Every part serves it: the trickling "rain" notes are the idea, and the melody sits on top.
 - **Leave space.** The melody often begins with a beat of rest and ends phrases on long notes. The backing fills the gaps, not the tune.
 - **A small idea that answers itself:** the same rhythm returns every two measures with new notes.

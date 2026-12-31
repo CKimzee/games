@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Hacker Defense">
+<meta name="theme-color" content="#0b0d1f">
+<meta name="description" content="Program defenses to stop spider-like computer viruses coming down the pipe. A free tower defense game with no ads.">
+<title>Hacker Defense</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  html { background: #0b0d1f; touch-action: manipulation; }
+  body { position: fixed; inset: 0; margin: 0; display: flex; flex-direction: column; background: #0b0d1f; color: #d9f7ff; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #bar { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px 16px; padding: 6px 10px; font-weight: 800; font-size: 18px; flex-wrap: wrap; }
+  #bar span { white-space: nowrap; } #energy { color: #ffd84d; } #lives { color: #ff8f8f; }
+  /* what's in the wave: always showing */
+  #next { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 2px 12px; min-height: 24px; padding: 0 10px 6px; font-size: 15px; font-weight: 700; }
+  #next span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; } #next i { display: inline-block; border-radius: 50%; border: 2px solid #17202a; box-sizing: border-box; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; }
+  #fieldWrap { flex: 1; min-height: 0; min-width: 0; width: 100%; position: relative; }
+  canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block; touch-action: manipulation; border-radius: 12px; cursor: pointer; }
+  #panel { flex: none; width: 100%; max-width: 620px; box-sizing: border-box; padding: 8px 10px 10px; height: 212px; display: flex; flex-direction: column; gap: 8px; }
+  #info { font-size: 15px; line-height: 1.3; min-height: 39px; display: flex; align-items: center; justify-content: center; text-align: center; }
+  #choices { flex: 1; display: flex; gap: 8px; min-height: 0; }
+  button { font: inherit; font-weight: 800; color: #d9f7ff; background: #1a2145; border: 2px solid #3b4a8f; border-radius: 12px; cursor: pointer; padding: 6px 8px; }
+  button:disabled { opacity: 0.62; cursor: default; }
+  #choices button { flex: 1; font-size: 16px; line-height: 1.25; min-width: 0; } #choices small { display: block; font-weight: 600; font-size: 12.5px; } #choices .cost { color: #ffd84d; font-size: 14px; font-weight: 800; }
+  #ctl { flex: none; display: flex; gap: 8px; } #ctl button { height: 44px; min-width: 54px; } #go { flex: 1; background: #0f5f48; border-color: #4dffb0; color: #d8ffee; font-size: 18px; }
+  .splash { background: #4a2412 !important; border-color: #ff8a2b !important; } .quick { background: #10324d !important; border-color: #37c8ff !important; } .sniper { background: #321c52 !important; border-color: #b56bff !important; }
+  .ic { image-rendering: pixelated; vertical-align: middle; flex: none; } #choices button { display: flex; align-items: center; justify-content: center; gap: 8px; } #choices button > div { min-width: 0; } #bar span { display: inline-flex; align-items: center; gap: 6px; } #bar button { padding: 4px 8px; font-size: 15px; } #ctl button { display: flex; align-items: center; justify-content: center; }
+  @media (max-width: 480px) and (orientation: portrait) { #panel { height: 238px; padding-top: 4px; gap: 6px; } #info { min-height: 34px; } #choices button { flex-direction: column; gap: 2px; padding: 4px; } #choices button > .ic { height: 34px !important; width: 34px !important; } #choices small { font-size: 11px; } #choices button { font-size: 14px; } #info { font-size: 13px; } #next { font-size: 13px; } }
+  #end { position: fixed; inset: 0; background: rgba(10,16,22,0.72); display: none; justify-content: center; overflow-y: auto; padding: 16px; } #end.show { display: flex; }
+  #end div { margin: auto 0; background: #12173a; color: #d9f7ff; border: 2px solid #5ff5ff; border-radius: 20px; padding: 20px; max-width: 380px; text-align: center; } #end h2 { margin: 0 0 8px; } #end p { line-height: 1.5; margin: 0 0 14px; white-space: pre-line; } #end button { background: #0f5f48; border-color: #4dffb0; font-size: 18px; padding: 12px 22px; }
+  #maps { position: fixed; inset: 0; background: #0b0d1f; display: none; justify-content: center; overflow-y: auto; padding: 16px; z-index: 2; } #maps h2::before { content: "> "; color: #4dffb0; } #maps.show { display: flex; }
+  #maps > div { margin: auto 0; text-align: center; } #maps h2 { margin: 0 0 14px; } #mapList { display: flex; gap: 14px; justify-content: center; }
+  #mapList button { width: 150px; padding: 10px; font-size: 17px; } #mapList canvas { position: static; transform: none; width: 108px; height: 168px; border-radius: 8px; pointer-events: none; margin: 0 auto 6px; } #mapList small { display: block; font-weight: 600; font-size: 13px; min-height: 32px; }
+  @media (max-height: 430px) { #mapList canvas { width: 83px; height: 129px; } #maps h2 { margin-bottom: 6px; } }
+  #end button { margin: 4px; } #end #other { background: #1a2145; border-color: #3b4a8f; }
+  #title { position: fixed; inset: 0; background: #0b0d1f; display: none; z-index: 3; overflow: hidden; } #title.show { display: block; }
+  #rain { position: absolute; inset: 0; transform: none; border-radius: 0; cursor: default; width: 100%; height: 100%; image-rendering: pixelated; } #titleIn { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom); }
+  #titleIn .big { image-rendering: pixelated; display: block; height: auto; } #logo { display: flex; flex-direction: column; align-items: center; gap: 8px; } #startBtn { background: #0f5f48; border-color: #4dffb0; color: #d8ffee; font-size: 22px; padding: 14px 34px; }
+  #titleIn { gap: 0; } #logo { position: relative; z-index: 1; } #startBtn { position: relative; margin-top: -34px; box-shadow: 0 0 0 6px #0b0d1f; }
+  #hacker { position: static; transform: none; border-radius: 0; cursor: default; image-rendering: pixelated; flex: none; width: min(100vw, calc((100dvh - 325px) * 1.375), 900px); height: auto; aspect-ratio: 220 / 160; margin-top: 4px;
+    background: radial-gradient(ellipse 60% 62% at 50% 52%, #0b0d1f 72%, transparent); -webkit-mask-image: linear-gradient(#000 86%, transparent); mask-image: linear-gradient(#000 86%, transparent); }
+  @media (max-height: 560px) and (orientation: landscape) { #titleIn { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 20px; } #hacker { grid-row: 1 / 3; grid-column: 1; width: min(56vw, calc((100dvh - 16px) * 1.375)); margin: 0; } #logo { grid-column: 2; align-self: end; } #startBtn { grid-column: 2; justify-self: center; align-self: start; margin-top: 14px; } #logo .big { max-width: 36vw; } }
+  .jack { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+  @media (max-width: 480px) { #bar { gap: 6px 9px; font-size: 15px; } #bar button { padding: 3px 5px; } }
+  /* sideways: field on the left, buttons on the right */
+  @media (orientation: landscape) { main { flex-direction: row; justify-content: center; } #fieldWrap { width: auto; flex: 1; height: 100%; } #panel { width: 44%; max-width: 420px; height: 100%; justify-content: center; } #choices { flex: 0 1 auto; flex-direction: column; } #choices button { flex: none; min-height: 54px; }
+    #info { min-height: 40px; } }
+  @media (max-height: 430px) { #next { font-size: 13px; padding-bottom: 3px; min-height: 20px; } #bar { padding: 2px 8px; font-size: 15px; } #choices button { min-height: 44px; padding: 3px 8px; } #info { font-size: 13px; min-height: 34px; } #ctl button { height: 40px; } #panel { gap: 5px; padding: 2px 10px; } }
+</style>
+</head>
+<body>
+<div id="bar"><button id="roads" aria-label="Pick a pipe"></button><span id="energy"><b id="energyN"></b></span><span id="lives"><b id="livesN"></b></span><span id="wave"></span><button id="mus" aria-label="Music on or off"></button><button id="snd" aria-label="Sounds on or off"></button></div>
+<div id="next"></div>
+<main>
+  <div id="fieldWrap"><canvas id="field"></canvas></div>
+  <div id="panel">
+    <div id="info"></div>
+    <div id="choices"></div>
+    <div id="ctl"><button id="go">Start wave 1</button><button id="pause" aria-label="Pause"></button><button id="speed" aria-label="Speed">1×</button></div>
+  </div>
+</main>
+<div id="end"><div><h2 id="endTitle"></h2><p id="endText"></p><button id="again">Play again</button><button id="other">Pick a pipe</button></div></div>
+<div id="title"><canvas id="rain"></canvas><div id="titleIn"><div id="logo"></div><canvas id="hacker" role="img" aria-label="A hacker at a computer, lit green by the screen"></canvas><button id="startBtn">Start</button></div></div>
+<div id="maps"><div><h2>Pick a pipe</h2><div id="mapList"></div></div></div>
+<script src="engine.js?v=1"></script>
+<script src="art.js?v=1"></script>
+<script src="scene.js?v=1"></script>
+<script src="hacker-art.js?v=1"></script>
+<script src="sounds.js?v=1"></script>
+<script src="music.js?v=1"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), cv = $("field"), g = cv.getContext("2d");
+const COL = { splash: "#ff8a2b", quick: "#37c8ff", sniper: "#b56bff" }, ECOL = { walker: "#4cc474", runner: "#ffe95e", swarm: "#ff8cc6", chief: "#d6478f", tank: "#94a4bb", boss: "#ff5c7a" };
+  // the hacker names; the rules in engine.js keep their own plain ones
+  const NAME = { splash: "Purge", quick: "Ping", sniper: "Trace" }, BUG = { walker: ["Crawler", "Crawlers"], runner: ["Glitch", "Glitches"], swarm: ["Bit", "Bits"], chief: ["Byte", "Bytes"], tank: ["Trojan", "Trojans"], boss: ["Queen", "Queens"] };
+  const PIPE = { straight: "Straight pipe", winding: "Winding pipe" };
+  const pic = (c, h, cls = "ic") => { const im = new Image(); im.src = ART.url(c); im.className = cls; im.alt = ""; im.draggable = false; im.style.height = h + "px"; im.style.width = h * c.width / c.height + "px"; return im; };
+  const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let mapId = "straight", S = TD.create(mapId), sel = null, speed = 1, paused = false, fx = [], k = 1, dpr = 1, ended = false;
+
+  // ---------- sound: Safari allows it only once a finger lifts, and can leave it stuck after sleep or app switching, so every tap checks ----------
+  let audio = null, wakeTries = 0, lastWake = 0, soundOn = true; try { soundOn = localStorage.getItem("hd:sound") !== "off"; } catch {}
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const blip = () => { try { const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(0); } catch {} };
+  function wakeAudio(e) {
+    if (!AC || (e && (e.type === "pointerdown" || e.type === "mousedown") && e.pointerType !== "mouse")) return;   // a finger landing doesn't count
+    try {
+      if (!audio) { audio = new AC(); wakeTries = 0; blip(); }
+      if (audio.state === "running") { wakeTries = 0; return; }
+      const t = performance.now(); if (t - lastWake < 300) return; lastWake = t;                                     // one tap: count it once
+      if (wakeTries >= 1) { try { audio.close(); } catch {} audio = new AC(); wakeTries = 0; blip(); } else wakeTries++;   // still stuck: start fresh
+      audio.resume().catch(() => {}); blip();
+    } catch {}
+  }
+  ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && audio) audio.resume().catch(() => {}); });
+  addEventListener("pageshow", ev => { if (ev.persisted) wakeTries = 1; });
+  // music: "Digital Rain" on the title and pipe picker, "Breach" in play; hushed while paused, silent once a game ends
+  let musicOn = true; try { musicOn = localStorage.getItem("hd:music") !== "off"; } catch {}
+  MUSIC.setOn(musicOn); let tune = null;
+  const playTune = n => { tune = n; if (n) MUSIC.play(audio, n); else MUSIC.stop(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden && audio) audio.suspend().catch(() => {}); });
+  const sfx = (name, vol) => { if (soundOn) SOUNDS.play(audio, name, vol); };
+  let heard = new WeakSet();                                       // shots and queens already announced
+  function listen() {
+    for (const s of S.shells) if (!heard.has(s)) { heard.add(s); sfx(s.type === "quick" ? "ping" : "purge"); }
+    for (const e of S.enemies) if (e.type === "boss" && !heard.has(e)) { heard.add(e); sfx("queen"); }
+    for (const e of S.events) sfx(e.k === "kill" ? e.type : e.k === "beam" ? "trace" : e.k);
+  }
+
+  // buttons act when the finger lifts; keyboard presses still arrive as clicks (detail 0)
+  let down = null;
+  document.addEventListener("pointerdown", e => { down = e.target.closest("button"); }, true);
+  document.addEventListener("pointerup", e => { const b = e.target.closest("button"); if (b && b === down && !b.disabled && b.onclick) b.onclick(); down = null; }, true);
+  document.addEventListener("click", e => { if (e.target.closest("button") && e.detail !== 0) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+  // ---------- the buttons under the field ----------
+  let shown = "", shownWave = "";
+  function preview() {   // "Next:" between waves, "Now:" while one is marching
+    const w = S.state === "ready" ? S.wave + 1 : S.wave, key = S.state + w; if (key === shownWave) return; shownWave = key;
+    const n = TD.count(S.map, w);
+    const box = $("next"), lead = document.createElement("span"); lead.textContent = S.state === "ready" ? `Next, wave ${w}:` : `Now, wave ${w}:`; box.replaceChildren(lead);
+    for (const t in n) { const s = document.createElement("span"); s.append(pic(ART.E[t](0), t === "boss" ? 28 : t === "tank" ? 25 : 21), `${n[t]} ${BUG[t][n[t] === 1 ? 0 : 1]}`); box.append(s); }
+  }
+  function panel() {
+    preview();
+    const tw = sel !== null && S.towers[sel], key = sel === null ? "none" : tw ? "t" + sel + tw.type + tw.lv : "b" + sel, box = $("choices");
+    if (key !== shown) {
+      shown = key; box.replaceChildren();
+      const add = (cls, art, title, small, cost, fn) => { const b = document.createElement("button"), w = document.createElement("div"), sm = document.createElement("small"), c = document.createElement("small"); b.className = cls; sm.textContent = small; w.append(title, sm); if (art) b.append(pic(art, 48)); b.append(w);
+        if (cost) { c.className = "cost"; c.append(pic(ART.I.bolt(), 15), ` ${cost > 0 ? "" : "+"}${Math.abs(cost)}`); w.append(c); if (cost > 0) b.dataset.cost = cost; } b.onclick = fn; box.append(b); };
+      if (sel === null) $("info").textContent = "Tap a ＋ to code a defense, or tap a defense to upgrade it.";
+      else if (!tw) {
+        $("info").textContent = "Pick a program to run. The rings show how far each one reaches.";
+        const say = { splash: "slow, blasts a group", quick: "fast, light hits", sniper: "huge hit, slow to charge" };
+        for (const t in TD.TOWERS) add(t, ART.D[t](0), NAME[t], say[t], TD.TOWERS[t].cost[0], () => { if (TD.build(S, sel, t)) { sfx("build"); compile(sel); panel(); } });
+      } else {
+        const T = TD.TOWERS[tw.type], c = TD.upgradeCost(tw), l = tw.lv, r = f => f(l) + (c ? " → " + f(l + 1) : "");
+        $("info").textContent = `${NAME[tw.type]} v${l + 1}${c ? "" : " (the best version)"}. Damage ${r(i => T.dmg[i])} · every ${r(i => T.reload[i])}s · range ${r(i => T.range[i])}`;
+        if (c) add(tw.type, ART.D[tw.type](l + 1), "Upgrade to v" + (l + 2), "stronger, faster, longer reach", c, () => { if (TD.upgrade(S, sel)) { sfx("upgrade"); compile(sel); panel(); } });
+        add("", null, "Delete", "get most energy back", -TD.sellValue(tw), () => { TD.sell(S, sel); sfx("remove"); panel(); });
+      }
+    }
+    for (const b of box.children) b.disabled = paused || (!!b.dataset.cost && S.energy < +b.dataset.cost);
+$("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave").textContent = `Wave ${S.wave} of ${S.map.waves.length}`;
+    $("go").disabled = S.state !== "ready"; const next = S.state === "ready" ? S.wave + 1 : S.wave;
+    $("go").textContent = S.state === "ready" ? `Start wave ${next}` : "Wave " + S.wave + "…";
+    if ($("pause").dataset.p !== String(paused)) { $("pause").dataset.p = paused; $("pause").replaceChildren(pic(paused ? ART.I.play() : ART.I.pause(), 20)); } $("pause").disabled = S.state !== "wave"; $("speed").textContent = speed + "×";
+  }
+  $("go").onclick = () => { if (TD.startWave(S)) { sfx("wave"); paused = false; panel(); } };
+  // pausing is for real-life interruptions, not planning: it covers the field and locks building
+  $("pause").onclick = () => { paused = !paused && S.state === "wave"; panel(); };
+  $("speed").onclick = () => { speed = speed === 3 ? 1 : speed + 1; panel(); };
+  const roadIcon = () => $("roads").replaceChildren(pic(ART.I.pipe(), 22));
+  roadIcon(); $("energy").prepend(pic(ART.I.bolt(), 22)); $("lives").prepend(pic(ART.I.heart(), 20));
+  const soundIcon = () => $("snd").replaceChildren(pic(soundOn ? ART.I.sound() : ART.I.mute(), 20)); soundIcon();
+  $("snd").onclick = () => { soundOn = !soundOn; try { localStorage.setItem("hd:sound", soundOn ? "on" : "off"); } catch {} soundIcon(); sfx("tap"); };
+  const musicIcon = () => $("mus").replaceChildren(pic(musicOn ? ART.I.note() : ART.I.noteOff(), 20)); musicIcon();
+  $("mus").onclick = () => { musicOn = !musicOn; try { localStorage.setItem("hd:music", musicOn ? "on" : "off"); } catch {} MUSIC.setOn(musicOn, audio); musicIcon(); };
+  function start(id) { playTune("breach"); mapId = id; S = TD.create(id); made = {}; bitsFx = []; sel = null; shown = shownWave = ""; fx = []; ended = false; paused = false; $("end").classList.remove("show"); $("maps").classList.remove("show"); panel(); }
+  $("again").onclick = () => start(mapId);
+  const pickRoad = () => { if (S.state === "wave") paused = true; $("end").classList.remove("show"); $("maps").classList.add("show"); playTune("rain"); };
+  $("other").onclick = pickRoad; $("roads").onclick = () => { if (S.state === "wave" || S.wave > 0) { if (!$("roads").dataset.sure) { $("roads").dataset.sure = 1; $("roads").textContent = "Leave game?"; setTimeout(() => { delete $("roads").dataset.sure; roadIcon(); }, 3000); return; } delete $("roads").dataset.sure; roadIcon(); } pickRoad(); };
+  let fieldDown = false;
+  cv.addEventListener("pointerdown", () => { fieldDown = true; });
+  cv.addEventListener("pointerup", e => { if (!fieldDown) return; fieldDown = false; if (paused) { paused = false; panel(); return; } const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k; let b = null, bd = 42;
+    S.map.spots.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; b = i; } }); sel = b; if (b !== null) sfx("tap"); panel(); });
+
+  // ---------- drawing: pixel art on a small 360 x 560 picture, blown up; text and life bars go on top at full sharpness ----------
+  function layout() { const w = $("fieldWrap"); k = Math.min(w.clientWidth / TD.W, w.clientHeight / TD.H); dpr = Math.min(3, devicePixelRatio || 1); cv.style.width = TD.W * k + "px"; cv.style.height = TD.H * k + "px"; cv.width = Math.round(TD.W * k * dpr); cv.height = Math.round(TD.H * k * dpr); }
+  const low = document.createElement("canvas"); low.width = TD.W; low.height = TD.H; const a = low.getContext("2d");
+  const boards = {}, boardOf = id => boards[id] || (boards[id] = SCENE.board(TD.MAPS[id]));
+  const box = (x, y, w, h, c) => { a.fillStyle = c; a.fillRect(Math.round(x), Math.round(y), w, h); };
+  const text = (t, x, y, s, c) => { g.font = `800 ${s}px ui-monospace, Menlo, Consolas, monospace`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = s / 5; g.strokeStyle = "#0a0a18"; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
+  function ring(x, y, r, c, fill) { g.beginPath(); g.arc(x, y, r, 0, 7); if (fill) { g.globalAlpha = .1; g.fillStyle = c; g.fill(); } g.globalAlpha = .85; g.strokeStyle = c; g.lineWidth = 2; g.setLineDash([6, 5]); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; }
+  let made = {}, bitsFx = [], now = 0, shake = 0;
+  const compile = i => { made[i] = now; };                         // a defense types itself out when it's built or upgraded
+  const digit = (x, y, one, c) => { if (one) { box(x + 1, y, 1, 5, c); } else { box(x, y, 3, 1, c); box(x, y + 4, 3, 1, c); box(x, y + 1, 1, 3, c); box(x + 2, y + 1, 1, 3, c); } };
+  const CODE = [7, 12, 9, 15, 6, 11];                               // line lengths of the typed-out code
+  function defense(p, tw, i) {
+    const s = ART.D[tw.type](tw.lv), x = Math.round(p.x) - 22, y = Math.round(p.y) - 25, age = i in made ? (now - made[i]) / .7 : 9;
+    if (age >= 1) { delete made[i]; a.drawImage(s, x, y); }
+    else { // code lines first, then the program appears from the bottom up behind a bright scan line
+      const n = Math.floor(Math.min(1, age * 1.6) * 60); let left = n; CODE.forEach((L, r) => { const w = Math.min(L, left); left -= w; if (w > 0) box(p.x - 14 + (r % 3) * 3, p.y - 15 + r * 5, w * 1.6, 2, r % 2 ? "#4dffb0" : COL[tw.type]); });
+      const h = Math.round(44 * Math.max(0, age * 1.7 - .7)); if (h > 0) { a.drawImage(s, 0, 44 - h, 44, h, x, y + 44 - h, 44, h); box(p.x - 19, y + 44 - h, 38, 1, "#ffffff"); } return; }
+    const re = TD.stat(tw, "reload"), f = 1 - Math.max(0, tw.cool) / re, just = re - tw.cool;
+    if (just < .1 && tw.cool > 0) { const q = tw.type === "sniper" ? [0, -17 - tw.lv * 2, 5] : tw.type === "splash" ? [0, -9, 7] : [0, -12, 4]; box(p.x + q[0] - q[2] / 2, p.y + q[1] - 1, q[2], 3, "#fff"); box(p.x + q[0] - 1, p.y + q[1] - q[2] / 2, 3, q[2], "#fff"); }
+    if (tw.type !== "quick") { box(p.x - 14, p.y + 17, 28, 3, "#0a0a18"); box(p.x - 13, p.y + 18, Math.round(26 * f), 1, f >= 1 ? "#ffffff" : COL[tw.type]); }   // charging bar
+  }
+  function draw() {
+    if (paused) { g.setTransform(k * dpr, 0, 0, k * dpr, 0, 0); g.fillStyle = "#0b0d1f"; g.fillRect(0, 0, TD.W, TD.H); text("Paused", TD.W / 2, TD.H * .44, 34, "#5ff5ff"); text("Tap to keep going", TD.W / 2, TD.H * .52, 18, "#8ea2f5"); return; }
+    const M = S.map; a.imageSmoothingEnabled = false; a.drawImage(boardOf(mapId), 0, 0);
+    // bright data running down the pipe
+    if (!calm) for (let d = (now * 60) % 90; d < M.length; d += 90) for (const o of [-21, 21]) { const [x, y] = TD.where(M, d, o); box(x - 1, y - 1, 2, 2, "#2fb6c4"); }
+    M.spots.forEach((p, i) => { const tw = S.towers[i]; SCENE.socket(a, p.x, p.y); if (sel === i) { a.strokeStyle = "#ffffff"; a.lineWidth = 1; a.strokeRect(Math.round(p.x) - 20.5, Math.round(p.y) - 20.5, 41, 41); } });
+    for (const e of [...S.enemies].sort((x, y) => y.r - x.r || x.d - y.d)) {
+      const [x2, y2] = TD.where(M, e.d + 1, e.off), dir = ((Math.round((Math.atan2(y2 - e.y, x2 - e.x) - Math.PI / 2) / (Math.PI / 4)) % 8) + 8) % 8, s = ART.bug(e.type, Math.floor(e.d / (e.r > 14 ? 9 : 6)) & 1, dir, e.flash > .04);
+      a.drawImage(s, Math.round(e.x - s.width / 2), Math.round(e.y - s.height / 2)); }
+    const end = M.line[M.line.length - 1]; a.drawImage(ART.core(S.lives / TD.LIVES), Math.round(end[0]) - 36, TD.H - 30);
+    M.spots.forEach((p, i) => { if (S.towers[i]) defense(p, S.towers[i], i); });
+    for (const s of S.shells) if (s.type === "splash") { box(s.x - 4, s.y - 3, 8, 6, "#ff8a2b"); box(s.x - 3, s.y - 4, 6, 8, "#ff8a2b"); box(s.x - 2, s.y - 2, 4, 4, "#fff7dd"); } else { box(s.x - 2, s.y - 1, 5, 3, "#37c8ff"); box(s.x - 1, s.y - 2, 3, 5, "#37c8ff"); box(s.x, s.y, 1, 1, "#fff"); }
+    for (const f of fx) { const q = f.t / f.life;
+      if (f.k === "boom") { const r = f.r * Math.min(1, .35 + q * 1.3), n = Math.round(r * 1.1); a.globalAlpha = Math.max(0, .28 * (1 - q)); a.fillStyle = "#ff8a2b"; a.beginPath(); a.arc(f.x, f.y, r, 0, 7); a.fill(); a.globalAlpha = 1 - q; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; box(f.x + Math.cos(t) * r - 1, f.y + Math.sin(t) * r - 1, 3, 3, i % 3 ? "#ff8a2b" : "#ffe2a8"); } a.globalAlpha = 1; }
+      else if (f.k === "beam") { const y0 = f.y - 17, L = Math.hypot(f.x2 - f.x, f.y2 - y0), w = q < .4 ? 5 : q < .7 ? 3 : 1; for (const [ww, c] of [[w, "#b56bff"], [Math.max(1, w - 2), "#ffffff"]]) for (let d = 0; d <= L; d += 1) box(f.x + (f.x2 - f.x) * d / L - ww / 2, y0 + (f.y2 - y0) * d / L - ww / 2, ww, ww, c); if (q < .6) { box(f.x2 - 9, f.y2 - 1, 18, 2, "#eed9ff"); box(f.x2 - 1, f.y2 - 9, 2, 18, "#eed9ff"); } } }
+    for (const b of bitsFx) { a.globalAlpha = Math.min(1, 2 * (1 - b.t / b.life)); digit(b.x, b.y, b.one, b.c); } a.globalAlpha = 1;
+    // up to full size, then the sharp parts
+    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; const sh = shake > 0 && !calm ? Math.round(Math.sin(now * 70) * 4 * dpr * Math.min(1, shake * 3)) : 0; g.fillStyle = "#0b0d1f"; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(low, sh, 0, cv.width, cv.height);
+    g.setTransform(k * dpr, 0, 0, k * dpr, 0, 0);
+    if (sel !== null) { const p = M.spots[sel], tw = S.towers[sel]; if (tw) ring(p.x, p.y, TD.stat(tw, "range"), COL[tw.type], true); else for (const t in TD.TOWERS) ring(p.x, p.y, TD.TOWERS[t].range[0], COL[t]); }
+    g.globalAlpha = .88;
+    for (const e of S.enemies.filter(e => e.hp < e.max).sort((x, y) => x.r - y.r)) { const w = Math.max(13, e.r * 2), h = e.r < 9 ? 3 : e.r > 14 ? 5 : 4, y = e.y - e.r - h - 4, f = e.hp / e.max; g.fillStyle = "#0a0a18"; g.fillRect(e.x - w / 2 - 1, y - 1, w + 2, h + 2); g.fillStyle = f > .5 ? "#4dffb0" : f > .25 ? "#ffd84d" : "#ff4d6d"; g.fillRect(e.x - w / 2, y, w * f, h); }
+    g.globalAlpha = 1;
+    for (const f of fx) { const q = f.t / f.life; g.globalAlpha = Math.max(0, 1 - q);
+      if (f.k === "kill") text("+" + f.pay, Math.min(TD.W - 18, f.x + 34), f.y - f.t * 26, 13, "#ffd84d");
+      else if (f.k === "leak") { g.globalAlpha *= .4; g.fillStyle = "#ff2f55"; g.fillRect(0, 0, TD.W, TD.H); }
+      else if (f.k === "clear") { text("Wave clear!", TD.W / 2, TD.H * .4, 28, "#4dffb0"); text(`+${f.bonus} energy`, TD.W / 2, TD.H * .4 + 30, 18, "#ffd84d"); } }
+    g.globalAlpha = 1;
+  }
+  // a beaten virus breaks up into ones and zeros
+  function burst(e) { const n = e.type === "boss" ? 40 : e.type === "tank" ? 16 : e.type === "swarm" ? 4 : 8; if (bitsFx.length > 220) return; for (let i = 0; i < n; i++) { const t = Math.random() * 7, v = 18 + Math.random() * (e.type === "boss" ? 90 : 45); bitsFx.push({ x: e.x, y: e.y, vx: Math.cos(t) * v, vy: Math.sin(t) * v, one: Math.random() < .5, c: Math.random() < .3 ? "#ffffff" : ECOL[e.type], t: 0, life: .5 + Math.random() * .4 }); } }
+  for (const id in TD.MAPS) {
+    const b = document.createElement("button"), c = document.createElement("canvas"), sm = document.createElement("small"), M = TD.MAPS[id]; c.width = TD.W; c.height = TD.H; const q = c.getContext("2d"); q.drawImage(boardOf(id), 0, 0); M.spots.forEach(p => SCENE.socket(q, p.x, p.y)); const z = M.line[M.line.length - 1]; q.drawImage(ART.core(1), Math.round(z[0]) - 36, TD.H - 30);
+    sm.textContent = M.note; b.append(c, PIPE[id], sm); b.onclick = () => start(id); $("mapList").append(b);
+  }
+  const LIFE = { boom: .32, beam: .26, kill: .9, leak: .5, clear: 1.6 };
+  function finish() {
+    ended = true; playTune(null); const T = Object.values(S.dealt).reduce((a, b) => a + b, 0) || 1;
+    $("endTitle").textContent = S.state === "won" ? "System clean! You did it!" : `The viruses got in on wave ${S.wave}`;
+    $("endText").textContent = `${S.kills} viruses deleted · core health ${S.lives} of ${TD.LIVES}\nDamage done: ` + Object.keys(S.dealt).map(t => `${NAME[t]} ${Math.round(100 * S.dealt[t] / T)}%`).join(" · ");
+    setTimeout(() => $("end").classList.add("show"), 700);
+  }
+  let last = 0, acc = 0;
+  function frame(t) {
+    const dt = Math.min(.1, (t - (last || t)) / 1000); last = t;
+    if (!paused) { acc += dt * speed; while (acc >= 1 / 60) { TD.step(S, 1 / 60); acc -= 1 / 60; } }
+    MUSIC.check(audio); MUSIC.hush(paused && tune === "breach"); if (titleUp) { fall(dt); typing(performance.now()); requestAnimationFrame(frame); return; }
+    listen(); now += dt; shake = Math.max(0, shake - dt);
+    for (const e of S.events) { if (e.k === "kill") burst(e); if (e.k === "leak") shake = .35; }
+    if (!paused) { for (const b of bitsFx) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; } bitsFx = bitsFx.filter(b => b.t < b.life); }
+    for (const e of S.events) if (LIFE[e.k]) fx.push({ ...e, t: 0, life: LIFE[e.k] }); S.events.length = 0;
+    fx.forEach(f => f.t += dt); fx = fx.filter(f => f.t < f.life);
+    if (!ended && (S.state === "won" || S.state === "lost")) finish();
+    panel(); draw(); requestAnimationFrame(frame);
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && S.state === "wave") paused = true; });
+  new ResizeObserver(layout).observe($("fieldWrap")); addEventListener("resize", layout); window.__td = { get S() { return S; }, get audio() { return audio; }, get soundOn() { return soundOn; }, get music() { return MUSIC.playing; } };
+  // ---------- the title: falling code, the hacker at work, and the name. The first tap is what lets an iPad make sound ----------
+  let titleUp = true; const rc = $("rain"), rg = rc.getContext("2d"), drops = [];
+  function sizeRain() { rc.width = Math.ceil(innerWidth / 3); rc.height = Math.ceil(innerHeight / 3); drops.length = 0; for (let x = 2; x < rc.width; x += 7) for (let k = 0; k < 2; k++) drops.push({ x, y: Math.random() * rc.height * 1.4, v: 12 + Math.random() * 26, n: 6 + Math.floor(Math.random() * 12), s: Math.floor(Math.random() * 99) }); }
+  function fall(dt) {
+    rg.clearRect(0, 0, rc.width, rc.height); for (const d of drops) { if (!calm) d.y += d.v * dt; if (d.y - d.n * 7 > rc.height) { d.y = -Math.random() * 60; d.s = Math.floor(Math.random() * 99); }
+      const row = Math.floor(d.y / 7); for (let i = 0; i < d.n; i++) { const y = (row - i) * 7; if (y < -7 || y > rc.height) continue; rg.globalAlpha = i ? .5 * (1 - i / d.n) : .85; rg.fillStyle = i ? "#22b98a" : "#c8ffe9"; if ((d.s + (row - i) * 5) % 3) { rg.fillRect(d.x, y, 3, 1); rg.fillRect(d.x, y + 4, 3, 1); rg.fillRect(d.x, y + 1, 1, 3); rg.fillRect(d.x + 2, y + 1, 1, 3); } else rg.fillRect(d.x + 1, y, 1, 5); } } rg.globalAlpha = 1;
+  }
+  const big = (c, w) => { const im = pic(c, 10, "big"); im.style.height = "auto"; im.style.width = w; return im; };
+  { const L = $("logo"), w = document.createElement("div"); const a1 = big(ART.words("HACKER", "#37e7ff", "#e6ffff"), "min(78vw, 480px)"), a2 = big(ART.words("DEFENSE", "#4dffb0", "#e6fff4"), "min(88vw, 540px)"); for (const x of [a1, a2]) x.style.margin = "6px auto"; w.append(a1, a2); w.setAttribute("role", "img"); w.setAttribute("aria-label", "Hacker Defense"); L.append(w); }
+  const hk = $("hacker"), hg = hk.getContext("2d"); hk.width = HACKER.W; hk.height = HACKER.H; let hkAt = -1;
+  function typing(now) { const f = calm ? 0 : Math.floor(now / 280) % 4; if (f === hkAt) return; hkAt = f; hg.clearRect(0, 0, hk.width, hk.height); hg.drawImage(HACKER.frame(f), 0, 0); }   // fingers tapping, code scrolling
+  $("startBtn").onclick = () => { titleUp = false; $("title").classList.remove("show"); $("maps").classList.add("show"); sfx("tap"); };
+  $("title").addEventListener("pointerup", e => { if (!e.target.closest("button")) playTune("rain"); });   // a tap anywhere starts the music, so you can sit and listen
+  addEventListener("resize", sizeRain); sizeRain(); $("title").classList.add("show"); tune = "rain"; MUSIC.play(null, "rain"); layout(); requestAnimationFrame(frame);
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script>
+<script>
+// Quick update: when a new version of this game finishes downloading right after it opens (within 15 seconds,
+// before any tap or key), reload once so the new version shows now instead of next time. Never during play.
+(() => {
+  if (!("serviceWorker" in navigator)) return;
+  const opened = Date.now(), hadOld = !!navigator.serviceWorker.controller;
+  let touched = false;
+  const mark = () => { touched = true; };
+  addEventListener("pointerdown", mark, { capture: true, passive: true, once: true });
+  addEventListener("keydown", mark, { capture: true, passive: true, once: true });
+  // a Home Screen app often wakes up from memory instead of starting fresh, so look for a new version each time it comes back
+  const check = () => navigator.serviceWorker.getRegistration().then(r => r && r.update()).catch(() => {});
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+  addEventListener("pageshow", e => { if (e.persisted) check(); });
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadOld) return;
+    if (touched || Date.now() - opened > 15000) {
+      // offer the update on the pipe picker, where no game is running, instead of reloading out from under anyone
+      if (document.getElementById("updateBtn")) return;
+      const b = document.createElement("button"); b.id = "updateBtn"; b.textContent = "✨ Update"; b.style.marginTop = "14px";
+      b.setAttribute("aria-label", "Get the new version"); b.onclick = () => location.reload();
+      document.querySelector("#maps > div").append(b); return;
+    }
+    let last = 0; try { last = +sessionStorage.getItem("quickUpdate") || 0; } catch {}
+    if (Date.now() - last < 60000) return;   // never twice in a row
+    try { sessionStorage.setItem("quickUpdate", String(Date.now())); } catch {}
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>

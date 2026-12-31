@@ -1,4 +1,4 @@
-// Automatic players for the tower defense prototype: node tower-lab/tools/balance.js [games] [straight|winding]
+// Automatic players for the tower defense prototype: node hacker-defense/tools/balance.js [games] [straight|winding]
 // Each plan buys towers in its own mix, spending as soon as it can. A good balance: one-tower plans lose, mixes can win.
 const TD = require("../engine.js"), G = +process.argv[2] || 60, MAP = process.argv[3] || "straight", M = TD.MAPS[MAP];
 let seed = 7; const R = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

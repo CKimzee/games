@@ -1,4 +1,4 @@
-// node tower-lab/tools/sound-preview.js <folder>: writes sounds.wav (each sound in turn) and battle.wav (real waves, as they'd sound in play), and checks them.
+// node hacker-defense/tools/sound-preview.js <folder>: writes sounds.wav (each sound in turn) and battle.wav (real waves, as they'd sound in play), and checks them.
 const S = require("../sounds.js"), TD = require("../engine.js"), fs = require("fs"), dir = process.argv[2] || "/tmp", R = S.RATE;
 function wav(file, d) { const b = Buffer.alloc(44 + d.length * 2); b.write("RIFF", 0); b.writeUInt32LE(36 + d.length * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(R, 24); b.writeUInt32LE(R * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(d.length * 2, 40); d.forEach((x, i) => b.writeInt16LE(Math.max(-1, Math.min(1, x)) * 32000, 44 + i * 2)); fs.writeFileSync(file, b); }
 const bright = d => { let a = 0, lo = 0, tot = 0; const k = 1 - Math.exp(-2 * Math.PI * 4000 / R); let hp = 0, p = 0; for (const x of d) { a += k * (x - a); hp = x - a; lo += hp * hp; tot += x * x; } return lo / tot; };
