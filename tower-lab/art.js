@@ -46,6 +46,8 @@ const ART = (() => {
     bolt: () => bits("bolt", ["....yy.", "...yy..", "..yyw..", ".yyyyyy", "...wyy.", "..yy...", ".yy....", ".y....."], { y: "#ffd84d", w: "#fff6c4" }),
     heart: () => bits("heart", [".rr.rr.", "rwrrrrr", "rwrrrrr", "rrrrrrr", ".rrrrr.", "..rrr..", "...r..."], { r: "#ff4d6d", w: "#ffd0d8" }),
     pipe: () => bits("pipe", ["cdc....", "cdcccc.", "cddddc.", "ccccdc.", "...cdc.", "...cdc."], { c: "#5ff5ff", d: "#0b3a4a" }),
+    sound: () => bits("sound", ["...c....d", "..cc..d.d", "cccc.d.dd", "cccc.d.dd", "cccc.d.dd", "..cc..d.d", "...c....d"], { c: "#d9f7ff", d: "#37e7ff" }),
+    mute: () => bits("mute", ["...c.....", "..cc.r.r.", "cccc.r.r.", "cccc..r..", "cccc.r.r.", "..cc.r.r.", "...c....."], { c: "#7f8fa6", r: "#ff4d6d" }),
     pause: () => bits("pause", ["cc.cc", "cc.cc", "cc.cc", "cc.cc", "cc.cc", "cc.cc"], { c: "#d9f7ff" }),
     play: () => bits("play", ["cc....", "cccc..", "cccccc", "cccccc", "cccc..", "cc...."], { c: "#d9f7ff" })
   };

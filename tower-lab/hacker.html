@@ -42,7 +42,7 @@
 </style>
 </head>
 <body>
-<div id="bar"><button id="roads" aria-label="Pick a pipe"></button><span id="energy"><b id="energyN"></b></span><span id="lives"><b id="livesN"></b></span><span id="wave"></span></div>
+<div id="bar"><button id="roads" aria-label="Pick a pipe"></button><span id="energy"><b id="energyN"></b></span><span id="lives"><b id="livesN"></b></span><span id="wave"></span><button id="snd" aria-label="Sound on or off"></button></div>
 <div id="next"></div>
 <main>
   <div id="fieldWrap"><canvas id="field"></canvas></div>
@@ -55,8 +55,9 @@
 <div id="end"><div><h2 id="endTitle"></h2><p id="endText"></p><button id="again">Play again</button><button id="other">Pick a pipe</button></div></div>
 <div id="maps"><div><h2>Pick a pipe</h2><div id="mapList"></div></div></div>
 <script src="engine.js?v=5"></script>
-<script src="art.js?v=2"></script>
+<script src="art.js?v=3"></script>
 <script src="scene.js?v=1"></script>
+<script src="sounds.js?v=1"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id), cv = $("field"), g = cv.getContext("2d");
@@ -67,6 +68,31 @@ const COL = { splash: "#ff8a2b", quick: "#37c8ff", sniper: "#b56bff" }, ECOL = {
   const pic = (c, h, cls = "ic") => { const im = new Image(); im.src = ART.url(c); im.className = cls; im.alt = ""; im.draggable = false; im.style.height = h + "px"; im.style.width = h * c.width / c.height + "px"; return im; };
   const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   let mapId = "straight", S = TD.create(mapId), sel = null, speed = 1, paused = false, fx = [], k = 1, dpr = 1, ended = false;
+
+  // ---------- sound: Safari allows it only once a finger lifts, and can leave it stuck after sleep or app switching, so every tap checks ----------
+  let audio = null, wakeTries = 0, lastWake = 0, soundOn = true; try { soundOn = localStorage.getItem("hd:sound") !== "off"; } catch {}
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const blip = () => { try { const b = audio.createBuffer(1, 1, 22050), s = audio.createBufferSource(); s.buffer = b; s.connect(audio.destination); s.start(0); } catch {} };
+  function wakeAudio(e) {
+    if (!AC || (e && (e.type === "pointerdown" || e.type === "mousedown") && e.pointerType !== "mouse")) return;   // a finger landing doesn't count
+    try {
+      if (!audio) { audio = new AC(); wakeTries = 0; blip(); }
+      if (audio.state === "running") { wakeTries = 0; return; }
+      const t = performance.now(); if (t - lastWake < 300) return; lastWake = t;                                     // one tap: count it once
+      if (wakeTries >= 1) { try { audio.close(); } catch {} audio = new AC(); wakeTries = 0; blip(); } else wakeTries++;   // still stuck: start fresh
+      audio.resume().catch(() => {}); blip();
+    } catch {}
+  }
+  ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"].forEach(ev => document.addEventListener(ev, wakeAudio, true));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && audio) audio.resume().catch(() => {}); });
+  addEventListener("pageshow", ev => { if (ev.persisted) wakeTries = 1; });
+  const sfx = (name, vol) => { if (soundOn) SOUNDS.play(audio, name, vol); };
+  let heard = new WeakSet();                                       // shots and queens already announced
+  function listen() {
+    for (const s of S.shells) if (!heard.has(s)) { heard.add(s); sfx(s.type === "quick" ? "ping" : "purge"); }
+    for (const e of S.enemies) if (e.type === "boss" && !heard.has(e)) { heard.add(e); sfx("queen"); }
+    for (const e of S.events) sfx(e.k === "kill" ? e.type : e.k === "beam" ? "trace" : e.k);
+  }
 
   // buttons act when the finger lifts; keyboard presses still arrive as clicks (detail 0)
   let down = null;
@@ -93,12 +119,12 @@ const COL = { splash: "#ff8a2b", quick: "#37c8ff", sniper: "#b56bff" }, ECOL = {
       else if (!tw) {
         $("info").textContent = "Pick a program to run. The rings show how far each one reaches.";
         const say = { splash: "slow, blasts a group", quick: "fast, light hits", sniper: "huge hit, slow to charge" };
-        for (const t in TD.TOWERS) add(t, ART.D[t](0), NAME[t], say[t], TD.TOWERS[t].cost[0], () => { if (TD.build(S, sel, t)) { compile(sel); panel(); } });
+        for (const t in TD.TOWERS) add(t, ART.D[t](0), NAME[t], say[t], TD.TOWERS[t].cost[0], () => { if (TD.build(S, sel, t)) { sfx("build"); compile(sel); panel(); } });
       } else {
         const T = TD.TOWERS[tw.type], c = TD.upgradeCost(tw), l = tw.lv, r = f => f(l) + (c ? " → " + f(l + 1) : "");
         $("info").textContent = `${NAME[tw.type]} v${l + 1}${c ? "" : " (the best version)"}. Damage ${r(i => T.dmg[i])} · every ${r(i => T.reload[i])}s · range ${r(i => T.range[i])}`;
-        if (c) add(tw.type, ART.D[tw.type](l + 1), "Upgrade to v" + (l + 2), "stronger, faster, longer reach", c, () => { if (TD.upgrade(S, sel)) { compile(sel); panel(); } });
-        add("", null, "Delete", "get most energy back", -TD.sellValue(tw), () => { TD.sell(S, sel); panel(); });
+        if (c) add(tw.type, ART.D[tw.type](l + 1), "Upgrade to v" + (l + 2), "stronger, faster, longer reach", c, () => { if (TD.upgrade(S, sel)) { sfx("upgrade"); compile(sel); panel(); } });
+        add("", null, "Delete", "get most energy back", -TD.sellValue(tw), () => { TD.sell(S, sel); sfx("remove"); panel(); });
       }
     }
     for (const b of box.children) b.disabled = paused || (!!b.dataset.cost && S.energy < +b.dataset.cost);
@@ -107,12 +133,14 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
     $("go").textContent = S.state === "ready" ? `Start wave ${next}` : "Wave " + S.wave + "…";
     if ($("pause").dataset.p !== String(paused)) { $("pause").dataset.p = paused; $("pause").replaceChildren(pic(paused ? ART.I.play() : ART.I.pause(), 20)); } $("pause").disabled = S.state !== "wave"; $("speed").textContent = speed + "×";
   }
-  $("go").onclick = () => { if (TD.startWave(S)) { paused = false; panel(); } };
+  $("go").onclick = () => { if (TD.startWave(S)) { sfx("wave"); paused = false; panel(); } };
   // pausing is for real-life interruptions, not planning: it covers the field and locks building
   $("pause").onclick = () => { paused = !paused && S.state === "wave"; panel(); };
   $("speed").onclick = () => { speed = speed === 3 ? 1 : speed + 1; panel(); };
   const roadIcon = () => $("roads").replaceChildren(pic(ART.I.pipe(), 22));
   roadIcon(); $("energy").prepend(pic(ART.I.bolt(), 22)); $("lives").prepend(pic(ART.I.heart(), 20));
+  const soundIcon = () => $("snd").replaceChildren(pic(soundOn ? ART.I.sound() : ART.I.mute(), 20)); soundIcon();
+  $("snd").onclick = () => { soundOn = !soundOn; try { localStorage.setItem("hd:sound", soundOn ? "on" : "off"); } catch {} soundIcon(); sfx("tap"); };
   function start(id) { mapId = id; S = TD.create(id); made = {}; bitsFx = []; sel = null; shown = shownWave = ""; fx = []; ended = false; paused = false; $("end").classList.remove("show"); $("maps").classList.remove("show"); panel(); }
   $("again").onclick = () => start(mapId);
   const pickRoad = () => { if (S.state === "wave") paused = true; $("end").classList.remove("show"); $("maps").classList.add("show"); };
@@ -120,7 +148,7 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
   let fieldDown = false;
   cv.addEventListener("pointerdown", () => { fieldDown = true; });
   cv.addEventListener("pointerup", e => { if (!fieldDown) return; fieldDown = false; if (paused) { paused = false; panel(); return; } const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k; let b = null, bd = 42;
-    S.map.spots.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; b = i; } }); sel = b; panel(); });
+    S.map.spots.forEach((s, i) => { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; b = i; } }); sel = b; if (b !== null) sfx("tap"); panel(); });
 
   // ---------- drawing: pixel art on a small 360 x 560 picture, blown up; text and life bars go on top at full sharpness ----------
   function layout() { const w = $("fieldWrap"); k = Math.min(w.clientWidth / TD.W, w.clientHeight / TD.H); dpr = Math.min(3, devicePixelRatio || 1); cv.style.width = TD.W * k + "px"; cv.style.height = TD.H * k + "px"; cv.width = Math.round(TD.W * k * dpr); cv.height = Math.round(TD.H * k * dpr); }
@@ -189,7 +217,7 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
   function frame(t) {
     const dt = Math.min(.1, (t - (last || t)) / 1000); last = t;
     if (!paused) { acc += dt * speed; while (acc >= 1 / 60) { TD.step(S, 1 / 60); acc -= 1 / 60; } }
-    now += dt; shake = Math.max(0, shake - dt);
+    listen(); now += dt; shake = Math.max(0, shake - dt);
     for (const e of S.events) { if (e.k === "kill") burst(e); if (e.k === "leak") shake = .35; }
     if (!paused) { for (const b of bitsFx) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; } bitsFx = bitsFx.filter(b => b.t < b.life); }
     for (const e of S.events) if (LIFE[e.k]) fx.push({ ...e, t: 0, life: LIFE[e.k] }); S.events.length = 0;
@@ -198,7 +226,7 @@ $("energyN").textContent = S.energy; $("livesN").textContent = S.lives; $("wave"
     panel(); draw(); requestAnimationFrame(frame);
   }
   document.addEventListener("visibilitychange", () => { if (document.hidden && S.state === "wave") paused = true; });
-  new ResizeObserver(layout).observe($("fieldWrap")); addEventListener("resize", layout); window.__td = { get S() { return S; } };
+  new ResizeObserver(layout).observe($("fieldWrap")); addEventListener("resize", layout); window.__td = { get S() { return S; }, get audio() { return audio; }, get soundOn() { return soundOn; } };
   $("maps").classList.add("show"); layout(); requestAnimationFrame(frame);
 })();
 </script>
