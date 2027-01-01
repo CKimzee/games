@@ -868,6 +868,26 @@ def _():
     g.rect(7, 9, 8, 11, "J"); g.rect(7, 12, 8, 12, "J"); g.px(7, 12, "o"); g.px(3, 8, "Y"); g.px(3, 9, "Y")
     return g.outline().rows()
 
+# ---------------- plain and chocolate syrup ----------------
+@icon("syrup")          # a round glass jug with a little handle, like pancake syrup comes in
+def _():
+    g = G(); g.rect(5, 1, 8, 2, "r"); g.px(8, 1, "R"); g.px(8, 2, "R"); g.rect(5, 3, 8, 5, "i")
+    for x, y in [(10, 3), (11, 3), (12, 4), (12, 5), (11, 6), (10, 7), (9, 3)]: g.px(x, y, "i")
+    g.ell(7, 10.3, 5.2, 4.6, "j"); g.shade("j", "J", "right", 2); g.rect(5, 5, 8, 6, "j"); g.px(8, 6, "J"); g.px(8, 5, "J")
+    for y in (8, 9, 10): g.px(3, y, "Y")
+    g.px(4, 7, "Y"); g.px(4, 12, "Y")
+    return g.outline().rows()
+@icon("chocSyrup")      # a squeeze bottle with a pointy tip and a drip of chocolate
+def _():
+    g = G(); g.rect(7, 1, 8, 2, "b"); g.rect(6, 3, 9, 3, "r"); g.rect(5, 4, 10, 4, "r"); g.px(10, 4, "R"); g.px(9, 3, "R")
+    g.rect(4, 6, 11, 14, "b"); g.rect(5, 5, 10, 5, "b"); g.rect(10, 6, 11, 14, "D"); g.rect(4, 14, 11, 14, "D"); g.rect(4, 7, 4, 8, "n"); g.rect(4, 6, 5, 6, "N"); g.rect(4, 13, 4, 13, "N")
+    g.rect(5, 9, 10, 12, "f"); g.px(7, 10, "b"); g.px(8, 10, "b"); g.px(7, 11, "b"); g.px(8, 11, "b"); g.rect(7, 9, 7, 9, "b"); g.px(8, 12, "D"); g.px(7, 12, "b"); g.px(6, 11, "b"); g.px(9, 11, "D")
+    return g.outline().rows()
+ART["syrupPancakes"] = topped(PANCAKES, (), [(x, 6, "j") for x in range(1, 15)] + [(x, 7, "J") for x in range(1, 15)] + [(x, y, c) for a, n in ((2, 11), (6, 9), (11, 12)) for y in range(7, n + 1) for x, c in ((a, "j"), (a + 1, "J"))] + [(4, 6, "Y"), (5, 6, "Y")])
+ART["syrupWaffle"] = topped(WAFFLE, [(8, 7.5, 4.2, 2.9, "J")], [(5, 10, "J"), (5, 11, "J"), (10, 10, "J"), (10, 11, "J"), (10, 12, "J"), (6, 6, "j"), (7, 6, "j"), (5, 7, "j")] + [(x, y, c) for y in (7, 8) for x, c in ((8, "y"), (9, "y"))] + [(8, 7, "Y")])
+ART["syrupFrenchToast"] = topped(ART["frenchToast"], [(8, 7, 4.6, 2.4, "J")], [(4, 9, "J"), (4, 10, "J"), (4, 11, "J"), (8, 10, "J"), (11, 9, "J"), (11, 10, "J"), (11, 11, "J"), (11, 12, "J"), (5, 6, "j"), (6, 6, "j"), (4, 7, "j"), (8, 9, "J")])
+ART["chocSnowCone"] = snowcone("b", "D")
+
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
 pal = {k: PAL[k] for k in used}

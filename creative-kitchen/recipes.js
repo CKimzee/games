@@ -408,7 +408,22 @@ const KITCHEN = (() => {
     ["hand", ["waffle", "blueberrySyrup"], "blueberryWaffle"],
     ["hand", ["pbSandwich", "blueberryJam"], "pbj"],
     ["hand", ["donut", "blueberryJam"], "jellyDonut"],
-    ["hand", ["lemonade", "strawberrySauce"], "pinkLemonade"]
+    ["hand", ["lemonade", "strawberrySauce"], "pinkLemonade"],
+    // plain syrup (sugar water, simmered) and chocolate syrup
+    ["pan", ["sugarWater"], "syrup", "🍯", "Syrup", "cooked"],
+    ["bowl", ["syrup", "chocolate"], "chocSyrup", "🍫", "Chocolate Syrup", "mixes"],
+    ["hand", ["pancake", "syrup"], "syrupPancakes", "🥞", "Pancakes with Syrup", "treats"],
+    ["hand", ["waffle", "syrup"], "syrupWaffle", "🧇", "Waffle with Syrup", "treats"],
+    ["hand", ["frenchToast", "syrup"], "syrupFrenchToast", "🍞", "French Toast with Syrup", "treats"],
+    ["hand", ["snow", "chocSyrup"], "chocSnowCone", "🍧", "Chocolate Snow Cone", "treats"],
+    ["hand", ["iceCream", "chocSyrup"], "sundae"],
+    ["bowl", ["milk", "chocSyrup"], "chocMilk"],
+    ["pan", ["milk", "chocSyrup"], "hotChoc"],
+    ["bowl", ["strawberryPuree", "syrup"], "strawberrySauce"],
+    ["blender", ["strawberryPuree", "syrup"], "strawberrySauce"],
+    ["bowl", ["blueberryPuree", "syrup"], "blueberrySyrup"],
+    ["blender", ["blueberryPuree", "syrup"], "blueberrySyrup"],
+    ["pan", ["syrup"], "caramel"]
   ];
   for (const [t, ins, id, e, n, g] of MORE) { if (!ITEMS[id]) ITEMS[id] = [e, n, g]; RECIPES.push([t, ins, id]); }
   // anything already baked that goes back in the oven alone comes out burnt
