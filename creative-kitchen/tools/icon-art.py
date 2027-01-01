@@ -932,6 +932,53 @@ def _eggsicle():        # an egg frozen solid on a stick
 ART["eggsicle"] = _eggsicle()
 ART["chocToaster"] = (lambda g: ([g.rect(x, 6, x, 6 + h, "b") for x, h in [(2, 3), (3, 1), (5, 6), (6, 3), (8, 2), (9, 1), (11, 5), (13, 3)]], g.rect(4, 2, 6, 5, "b"), g.rect(9, 2, 11, 5, "b"), g.px(4, 2, "N"), g.px(9, 2, "N"), g.px(5, 8, "N"), g.px(11, 7, "N"), g.outline())[-1].rows())(from_rows(TOASTER))
 
+# ---------------- midnight batch: marshmallows, cheesecake, churro, snowman, punch ----------------
+def puff(g, x, y, w, h, top, side, dark):       # one marshmallow: a flat round top and soft sides
+    g.rect(x - 1, y, x + w, y + h - 1, "k"); g.rect(x, y - 1, x + w - 1, y + h, "k"); g.rect(x, y, x + w - 1, y + h - 1, side); g.rect(x, y, x + w - 1, y, top); g.rect(x + w - 1, y + 1, x + w - 1, y + h - 1, dark)
+def _marsh():
+    g = G(); puff(g, 6, 2, 5, 5, "i", "w", "h"); puff(g, 2, 8, 5, 6, "i", "w", "h"); puff(g, 9, 8, 5, 6, "i", "w", "h"); return g.rows()
+ART["marshmallow"] = _marsh()
+def _toastedmarsh():
+    g = G(); [g.px(1 + i, 14 - i, "N") for i in range(7)]; [g.px(2 + i, 14 - i, "n") for i in range(6)]; g = g.outline(); puff(g, 6, 3, 7, 7, "n", "u", "N")
+    for x, y, c in [(6, 4, "n"), (7, 4, "N"), (10, 4, "n"), (11, 4, "N"), (6, 9, "N"), (7, 9, "n"), (9, 9, "N"), (10, 9, "N"), (11, 9, "N"), (6, 7, "n"), (11, 6, "n"), (11, 7, "n"), (8, 6, "w"), (8, 7, "w"), (9, 6, "f"), (9, 4, "n"), (8, 9, "n")]: g.px(x, y, c)
+    return g.rows()
+ART["toastedMarshmallow"] = _toastedmarsh()
+ART["smore"] = (lambda g: (g.rect(1, 3, 14, 5, "n"), g.rect(1, 5, 14, 5, "N"), g.rect(1, 3, 14, 3, "C"), [g.px(x, 4, "N") for x in (3, 6, 9, 12)], g.rect(1, 6, 14, 8, "w"), g.rect(13, 6, 14, 8, "h"), g.px(3, 6, "n"), g.px(4, 6, "n"), g.px(10, 6, "n"), g.rect(1, 9, 14, 10, "b"), g.rect(3, 9, 4, 9, "N"),
+    g.rect(3, 9, 5, 9, "w"), g.px(4, 10, "w"), g.rect(10, 9, 11, 9, "w"), g.rect(1, 11, 14, 13, "n"), g.rect(1, 13, 14, 13, "N"), [g.px(x, 12, "N") for x in (4, 7, 10, 13)], g.px(6, 11, "b"), g.px(12, 11, "b"), g.px(12, 12, "b"), g.outline())[-1].rows())(G())
+def _marshcocoa():
+    g = from_rows(mug("b", "d", steam=False)); g.rect(2, 4, 10, 6, "k"); g.rect(3, 5, 10, 6, "b")
+    for x, y in [(2, 3), (6, 2), (8, 4), (4, 5)]: g.rect(x, y - 1, x + 2, y + 2, "k"); g.rect(x - 1, y, x + 3, y + 1, "k"); g.rect(x, y, x + 2, y + 1, "w"); g.px(x + 2, y + 1, "h")
+    return g.outline().rows()
+ART["marshmallowCocoa"] = _marshcocoa()
+ART["cheesecakeMix"] = bowl("Y", "C", top="peak", bits=[(7, 5, "w"), (6, 7, "w"), (9, 8, "C"), (5, 8, "C")])
+def slice3(top, hi, body, dark, extra=()):      # a wedge seen from the side: top, filling, crumb crust
+    g = G(); g.poly([(1, 8), (12, 3), (15, 6.5), (15, 8)], top); g.rect(1, 8, 14, 12, body); g.rect(1, 11, 14, 13, "n"); [g.px(x, 12, "N") for x in range(2, 15, 3)]; [g.px(x, 11, "N") for x in range(4, 15, 4)]; g.rect(1, 13, 14, 13, "N"); g.rect(14, 8, 14, 10, dark); g.rect(1, 8, 13, 8, hi)
+    for x, y, c in extra: g.px(x, y, c)
+    return g.outline().rows()
+ART["cheesecake"] = slice3("Y", "w", "u", "C", [(9, 6, "w"), (10, 5, "w"), (12, 5, "C"), (13, 6, "C")])
+def _strawcake():
+    g = from_rows(slice3("E", "r", "u", "C", [(2, 9, "r"), (5, 9, "r"), (5, 10, "r"), (9, 9, "r"), (12, 9, "r"), (12, 10, "r"), (13, 6, "R"), (12, 5, "R")])); g.ell(9.5, 3.8, 3, 2.8, "k"); g.ell(9.5, 3.9, 2.1, 2, "r"); g.rect(8, 1, 10, 1, "G"); g.px(9, 0, "q"); g.px(8, 3, "y"); g.px(10, 4, "y"); g.px(11, 3, "R"); return g.outline().rows()
+ART["strawberryCheesecake"] = _strawcake()
+def _churro():
+    g = G()     # two fat sticks lying on a slant, ridged and dusted with sugar
+    def stick(cx, cy, n):
+        for i in range(n):
+            x, y = cx + i, cy - i
+            for d, c in enumerate("CnnN"): g.px(x + d, y + d // 2, c) if d % 2 == 0 else (g.px(x + d, y + d // 2, c), g.px(x + d - 1, y + d // 2 + 1, c))
+            if i % 3 == 1: g.px(x + 1, y, "N"); g.px(x + 2, y + 1, "N")
+            if i % 3 == 0: g.px(x + 1, y, "w")
+            if i % 3 == 2: g.px(x + 2, y, "w")
+    stick(1, 9, 8); stick(6, 12, 8); g.outline()
+    for y in range(1, 15):      # close the little gaps between the sticks
+        for x in range(1, 15):
+            if g.g[y][x] == "." and sum(g.g[y + b][x + a] != "." for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))) >= 3: g.px(x, y, "k")
+    return g.rows()
+ART["churro"] = _churro()
+ART["snowman"] = (lambda g: (g.ell(8, 11.3, 5, 4, "w"), g.ell(8, 5.6, 3.4, 3.2, "w"), g.shade("w", "g"), g.rect(5, 1, 10, 2, "Z"), g.rect(4, 3, 11, 3, "Z"), g.rect(5, 2, 10, 2, "r"), g.px(6, 5, "k"), g.px(9, 5, "k"), g.rect(7, 6, 9, 6, "O"), g.rect(5, 8, 10, 8, "r"), g.px(10, 9, "r"), g.px(10, 10, "R"), g.px(8, 11, "k"), g.px(8, 13, "k"), g.outline(),
+    [g.px(x, y, "b") for x, y in [(2, 9), (1, 8), (1, 7), (0, 8), (13, 9), (14, 8), (14, 7), (15, 8)]])[-2].rows())(G())
+ART["partyPunch"] = (lambda g: (g.rect(1, 5, 14, 5, "i"), g.rect(1, 6, 14, 9, "p"), g.rect(2, 10, 13, 11, "p"), g.rect(4, 12, 11, 12, "p"), g.rect(1, 6, 14, 6, "w"), g.rect(13, 7, 14, 9, "P"), g.rect(12, 10, 13, 11, "P"), g.rect(4, 12, 11, 12, "P"), g.rect(6, 13, 9, 13, "i"), g.rect(4, 14, 11, 14, "g"),
+    g.ell(4.5, 6, 2, 1.8, "y"), g.px(4, 5, "Y"), g.px(4, 6, "Y"), g.ell(9, 6, 1.7, 1.6, "r"), g.px(8, 5, "E"), g.rect(5, 9, 6, 10, "i"), g.rect(9, 9, 10, 10, "i"), g.px(5, 9, "w"), g.px(9, 9, "w"), g.px(2, 8, "w"), g.rect(12, 1, 12, 5, "z"), g.rect(12, 1, 13, 1, "z"), g.outline())[-1].rows())(G())
+
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
 pal = {k: PAL[k] for k in used}
