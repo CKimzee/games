@@ -979,6 +979,25 @@ ART["snowman"] = (lambda g: (g.ell(8, 11.3, 5, 4, "w"), g.ell(8, 5.6, 3.4, 3.2, 
 ART["partyPunch"] = (lambda g: (g.rect(1, 5, 14, 5, "i"), g.rect(1, 6, 14, 9, "p"), g.rect(2, 10, 13, 11, "p"), g.rect(4, 12, 11, 12, "p"), g.rect(1, 6, 14, 6, "w"), g.rect(13, 7, 14, 9, "P"), g.rect(12, 10, 13, 11, "P"), g.rect(4, 12, 11, 12, "P"), g.rect(6, 13, 9, 13, "i"), g.rect(4, 14, 11, 14, "g"),
     g.ell(4.5, 6, 2, 1.8, "y"), g.px(4, 5, "Y"), g.px(4, 6, "Y"), g.ell(9, 6, 1.7, 1.6, "r"), g.px(8, 5, "E"), g.rect(5, 9, 6, 10, "i"), g.rect(9, 9, 10, 10, "i"), g.px(5, 9, "w"), g.px(9, 9, "w"), g.px(2, 8, "w"), g.rect(12, 1, 12, 5, "z"), g.rect(12, 1, 13, 1, "z"), g.outline())[-1].rows())(G())
 
+# ---------------- rice ----------------
+ART["rice"] = ["................", ".....kkkkkk.....", "...kkwwwhwwkk...", "..kwwhwwwwhwwk..", "..kwwwwhwwwwhk..", "..kuuuuuuuuumk..", "...kmmmmmmmmk...", "..kuuuuuuuuumk..", ".kuuuuuuuuuuumk.", ".kuuurrrrrruumk.",
+               ".kuuurwwwwruumk.", ".kuuurwwwwruumk.", ".kuuurrrrrruumk.", ".kuuuuuuuuuuumk.", "..kmmmmmmmmmmk..", "...kkkkkkkkkk..."]
+def grains(fill, dark, hi, extra=()):       # a heap of rice: short grains lying this way and that
+    b = [(x, y, hi) for x, y in [(6, 4), (7, 4), (4, 6), (4, 7), (9, 5), (10, 5), (7, 7), (8, 7), (11, 8), (3, 9), (5, 9), (6, 9)]] + [(x, y, dark) for x, y in [(8, 4), (5, 5), (6, 6), (7, 6), (10, 6), (10, 7), (3, 8), (5, 8), (6, 8), (9, 8), (9, 9), (12, 9), (12, 7)]]
+    return bowl(fill, dark, bits=b + list(extra))
+ART["cookedRice"] = grains("w", "h", "i")
+ART["chocRice"] = grains("b", "D", "N", [(8, 3, "k"), (6, 5, "k"), (11, 7, "k"), (4, 8, "k"), (8, 9, "k")][:0])
+ART["ricePudding"] = grains("f", "c", "w", [(7, 4, "n"), (8, 4, "N"), (6, 5, "N"), (9, 5, "n"), (8, 6, "n"), (10, 6, "N"), (5, 6, "n"), (7, 7, "N"), (9, 7, "n")])
+ART["friedRice"] = grains("u", "m", "w", [(6, 5, "y"), (7, 5, "y"), (6, 6, "y"), (10, 7, "y"), (11, 7, "y"), (4, 8, "G"), (9, 4, "G"), (8, 8, "G"), (12, 8, "G"), (5, 7, "O"), (9, 6, "O"), (7, 9, "O"), (11, 9, "O")])
+ART["puffedRice"] = bowl("Y", "C", top="chunky", bits=[(4, 8, "w"), (7, 7, "w"), (11, 8, "w"), (5, 4, "w"), (9, 4, "w"), (12, 6, "w"), (7, 2, "w"), (3, 6, "w"), (6, 6, "C"), (9, 6, "C"), (8, 9, "C"), (5, 9, "C")])
+def _crispy():          # a square marshmallow bar, all bumps
+    g = G(); g.poly([(1, 7), (5, 3), (15, 3), (12, 7)], "Y"); g.rect(1, 7, 11, 13, "C"); g.poly([(12, 7), (15, 3), (15, 9), (12, 13.5)], "n"); g.rect(1, 6, 11, 6, "Y")
+    for x, y in [(2, 8), (5, 7), (8, 8), (10, 10), (3, 11), (6, 10), (8, 12), (5, 13), (10, 7)]: g.px(x, y, "Y"); g.px(x + 1, y, "Y"); g.px(x + 1, y + 1, "n") if y < 13 else None
+    for x, y in [(5, 4), (8, 5), (11, 4), (4, 6), (9, 3), (12, 5), (4, 9), (9, 9), (2, 13), (7, 12)]: g.px(x, y, "w")
+    for x, y in [(7, 4), (10, 5), (6, 6), (13, 4)]: g.px(x, y, "C")
+    return g.outline().rows()
+ART["crispyTreat"] = _crispy()
+
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
 pal = {k: PAL[k] for k in used}

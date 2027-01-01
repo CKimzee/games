@@ -8,7 +8,7 @@ const KITCHEN = (() => {
     // pantry
     flour: ["🌾", "Flour", "pantry"], egg: ["🥚", "Egg", "pantry"], sugar: ["🍬", "Sugar", "pantry"], butter: ["🧈", "Butter", "pantry"],
     milk: ["🥛", "Milk", "pantry"], ice: ["🧊", "Ice", "pantry"],
-    bread: ["🍞", "Bread", "pantry"], oats: ["🍚", "Oats", "pantry"], peanutButter: ["🥜", "Peanut Butter", "pantry"],
+    bread: ["🍞", "Bread", "pantry"], oats: ["🍚", "Oats", "pantry"], rice: ["🍚", "Rice", "pantry"], peanutButter: ["🥜", "Peanut Butter", "pantry"],
     apple: ["🍎", "Apple", "pantry"], lemon: ["🍋", "Lemon", "pantry"], blueberry: ["🫐", "Blueberries", "pantry"], yogurt: ["🍶", "Yogurt", "pantry"], cheese: ["🧀", "Cheese", "pantry"],
     cinnamon: ["🟤", "Cinnamon", "pantry"], vanilla: ["🌼", "Vanilla", "pantry"], sprinkles: ["🌈", "Sprinkles", "pantry"], honey: ["🍯", "Honey", "pantry"], strawberry: ["🍓", "Strawberry", "pantry"], banana: ["🍌", "Banana", "pantry"], chocolate: ["🍫", "Chocolate", "pantry"],
     // mixes (bowl)
@@ -175,7 +175,7 @@ const KITCHEN = (() => {
     ["blender", ["banana"], "bananaMush"]
   ];
   // where each base ingredient is kept (more storage, like a fruit bowl or spice rack, can join later)
-  const STORE = { flour: "pantry", sugar: "pantry", chocolate: "pantry", banana: "pantry", bread: "pantry", oats: "pantry", peanutButter: "pantry",
+  const STORE = { flour: "pantry", sugar: "pantry", chocolate: "pantry", banana: "pantry", bread: "pantry", oats: "pantry", rice: "pantry", peanutButter: "pantry",
     egg: "fridge", butter: "fridge", milk: "fridge", strawberry: "fridge", apple: "fridge", lemon: "fridge", blueberry: "fridge", yogurt: "fridge", cheese: "fridge",
     ice: "freezer", cinnamon: "spices", vanilla: "spices", sprinkles: "spices", honey: "spices" };
   // the kitchen opens up as you discover things: start small so the first choices aren't overwhelming
@@ -184,7 +184,7 @@ const KITCHEN = (() => {
     { at: 3,  pantry: ["milk"], tools: ["pan"], say: "Milk arrived, and the stove is on!" },
     { at: 7,  pantry: ["strawberry"], tools: ["freezer"], say: "Fresh strawberries, and the freezer is cold!" },
     { at: 12, pantry: ["chocolate", "ice"], tools: ["blender"], say: "Chocolate, ice, and a blender!" },
-    { at: 18, pantry: ["banana", "bread"], tools: ["toaster"], say: "Bananas, bread, and a toaster!" },
+    { at: 18, pantry: ["banana", "bread", "rice"], tools: ["toaster"], say: "Bananas, bread, rice, and a toaster!" },
     { at: 26, pantry: ["apple", "cinnamon", "cheese"], say: "Apples, cheese, and cinnamon on the spice shelf!" },
     { at: 36, pantry: ["blueberry", "honey", "oats"], say: "Blueberries, honey, and oats!" },
     { at: 48, pantry: ["lemon", "vanilla", "yogurt"], say: "Lemons, vanilla, and yogurt!" },
@@ -553,7 +553,31 @@ const KITCHEN = (() => {
     ["hand", ["blueberryYogurt", "granola"], "blueberryParfait"],
     ["hand", ["vanillaPudding", "banana"], "bananaPudding"],
     ["hand", ["milkshake", "strawberry"], "strawberryShake"],
-    ["hand", ["milkshake", "chocSyrup"], "chocShake"]
+    ["hand", ["milkshake", "chocSyrup"], "chocShake"],
+    // rice
+    ["pan", ["rice", "water"], "cookedRice", "🍚", "Cooked Rice", "cooked"],
+    ["hand", ["cookedRice", "chocolate"], "chocRice", "🍫", "Chocolate Rice", "treats"],
+    ["hand", ["cookedRice", "chocSyrup"], "chocRice"],
+    ["hand", ["cookedRice", "meltedChoc"], "chocRice"],
+    ["hand", ["cookedRice", "chocShavings"], "chocRice"],
+    ["bowl", ["cookedRice", "chocolate"], "chocRice"],
+    ["bowl", ["cookedRice", "chocSyrup"], "chocRice"],
+    ["bowl", ["cookedRice", "meltedChoc"], "chocRice"],
+    ["pan", ["cookedRice", "chocolate"], "chocRice"],
+    ["pan", ["rice", "chocMilk"], "chocRice"],
+    ["pan", ["rice", "milk"], "ricePudding", "🍚", "Rice Pudding", "cooked"],
+    ["pan", ["cookedRice", "milk"], "ricePudding"],
+    ["pan", ["cookedRice", "cream"], "ricePudding"],
+    ["hand", ["ricePudding", "chocolate"], "chocRice"],
+    ["hand", ["ricePudding", "chocSyrup"], "chocRice"],
+    ["pan", ["cookedRice", "egg"], "friedRice", "🍳", "Fried Rice", "cooked"],
+    ["pan", ["cookedRice", "scrambled"], "friedRice"],
+    ["hand", ["cookedRice", "scrambled"], "friedRice"],
+    ["toaster", ["rice"], "puffedRice", "🍿", "Puffed Rice", "toasted"],
+    ["pan", ["rice"], "puffedRice"],
+    ["bowl", ["puffedRice", "marshmallow"], "crispyTreat", "🟨", "Crispy Rice Treat", "treats"],
+    ["pan", ["puffedRice", "marshmallow"], "crispyTreat"],
+    ["hand", ["puffedRice", "toastedMarshmallow"], "crispyTreat"]
   ];
   // stacked scoops: every mix of the three ice creams gets its own cone ("cone_vs" is vanilla and strawberry), whatever order they're stacked in
   const ICE = { v: ["iceCream", "Vanilla"], s: ["strawberryIce", "Strawberry"], c: ["chocIce", "Chocolate"] }, CONES = [], mixed = m => "cone_" + [...m].sort((a, b) => "vsc".indexOf(a) - "vsc".indexOf(b)).join("");
@@ -610,6 +634,8 @@ const KITCHEN = (() => {
     "hand:chocPudding+cookieCrumbs": "A dirt cup! Gummy worms not included.",
     "freezer:egg": "Brrr! That egg is frozen solid.",
     "toaster:chocolate": "Uh oh, it's erupting!",
+    "toaster:rice": "Pop! Pop! Poppity pop! The rice puffed up!",
+    "pan:rice": "Pop! Pop! Poppity pop! The rice puffed up!",
     "hand:snow+snow": "You built a snowman! In the kitchen!",
     "oven:snowman": "Oh no, the snowman melted! Bye, buddy.",
     "pan:snowman": "Oh no, the snowman melted! Bye, buddy.",
