@@ -77,6 +77,12 @@ const SCENE = (() => {
     R(102, 92, 34, 22, "#3a3a44"); R(105, 95, 28, 16, lit ? "#ffb15a" : "#5a5a66"); R(106, 96, 10, 2, "#8a8a96");
     R(102, 90, 34, 2, "#9a9aa6");
   }
+  // a freshly scrubbed oven: a brighter front and twinkles, one fewer each time the sparkle wears down
+  function sparkle(n, beat) {
+    R(98, 82, 42, 2, "#ffffff"); R(98, 84, 1, 34, "#ffffff"); for (let k = 0; k < 9; k++) { P(118 + k, 108 - k, "#c9c9d6"); P(119 + k, 108 - k, "#ffffff"); P(123 + k, 109 - k, "#9a9aa8"); }
+    [[101, 88], [136, 97], [108, 112], [131, 84], [119, 101], [99, 104]].slice(0, n + 1).forEach(([x, y], i) => {
+      const s = (i + beat) % 2 ? 1 : 3; R(x - s, y, s * 2 + 1, 1, "#ffe27a"); R(x, y - s, 1, s * 2 + 1, "#ffe27a"); R(x - 1, y, 3, 1, "#ffffff"); R(x, y - 1, 1, 3, "#ffffff"); });
+  }
   function toaster(lit) {
     const x = 177, y = 64;
     R(x, y + 1, 13, 9, "#d8d8de"); R(x + 1, y, 11, 2, "#ececf0"); R(x + 12, y + 1, 1, 9, "#a8a8b0"); R(x, y + 9, 13, 1, "#a8a8b0");
@@ -151,7 +157,7 @@ const SCENE = (() => {
       ctx.drawImage(bakerCanvas, 0, 0, 24, 32, Math.round(st.baker.x) - 24, 12 + (st.baker.bob || 0) * 2, 48, 64);
     }
     counter();
-    bowl(st.busy === "bowl"); stove(st.busy === "pan" || st.busy === "oven"); blender(st.busy === "blender"); toaster(st.busy === "toaster");
+    bowl(st.busy === "bowl"); stove(st.busy === "pan" || st.busy === "oven"); if (st.shine) sparkle(st.shine, st.beat || 0); blender(st.busy === "blender"); toaster(st.busy === "toaster");
     pantry(st.pantryOpen); fridge(st.fridgeOpen, st.busy === "freezer", st.freezerOpen);
     for (const t of st.locked || []) lockedLook(t);
   }

@@ -156,10 +156,10 @@
   <button class="btn" id="ideasClose" style="margin-top:12px">Close</button>
 </div></div>
 
-<script src="recipes.js?v=32"></script>
-<script src="kitchen.js?v=32"></script>
-<script src="icons.js?v=32"></script>
-<script src="bakers.js?v=32"></script>
+<script src="recipes.js?v=33"></script>
+<script src="kitchen.js?v=33"></script>
+<script src="icons.js?v=33"></script>
+<script src="bakers.js?v=33"></script>
 <script>
 (() => {
   const K = KITCHEN, S = SCENE, $ = id => document.getElementById(id);
@@ -291,7 +291,10 @@
     document.documentElement.style.setProperty("--px", scale + "px");
     render();
   }
-  function drawScene() { const o = open(); S.draw(cv, { baker: cur === null ? null : baker, pantryOpen, fridgeOpen, freezerOpen: freezerOpen && o.tools.has("freezer"), busy, locked: TOOLS.filter(t => !o.tools.has(t)) }); }
+  // the sparkly clean oven twinkles for the next few things they make, then it's an ordinary oven again
+  const SHINE = 5; let shine = 0, beat = 0, twinkle = null;
+  function setShine(n) { shine = Math.max(0, n); if (shine && !twinkle && !reduceMotion) twinkle = setInterval(() => { beat++; if (!document.hidden) drawScene(); }, 420); if (!shine && twinkle) { clearInterval(twinkle); twinkle = null; } drawScene(); }
+  function drawScene() { const o = open(); S.draw(cv, { shine, beat, baker: cur === null ? null : baker, pantryOpen, fridgeOpen, freezerOpen: freezerOpen && o.tools.has("freezer"), busy, locked: TOOLS.filter(t => !o.tools.has(t)) }); }
   const fs = k => Math.max(14, Math.round(k * scale)) + "px";
   function buildUI() {
     const o = open(); ui.replaceChildren();
@@ -385,12 +388,12 @@
     else { say(`${E(out)} ${N(out)}. Yum!`, "good"); sfx.made(); }
   }
   function cook(t) {
-    const ins = toolIn[t].slice(), out = K.make(t, ins);
+    const ins = toolIn[t].slice(), out = K.make(t, ins); if (shine) setShine(shine - 1);
     walk(t, true); if (sfx[t]) sfx[t]();
     busy = t; drawScene(); setTimeout(() => { busy = null; drawScene(); }, 600);
     toolIn[t] = [];
     if (!out) { ins.forEach(place); say(nudge(t, ins), "oops"); sfx.nope(); render(); return; }
-    learn(t, ins, out); place(out); discover(out, (K.sayFor || (() => null))(t, ins, out)); render();
+    learn(t, ins, out); if (K.EFFECTS.has(out)) setShine(SHINE); else place(out); discover(out, (K.sayFor || (() => null))(t, ins, out)); render();
   }
 
   // ---------- dragging things on the counter ----------
@@ -426,7 +429,7 @@
     const other = counter[to];
     if (!other) { counter[to] = d.id; counter[d.from] = null; renderCounter(); return; }
     const out = K.make("hand", [d.id, other]);
-    if (out) { learn("hand", [d.id, other], out); counter[to] = out; counter[d.from] = null; discover(out, (K.sayFor || (() => null))("hand", [d.id, other], out)); render(); return; }
+    if (out) { if (shine) setShine(shine - 1); learn("hand", [d.id, other], out); counter[to] = out; counter[d.from] = null; discover(out, (K.sayFor || (() => null))("hand", [d.id, other], out)); render(); return; }
     counter[to] = d.id; counter[d.from] = other; renderCounter();
   }
   document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
@@ -505,7 +508,7 @@
     found = new Set(store.get("found", [])); ways = {}; const w0 = store.get("ways", {});
     if (w0 && typeof w0 === "object") for (const id in w0) if (K.ITEMS[id] && Array.isArray(w0[id])) ways[id] = w0[id].filter(k => typeof k === "string");
     counter = store.get("counter", Array(SIZE).fill(null));
-    if (!Array.isArray(counter) || counter.length !== SIZE) counter = Array(SIZE).fill(null);
+    if (!Array.isArray(counter) || counter.length !== SIZE) counter = Array(SIZE).fill(null); counter = counter.map(i => K.EFFECTS.has(i) ? null : i); setShine(0);
     TOOLS.forEach(t => toolIn[t] = []); pantryOpen = fridgeOpen = freezerOpen = false;
     $("whoBtn").replaceChildren(picture(baker.id));
     say(found.size ? `Welcome back, ${bname(baker.id)}! Tap ${bname(baker.id)} to say hi.` : "Open the pantry or the fridge, tap ingredients, then drag them into the 🥣 mixing bowl.");

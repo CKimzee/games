@@ -700,6 +700,8 @@ const KITCHEN = (() => {
   const BY = new Map(RECIPES.map(([t, ins, out]) => [key(t, ins), out]));
   const make = (tool, ins) => BY.get(key(tool, ins)) || null;
   const GOALS = [...new Set(RECIPES.map(r => r[2]))].filter(i => ITEMS[i][2] !== "pantry");   // everything there is to discover
-  return { ITEMS, TOOLS, RECIPES, STORE, START, UNLOCKS, GOALS, make, key, sayFor };
+  // things that happen to the kitchen itself: they count as discoveries, but nothing lands on the counter
+  const EFFECTS = new Set(["cleanOven"]);
+  return { ITEMS, TOOLS, RECIPES, STORE, START, UNLOCKS, GOALS, EFFECTS, make, key, sayFor };
 })();
 if (typeof module !== "undefined") module.exports = KITCHEN;
