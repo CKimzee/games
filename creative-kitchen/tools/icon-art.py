@@ -998,6 +998,11 @@ def _crispy():          # a square marshmallow bar, all bumps
     return g.outline().rows()
 ART["crispyTreat"] = _crispy()
 
+# ---------------- chocolate and strawberry oatmeal ----------------
+ART["chocOatMix"] = bowl("u", "m", bits=[(x, y, "n") for x, y in [(6, 5), (9, 6), (4, 8), (11, 9), (8, 4)]] + [(x + a, y + b, c) for x, y in [(5, 6), (9, 4), (7, 8), (11, 7)] for a, b, c in [(0, 0, "b"), (1, 0, "b"), (0, 1, "b"), (1, 1, "D")]])
+ART["chocOatmeal"] = bowl("b", "D", bits=[(x, y, c) for x, y, c in [(4, 7, "l"), (5, 7, "u"), (6, 5, "u"), (7, 5, "l"), (9, 6, "u"), (10, 6, "l"), (11, 8, "u"), (7, 8, "u"), (8, 8, "l"), (8, 3, "l"), (4, 9, "l"), (9, 4, "N"), (5, 6, "N"), (10, 9, "l"), (12, 7, "l")]])
+ART["strawberryOatmeal"] = topped(ART["oatmeal"], [(5, 6.2, 1.6, 1.5, "r"), (8.5, 4.4, 1.6, 1.5, "r"), (11, 7.2, 1.6, 1.5, "r"), (7.6, 8.4, 1.5, 1.1, "r")], [(5, 6, "p"), (8, 4, "p"), (11, 7, "p"), (7, 8, "p")])
+
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
 pal = {k: PAL[k] for k in used}

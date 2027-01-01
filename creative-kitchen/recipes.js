@@ -577,7 +577,26 @@ const KITCHEN = (() => {
     ["pan", ["rice"], "puffedRice"],
     ["bowl", ["puffedRice", "marshmallow"], "crispyTreat", "🟨", "Crispy Rice Treat", "treats"],
     ["pan", ["puffedRice", "marshmallow"], "crispyTreat"],
-    ["hand", ["puffedRice", "toastedMarshmallow"], "crispyTreat"]
+    ["hand", ["puffedRice", "toastedMarshmallow"], "crispyTreat"],
+    // chocolate and strawberry oatmeal
+    ["hand", ["oats", "chocolate"], "chocOatMix", "🥣", "Chocolate Oats", "mixes"],
+    ["bowl", ["oats", "chocolate"], "chocOatMix"],
+    ["bowl", ["oats", "chocShavings"], "chocOatMix"],
+    ["pan", ["chocOatMix"], "chocOatmeal", "🍫", "Chocolate Oatmeal", "cooked"],
+    ["pan", ["chocOatMix", "milk"], "chocOatmeal"],
+    ["pan", ["chocOatMix", "water"], "chocOatmeal"],
+    ["pan", ["oats", "chocolate"], "chocOatmeal"],
+    ["pan", ["oats", "chocMilk"], "chocOatmeal"],
+    ["pan", ["oatMix", "chocolate"], "chocOatmeal"],
+    ["hand", ["oatmeal", "chocolate"], "chocOatmeal"],
+    ["hand", ["oatmeal", "chocSyrup"], "chocOatmeal"],
+    ["hand", ["oatmeal", "meltedChoc"], "chocOatmeal"],
+    ["hand", ["oatmeal", "chocShavings"], "chocOatmeal"],
+    ["bowl", ["oatmeal", "chocolate"], "chocOatmeal"],
+    ["bowl", ["oats", "meltedChoc"], "noBake"],
+    ["hand", ["oatmeal", "strawberry"], "strawberryOatmeal", "🍓", "Strawberry Oatmeal", "treats"],
+    ["hand", ["oatmeal", "strawberrySauce"], "strawberryOatmeal"],
+    ["hand", ["oatmeal", "jam"], "strawberryOatmeal"]
   ];
   // stacked scoops: every mix of the three ice creams gets its own cone ("cone_vs" is vanilla and strawberry), whatever order they're stacked in
   const ICE = { v: ["iceCream", "Vanilla"], s: ["strawberryIce", "Strawberry"], c: ["chocIce", "Chocolate"] }, CONES = [], mixed = m => "cone_" + [...m].sort((a, b) => "vsc".indexOf(a) - "vsc".indexOf(b)).join("");
