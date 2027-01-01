@@ -17,8 +17,9 @@
     font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
   header { display: flex; align-items: center; gap: 8px; padding: 6px 10px; }
-  header h1 { margin: 0; font-size: 21px; flex: 1; text-align: center; white-space: nowrap; }
+  header h1 { margin: 0; font-size: 21px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: center; white-space: nowrap; }
   @media (max-width: 430px) { header h1 { font-size: 17px; } #count { font-size: 12px; } }
+  @media (max-width: 380px) { header { gap: 5px; padding: 6px; } header h1 { font-size: 14px; } #count { font-size: 11px; padding: 3px 7px; } header .icon-btn { width: 40px; height: 40px; flex: none; } }
   .btn { font: inherit; font-weight: 800; font-size: 16px; color: var(--ink); background: var(--cream); border: 3px solid #d9a66b; border-radius: 14px; padding: 6px 12px; cursor: pointer; }
   .btn:disabled { opacity: 0.45; }
   .icon-btn { width: 46px; height: 46px; padding: 0; font-size: 22px; }
@@ -60,8 +61,14 @@
   .card h3 { margin: 0 0 8px; font-size: 22px; }
   .grp { margin: 10px 0 4px; font-weight: 800; }
   .found { display: flex; flex-wrap: wrap; gap: 6px; }
-  .found span { background: #fff; border-radius: 10px; padding: 4px 8px; font-size: 15px; }
+  .found button { font: inherit; color: inherit; border: 0; cursor: pointer; text-align: left; box-shadow: 0 2px 0 #e3c9a0; } .found button img.px { width: 1.4em; height: 1.4em; display: inline-block; vertical-align: -0.35em; }
+  .found span, .found button { background: #fff; border-radius: 10px; padding: 4px 8px; font-size: 15px; }
   .found span.q { color: #b9a58c; }
+  .note { font-size: 15px; font-weight: 600; opacity: .85; margin: 8px 0; }
+  #recipe { z-index: 42; } #recipeBody { text-align: center; } #recipeBody i { font-style: normal; font-size: 40px; line-height: 1; display: block; } #recipeBody i img { width: 56px; height: 56px; image-rendering: pixelated; display: block; margin: 0 auto; } #recipeBody i.big { font-size: 90px; } #recipeBody i.big img { width: 112px; height: 112px; } #recipeBody h3 { margin: 6px 0 10px; }
+  .way { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0; background: rgba(255,255,255,.55); border-radius: 16px; padding: 10px 6px; } .way > b { font-size: 22px; flex: none; }
+  .ing { font: inherit; color: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; background: #fff; border: 0; border-radius: 12px; padding: 8px 4px; flex: 1 1 0; min-width: 0; max-width: 130px; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; box-shadow: 0 2px 0 #e3c9a0; } .ing.tool { flex: .8 1 0; background: none; box-shadow: none; cursor: default; }
+  #recipeBtns { display: flex; gap: 10px; justify-content: center; margin-top: 12px; } @media (max-width: 420px) { .way { gap: 3px; padding: 8px 4px; } .way > b { font-size: 17px; } .ing { font-size: 12px; padding: 8px 1px; letter-spacing: -.2px; } #recipeBody i img { width: 44px; height: 44px; } } @media (max-width: 350px) { .ing { font-size: 10.5px; } }
   .idea { background: #fff; border-radius: 14px; padding: 10px 12px; margin: 6px 0; font-size: 16px; line-height: 1.4; }
   #right { display: contents; }
   /* phones held sideways: kitchen on the left, counter on the right */
@@ -135,8 +142,12 @@
 </div></div>
 
 <div class="overlay" id="book"><div class="card">
-  <h3>📖 Discoveries</h3><div id="bookList"></div>
+  <h3>📖 Discoveries</h3><div class="note">Tap anything you've found to see how it's made.</div><div id="bookList"></div>
   <button class="btn" id="bookClose" style="margin-top:12px">Close</button>
+</div></div>
+<div class="overlay" id="recipe"><div class="card">
+  <div id="recipeBody"></div>
+  <div id="recipeBtns"><button class="btn" id="recipeBack">⬅ Back</button><button class="btn" id="recipeClose">📖 Book</button></div>
 </div></div>
 <div class="overlay" id="ideas"><div class="card">
   <h3>📋 Order board</h3>
@@ -145,16 +156,16 @@
   <button class="btn" id="ideasClose" style="margin-top:12px">Close</button>
 </div></div>
 
-<script src="recipes.js?v=27"></script>
-<script src="kitchen.js?v=27"></script>
-<script src="icons.js?v=27"></script>
-<script src="bakers.js?v=27"></script>
+<script src="recipes.js?v=28"></script>
+<script src="kitchen.js?v=28"></script>
+<script src="icons.js?v=28"></script>
+<script src="bakers.js?v=28"></script>
 <script>
 (() => {
   const K = KITCHEN, S = SCENE, $ = id => document.getElementById(id);
   // Each kitchen (one per baker, up to 4 on a device) keeps its own discoveries under "ck:p0:", "ck:p1:" ...;
   // the list of kitchens, the recently deleted ones and the sound setting are shared. Kitchens are picked by baker, never by typing.
-  const SHARED = new Set(["profiles", "trash", "sound"]), PKEYS = ["found", "counter"];
+  const SHARED = new Set(["profiles", "trash", "sound"]), PKEYS = ["found", "counter", "ways"];
   let cur = null;
   const slotKey = k => SHARED.has(k) || cur === null ? "ck:" + k : `ck:p${cur}:${k}`;
   const store = { get(k, d) { try { const v = localStorage.getItem(slotKey(k)); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -179,7 +190,10 @@
     else el.textContent = E(id);
   }
   const say = (t, cls) => { $("say").textContent = t; $("say").className = cls || ""; };
-  const save = () => { if (cur === null) return; store.set("found", [...found]); store.set("counter", counter); };
+  const save = () => { if (cur === null) return; store.set("found", [...found]); store.set("counter", counter); store.set("ways", ways); };
+  // how each thing has been made in this kitchen: item id -> the recipe keys used, for the book
+  let ways = {};
+  function learn(t, ins, out) { const k = K.key(t, ins), w = ways[out] || (ways[out] = []); if (!w.includes(k)) w.push(k); }
   function open() {
     const pantry = new Set(K.START.pantry), tools = new Set(K.START.tools);
     for (const u of K.UNLOCKS) if (found.size >= u.at) { (u.pantry || []).forEach(x => pantry.add(x)); (u.tools || []).forEach(x => tools.add(x)); }
@@ -376,7 +390,7 @@
     busy = t; drawScene(); setTimeout(() => { busy = null; drawScene(); }, 600);
     toolIn[t] = [];
     if (!out) { ins.forEach(place); say(nudge(t, ins), "oops"); sfx.nope(); render(); return; }
-    place(out); discover(out, (K.sayFor || (() => null))(t, ins, out)); render();
+    learn(t, ins, out); place(out); discover(out, (K.sayFor || (() => null))(t, ins, out)); render();
   }
 
   // ---------- dragging things on the counter ----------
@@ -412,7 +426,7 @@
     const other = counter[to];
     if (!other) { counter[to] = d.id; counter[d.from] = null; renderCounter(); return; }
     const out = K.make("hand", [d.id, other]);
-    if (out) { counter[to] = out; counter[d.from] = null; discover(out, (K.sayFor || (() => null))("hand", [d.id, other], out)); render(); return; }
+    if (out) { learn("hand", [d.id, other], out); counter[to] = out; counter[d.from] = null; discover(out, (K.sayFor || (() => null))("hand", [d.id, other], out)); render(); return; }
     counter[to] = d.id; counter[d.from] = other; renderCounter();
   }
   document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
@@ -425,11 +439,37 @@
       const ids = Object.keys(K.ITEMS).filter(i => K.ITEMS[i][2] === g);
       const h = document.createElement("div"); h.className = "grp"; h.textContent = `${label}: ${ids.filter(i => found.has(i)).length} of ${ids.length}`;
       const f = document.createElement("div"); f.className = "found";
-      ids.forEach(i => { const s = document.createElement("span"); if (found.has(i)) { face(s, i); s.append(" " + N(i)); } else { s.textContent = "❔ ???"; s.className = "q"; } f.appendChild(s); });
+      ids.forEach(i => { const s = document.createElement(found.has(i) ? "button" : "span"); if (found.has(i)) { face(s, i); s.append(" " + N(i)); s.onclick = () => openRecipe(i, true); } else { s.textContent = "❔ ???"; s.className = "q"; } f.appendChild(s); });
       box.append(h, f);
     });
     $("book").classList.add("show");
   };
+  // one page of the book: how something is made, in pictures. Tap an ingredient to see how that is made.
+  let trail = [];
+  const pic = (id, big) => { const e = document.createElement("i"); if (big) e.className = "big"; face(e, id); return e; };
+  function tile(id) { const b = document.createElement("button"); b.className = "ing"; b.append(pic(id), N(id)); b.onclick = () => openRecipe(id); return b; }
+  function waysFor(id) {   // the ways made here; for things found before the book kept track, the first way this kitchen could have done it
+    const all = K.RECIPES.filter(r => r[2] === id), mine = ways[id] || [], known = mine.map(k => all.find(r => K.key(r[0], r[1]) === k)).filter(Boolean);
+    if (known.length) return { all, show: known };
+    const o = open(), have = i => found.has(i) || [...o.pantry].includes(i) || K.ITEMS[i][2] === "pantry", one = all.find(r => r[1].every(have)) || all[0];
+    return { all, show: one ? [one] : [] };
+  }
+  function openRecipe(id, first) {
+    if (first) trail = []; trail.push(id);
+    const box = $("recipeBody"), h = document.createElement("h3"), base = K.ITEMS[id][2] === "pantry"; box.replaceChildren(); h.textContent = N(id); box.append(pic(id, true), h);
+    const note = t => { const d = document.createElement("div"); d.className = "note"; d.textContent = t; box.append(d); };
+    const { all, show } = waysFor(id), list = base && !(ways[id] || []).length ? [] : show;
+    if (base && K.STORE[id]) note(`You'll find this in the ${{ pantry: "pantry", fridge: "fridge", freezer: "freezer", spices: "spice shelf" }[K.STORE[id]] || "kitchen"}.`);
+    list.forEach(([t, ins]) => {
+      const row = document.createElement("div"); row.className = "way"; row.append(tile(ins[0]));
+      if (ins[1]) { const p = document.createElement("b"); p.textContent = "+"; row.append(p, tile(ins[1])); }
+      const a = document.createElement("b"), tool = document.createElement("span"); a.textContent = "➜"; tool.className = "ing tool"; tool.append(pic("tool_" + t), K.TOOLS[t][1]); row.append(a, tool); box.append(row);
+    });
+    const more = all.length - list.length; if (!base && more > 0) note(more > 9 ? "✨ There are lots more ways to make this!" : more === 1 ? "✨ There's 1 more way to make this. Can you find it?" : `✨ There are ${more} more ways to make this. Can you find them?`);
+    $("recipeBack").style.display = trail.length > 1 ? "" : "none"; $("recipe").classList.add("show"); $("recipe").scrollTop = 0;
+  }
+  $("recipeBack").onclick = () => { trail.pop(); openRecipe(trail.pop()); };
+  $("recipeClose").onclick = () => $("recipe").classList.remove("show");
   $("bookClose").onclick = () => $("book").classList.remove("show");
   function openIdeas() {
     const o = open(), have = new Set([...o.pantry, ...found]);
@@ -462,7 +502,9 @@
   const show = id => $(id).classList.add("show"), hide = id => $(id).classList.remove("show");
   function loadProfile(i) {
     cur = i; baker.id = profiles[i].baker; baker.x = baker.target = S.SPOT.home;
-    found = new Set(store.get("found", [])); counter = store.get("counter", Array(SIZE).fill(null));
+    found = new Set(store.get("found", [])); ways = {}; const w0 = store.get("ways", {});
+    if (w0 && typeof w0 === "object") for (const id in w0) if (K.ITEMS[id] && Array.isArray(w0[id])) ways[id] = w0[id].filter(k => typeof k === "string");
+    counter = store.get("counter", Array(SIZE).fill(null));
     if (!Array.isArray(counter) || counter.length !== SIZE) counter = Array(SIZE).fill(null);
     TOOLS.forEach(t => toolIn[t] = []); pantryOpen = fridgeOpen = freezerOpen = false;
     $("whoBtn").replaceChildren(picture(baker.id));
