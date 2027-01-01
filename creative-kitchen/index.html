@@ -156,10 +156,10 @@
   <button class="btn" id="ideasClose" style="margin-top:12px">Close</button>
 </div></div>
 
-<script src="recipes.js?v=30"></script>
-<script src="kitchen.js?v=30"></script>
-<script src="icons.js?v=30"></script>
-<script src="bakers.js?v=30"></script>
+<script src="recipes.js?v=31"></script>
+<script src="kitchen.js?v=31"></script>
+<script src="icons.js?v=31"></script>
+<script src="bakers.js?v=31"></script>
 <script>
 (() => {
   const K = KITCHEN, S = SCENE, $ = id => document.getElementById(id);
@@ -306,7 +306,7 @@
         if (name === "pantry") { const d2 = document.createElement("button"); d2.className = "shut"; d2.setAttribute("aria-label", "Close the pantry"); placeBox(d2, { x: S.BOX.pantry.x + S.BOX.pantry.w, y: S.BOX.pantry.y, w: 7, h: S.BOX.pantry.h }); d2.onclick = shut; ui.appendChild(d2); }
         // what's inside: two to a shelf
         const items = Object.keys(K.STORE).filter(i => K.STORE[i] === name && o.pantry.has(i)), inb = S.BOX[inside];
-        const [rows, cols] = name === "pantry" ? [4, 2] : [3, 3], rowH = inb.h / rows, colW = inb.w / cols, sz = Math.min(17, rowH - 5, colW - 2);
+        const [rows, cols] = name === "pantry" ? [4, 2] : [4, 3], rowH = inb.h / rows, colW = inb.w / cols, sz = Math.min(17, rowH - 5, colW - 2);
         items.forEach((it, k) => {
           const r = Math.floor(k / cols), c = k % cols, b = document.createElement("button"); b.className = "item"; face(b, it); b.title = N(it); b.setAttribute("aria-label", N(it));
           placeBox(b, { x: inb.x + c * colW + (colW - sz) / 2, y: inb.y + r * rowH + (rowH - sz) / 2 - 1, w: sz, h: sz }); b.style.fontSize = fs(sz * 0.62);

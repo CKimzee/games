@@ -47,7 +47,7 @@ const KITCHEN = (() => {
     strawberrySundae: ["🍨", "Strawberry Sundae", "treats"], fancyCupcake: ["🧁", "Fancy Cupcake", "treats"], cookiesCream: ["🍨", "Cookies and Cream", "treats"], fancyPancakes: ["🥞", "Snowy Pancakes", "treats"],
     snow: ["❄️", "Snow", "frozen"], snowCone: ["🍧", "Snow Cone", "treats"],
     // silly surprises: things that go a little wrong (or right) when you try something funny
-    water: ["💧", "Puddle of Water", "silly"], burnt: ["⚫", "Burnt Crumbs", "silly"], meltedIceCream: ["🫠", "Ice Cream Puddle", "silly"], eggshellShake: ["🤢", "Crunchy Egg Smoothie", "silly"],
+    tapWater: ["💧", "Water", "pantry"], water: ["💧", "Puddle of Water", "silly"], burnt: ["⚫", "Burnt Crumbs", "silly"], meltedIceCream: ["🫠", "Ice Cream Puddle", "silly"], eggshellShake: ["🤢", "Crunchy Egg Smoothie", "silly"],
     butterSplat: ["💥", "Butter Splatter", "silly"], frozenEgg: ["🥶", "Frozen Fried Egg", "silly"], playDough: ["🟢", "Play Dough", "silly"], bananaMush: ["🍼", "Banana Mush", "silly"],
     iceCreamSoup: ["🥣", "Ice Cream Soup", "silly"], milkIce: ["🧊", "Milk Ice Cube", "silly"], trifle: ["🍨", "Trifle", "treats"], jamTart: ["🥧", "Jam Tart", "treats"]
   };
@@ -176,14 +176,14 @@ const KITCHEN = (() => {
   ];
   // where each base ingredient is kept (more storage, like a fruit bowl or spice rack, can join later)
   const STORE = { flour: "pantry", sugar: "pantry", chocolate: "pantry", banana: "pantry", bread: "pantry", oats: "pantry", rice: "pantry", peanutButter: "pantry",
-    egg: "fridge", butter: "fridge", milk: "fridge", strawberry: "fridge", apple: "fridge", lemon: "fridge", blueberry: "fridge", yogurt: "fridge", cheese: "fridge",
+    egg: "fridge", butter: "fridge", milk: "fridge", strawberry: "fridge", apple: "fridge", lemon: "fridge", blueberry: "fridge", yogurt: "fridge", cheese: "fridge", tapWater: "fridge",
     ice: "freezer", cinnamon: "spices", vanilla: "spices", sprinkles: "spices", honey: "spices" };
   // the kitchen opens up as you discover things: start small so the first choices aren't overwhelming
   const START = { pantry: ["flour", "egg", "sugar", "butter"], tools: ["hand", "bowl", "oven"] };
   const UNLOCKS = [
     { at: 3,  pantry: ["milk"], tools: ["pan"], say: "Milk arrived, and the stove is on!" },
     { at: 7,  pantry: ["strawberry"], tools: ["freezer"], say: "Fresh strawberries, and the freezer is cold!" },
-    { at: 12, pantry: ["chocolate", "ice"], tools: ["blender"], say: "Chocolate, ice, and a blender!" },
+    { at: 12, pantry: ["chocolate", "ice", "tapWater"], tools: ["blender"], say: "Chocolate, ice, water, and a blender!" },
     { at: 18, pantry: ["banana", "bread", "rice"], tools: ["toaster"], say: "Bananas, bread, rice, and a toaster!" },
     { at: 26, pantry: ["apple", "cinnamon", "cheese"], say: "Apples, cheese, and cinnamon on the spice shelf!" },
     { at: 36, pantry: ["blueberry", "honey", "oats"], say: "Blueberries, honey, and oats!" },
@@ -596,7 +596,18 @@ const KITCHEN = (() => {
     ["bowl", ["oats", "meltedChoc"], "noBake"],
     ["hand", ["oatmeal", "strawberry"], "strawberryOatmeal", "🍓", "Strawberry Oatmeal", "treats"],
     ["hand", ["oatmeal", "strawberrySauce"], "strawberryOatmeal"],
-    ["hand", ["oatmeal", "jam"], "strawberryOatmeal"]
+    ["hand", ["oatmeal", "jam"], "strawberryOatmeal"],
+    // things to do with no-bake cookies
+    ["hand", ["noBake", "peanutButter"], "pbNoBake", "🥜", "Peanut Butter No-Bake Cookie", "treats"],
+    ["hand", ["noBake", "sprinkles"], "sprinkleNoBake", "🍪", "Sprinkle No-Bake Cookie", "treats"],
+    ["freezer", ["noBake"], "oatFudge", "🍫", "Chocolate Oat Fudge", "frozen"],
+    ["oven", ["noBake"], "oopsNoBake", "🫠", "Oops, You Baked It!", "silly"],
+    ["hand", ["noBake", "milk"], "milkAndCookies"],
+    ["hand", ["noBake", "iceCream"], "iceCreamSandwich"],
+    ["hand", ["noBake", "noBake"], "cookieStack"],
+    ["hand", ["noBake", "toastedMarshmallow"], "smore"],
+    ["blender", ["noBake"], "cookieCrumbs"],
+    ["blender", ["noBake", "iceCream"], "cookieShake"]
   ];
   // stacked scoops: every mix of the three ice creams gets its own cone ("cone_vs" is vanilla and strawberry), whatever order they're stacked in
   const ICE = { v: ["iceCream", "Vanilla"], s: ["strawberryIce", "Strawberry"], c: ["chocIce", "Chocolate"] }, CONES = [], mixed = m => "cone_" + [...m].sort((a, b) => "vsc".indexOf(a) - "vsc".indexOf(b)).join("");
@@ -610,12 +621,14 @@ const KITCHEN = (() => {
   for (const [t, ins, id, e, n, g] of MORE) { if (!ITEMS[id]) ITEMS[id] = [e, n, g]; RECIPES.push([t, ins, id]); }
   // anything already baked that goes back in the oven alone comes out burnt
   for (const id of Object.keys(ITEMS)) if (ITEMS[id][2] === "baked") RECIPES.push(["oven", [id], "burnt"]);
-  const key = (tool, ins) => tool + ":" + ins.slice().sort().join("+");
+  // water is water: the fridge pitcher (tapWater) and a melted puddle (water) work the same in every recipe. Pages and hints show the pitcher.
+  for (const r of RECIPES) r[1] = r[1].map(i => i === "water" ? "tapWater" : i);
+  const key = (tool, ins) => tool + ":" + ins.map(i => i === "tapWater" ? "water" : i).sort().join("+");
   // special things to say when something funny happens (by tool and what went in)
   const SAY = {
     "oven:ice": "The ice melted! Now it's just a puddle.",
     "pan:ice": "Sizzle! The ice melted into a puddle.",
-    "freezer:water": "The puddle froze back into ice!",
+    "freezer:water": "The water froze into ice!",
     "bowl:flour+water": "You made play dough! Fun to squish, not to eat.",
     "oven:iceCream": "Oh no, the ice cream melted into a puddle!",
     "pan:iceCream": "Ice cream soup! Warm, drippy and a little silly.",
@@ -653,6 +666,7 @@ const KITCHEN = (() => {
     "hand:chocPudding+cookieCrumbs": "A dirt cup! Gummy worms not included.",
     "freezer:egg": "Brrr! That egg is frozen solid.",
     "toaster:chocolate": "Uh oh, it's erupting!",
+    "oven:noBake": "It melted into a puddle! They're called NO-bake cookies for a reason!",
     "toaster:rice": "Pop! Pop! Poppity pop! The rice puffed up!",
     "pan:rice": "Pop! Pop! Poppity pop! The rice puffed up!",
     "hand:snow+snow": "You built a snowman! In the kitchen!",

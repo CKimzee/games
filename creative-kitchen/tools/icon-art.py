@@ -1003,6 +1003,30 @@ ART["chocOatMix"] = bowl("u", "m", bits=[(x, y, "n") for x, y in [(6, 5), (9, 6)
 ART["chocOatmeal"] = bowl("b", "D", bits=[(x, y, c) for x, y, c in [(4, 7, "l"), (5, 7, "u"), (6, 5, "u"), (7, 5, "l"), (9, 6, "u"), (10, 6, "l"), (11, 8, "u"), (7, 8, "u"), (8, 8, "l"), (8, 3, "l"), (4, 9, "l"), (9, 4, "N"), (5, 6, "N"), (10, 9, "l"), (12, 7, "l")]])
 ART["strawberryOatmeal"] = topped(ART["oatmeal"], [(5, 6.2, 1.6, 1.5, "r"), (8.5, 4.4, 1.6, 1.5, "r"), (11, 7.2, 1.6, 1.5, "r"), (7.6, 8.4, 1.5, 1.1, "r")], [(5, 6, "p"), (8, 4, "p"), (11, 7, "p"), (7, 8, "p")])
 
+# ---------------- a pitcher of water for the fridge ----------------
+ART["tapWater"] = ["................", "...kkkkkkkk.....", "..kiiiiiiiik....", "...kigiiiigkkk..", "...kiiiiiigkkik.", "...kwggggggk.kk.", "...kwxxxxxXk.kk.", "..kwxxxxxxxXkik.", "..kwxixxxxxXkk..", "..kwxixxxxxXk...",
+                   "..kwxxxxxxxXk...", "..kwxxxxixxXk...", "..kwxxxxxxxXk...", "..kXXXXXXXXXk...", "...kkkkkkkkk....", "................"]
+
+# ---------------- things to do with no-bake cookies ----------------
+ART["pbNoBake"] = topped(ART["noBake"], [(7, 5.6, 3.4, 1.9, "n")], [(x, y, c) for x, y, c in [(4, 7, "n"), (4, 8, "n"), (7, 8, "n"), (7, 9, "n"), (10, 7, "n"), (10, 8, "n"), (10, 9, "N"), (6, 5, "C"), (7, 5, "C"), (9, 6, "N"), (8, 7, "N")]])
+ART["sprinkleNoBake"] = topped(ART["noBake"], (), [(x, y, c) for x, y, c in [(6, 4, "p"), (7, 4, "p"), (5, 6, "y"), (8, 6, "x"), (8, 7, "x"), (10, 6, "G"), (4, 8, "G"), (4, 9, "G"), (6, 8, "w"), (7, 8, "w"), (10, 8, "y"), (11, 8, "y"), (3, 10, "x"), (6, 11, "p"), (8, 10, "r"), (8, 11, "r"), (11, 10, "p"), (5, 10, "y")]])
+def _fudge():           # a frosty block of chocolate oat fudge with a corner piece cut off
+    g = G(); g.poly([(1, 6), (5, 3), (12, 3), (9, 6)], "N"); g.rect(1, 6, 8, 11, "b"); g.poly([(9, 6), (12, 3), (12, 8), (9, 11.5)], "D")
+    for x, y in [(3, 7), (6, 9), (2, 10), (7, 7), (6, 4), (9, 4), (4, 5)]: g.px(x, y, "u")
+    for x, y in [(1, 6), (3, 6), (4, 6), (7, 6), (5, 3), (8, 3), (11, 3), (1, 7), (8, 11)]: g.px(x, y, "i")
+    g.outline(); g.rect(9, 9, 15, 14, "k"); g.rect(10, 10, 13, 13, "b"); g.rect(14, 10, 14, 13, "D"); g.rect(10, 10, 13, 10, "N"); g.px(11, 12, "u"); g.px(13, 11, "u"); g.px(10, 10, "i"); g.px(12, 10, "i")
+    return g.rows()
+ART["oatFudge"] = _fudge()
+def _oops():            # cookies melted flat all over a baking tray
+    g = G(); g.poly([(3, 4), (13, 4), (15.5, 12), (.5, 12)], "e"); g.rect(1, 12, 14, 12, "z"); g.rect(3, 4, 12, 4, "w"); g.rect(6, 2, 9, 3, "z")
+    for cx, cy, rx, ry in [(5.6, 6.6, 2.4, 1.4), (10.6, 6.4, 2, 1.2), (4.6, 9.8, 2.6, 1.5), (10.4, 9.6, 3.2, 1.7), (7.8, 8, 1.8, 1)]: g.ell(cx, cy, rx, ry, "b")
+    for x, y in [(5, 6), (10, 6), (4, 9), (9, 9), (12, 10), (7, 8)]: g.px(x, y, "u")
+    for x, y in [(6, 6), (11, 9), (5, 10)]: g.px(x, y, "N")
+    for y in (12, 13): g.px(11, y, "b")
+    g.px(4, 12, "b")
+    return g.outline().rows()
+ART["oopsNoBake"] = _oops()
+
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
 pal = {k: PAL[k] for k in used}
