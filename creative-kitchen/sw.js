@@ -1,7 +1,7 @@
 // Keeps Creative Kitchen working offline. Bump VERSION whenever you upload new files.
-const VERSION = "creative-kitchen-v31";
+const VERSION = "creative-kitchen-v32";
 const PREFIX = "creative-kitchen-v"; // all games share one site, so only clear this game's own old copies
-const FILES = ["./", "index.html", "recipes.js?v=31", "kitchen.js?v=31", "icons.js?v=31", "bakers.js?v=31", "manifest.json?v=2", "icon-180.png?v=2", "icon-192.png?v=2", "icon-512.png?v=2", "icon-maskable-512.png?v=2"];
+const FILES = ["./", "index.html", "recipes.js?v=32", "kitchen.js?v=32", "icons.js?v=32", "bakers.js?v=32", "manifest.json?v=2", "icon-180.png?v=2", "icon-192.png?v=2", "icon-512.png?v=2", "icon-maskable-512.png?v=2"];
 
 // Moving to www.kimzeegames.com: a copy installed from the old github.io address deletes its offline copy and
 // steps aside, so the game loads from the web, where GitHub forwards it to the new address.

@@ -1027,6 +1027,22 @@ def _oops():            # cookies melted flat all over a baking tray
     return g.outline().rows()
 ART["oopsNoBake"] = _oops()
 
+# ---------------- silly things to do with water ----------------
+ART["steam"] = ["..........kkk...", ".........kiiik..", ".........kiigk..", "....kkk...kkk...", "...kwiik........", "..kwiiigk.kkkk..", "..kiiiigkkwiiik.", "...kiigkkwiiiigk", "....kkk.kiiiiigk", "..kkkkk.kiiiiggk",
+                ".kwwiiikkkiiggk.", "kwwiiiiigkkkkk..", "kwiiiiiigk......", "kiiiiiiggk......", ".kiiiggggk......", "..kkkkkkk......."]   # puffs getting smaller as they float up
+def _cleanoven():       # an oven so clean it twinkles
+    g = G(); g.rect(1, 3, 12, 14, "w"); g.rect(1, 3, 12, 5, "h"); [g.px(x, 4, "r") for x in (3, 6, 9)]; g.rect(2, 7, 11, 12, "k"); g.rect(3, 8, 10, 11, "g"); g.rect(1, 14, 12, 14, "h")
+    for i in range(3): g.px(4 + i, 10 - i, "w"); g.px(7 + i, 11 - i, "w")
+    g.outline()
+    for cx, cy, n in [(13, 3, 2), (2, 12, 1), (9, 9, 1)]:
+        for i in range(-n, n + 1): g.px(cx + i, cy, "y"); g.px(cx, cy + i, "y")
+        g.px(cx, cy, "w")
+    return g.rows()
+ART["cleanOven"] = _cleanoven()
+ART["blendedWater"] = ["..........krrk..", ".........krkk...", "....kkkkkrk.....", "...kwwiwwrwk....", "..kwiwwwwrwwk...", "..kkkkkkkkkkk...", "..kigggggrgXk...", "..kwxxxxxrxXk...", "..kwxixxxrxXk...",
+                       "...kxxxxixXk....", "...kxixxxxXk....", "...kxxxxxxXk....", "...kxxxixxXk....", "....kxxxxXk.....", "....kXXXXXk.....", ".....kkkkk......"]   # foam on top and a straw, very fancy for water
+
+
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
 pal = {k: PAL[k] for k in used}

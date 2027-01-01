@@ -607,7 +607,15 @@ const KITCHEN = (() => {
     ["hand", ["noBake", "noBake"], "cookieStack"],
     ["hand", ["noBake", "toastedMarshmallow"], "smore"],
     ["blender", ["noBake"], "cookieCrumbs"],
-    ["blender", ["noBake", "iceCream"], "cookieShake"]
+    ["blender", ["noBake", "iceCream"], "cookieShake"],
+    // water all by itself
+    ["pan", ["water"], "steam", "♨️", "Steam", "silly"],
+    ["oven", ["water"], "cleanOven", "✨", "Sparkly Clean Oven", "silly"],
+    ["blender", ["water"], "blendedWater", "💦", "Blended Water", "silly"],
+    ["blender", ["blendedWater"], "blendedWater"],
+    ["freezer", ["blendedWater"], "ice"],
+    ["freezer", ["steam"], "ice"],
+    ["pan", ["blendedWater"], "steam"]
   ];
   // stacked scoops: every mix of the three ice creams gets its own cone ("cone_vs" is vanilla and strawberry), whatever order they're stacked in
   const ICE = { v: ["iceCream", "Vanilla"], s: ["strawberryIce", "Strawberry"], c: ["chocIce", "Chocolate"] }, CONES = [], mixed = m => "cone_" + [...m].sort((a, b) => "vsc".indexOf(a) - "vsc".indexOf(b)).join("");
@@ -666,6 +674,13 @@ const KITCHEN = (() => {
     "hand:chocPudding+cookieCrumbs": "A dirt cup! Gummy worms not included.",
     "freezer:egg": "Brrr! That egg is frozen solid.",
     "toaster:chocolate": "Uh oh, it's erupting!",
+    "pan:water": "Hisssss! The water turned into steam!",
+    "pan:blendedWater": "Hisssss! The water turned into steam!",
+    "freezer:steam": "Brrr! The steam froze into ice. It's all still water!",
+    "freezer:blendedWater": "It froze into ice. It was water all along!",
+    "oven:water": "Scrub, scrub! The water made the oven sparkly clean!",
+    "blender:water": "Mmm, blended water! It tastes just like… water. Yum!",
+    "blender:blendedWater": "You blended it again! Now it's extra blended. Still water!",
     "oven:noBake": "It melted into a puddle! They're called NO-bake cookies for a reason!",
     "toaster:rice": "Pop! Pop! Poppity pop! The rice puffed up!",
     "pan:rice": "Pop! Pop! Poppity pop! The rice puffed up!",
