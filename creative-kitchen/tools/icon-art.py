@@ -888,6 +888,50 @@ ART["syrupWaffle"] = topped(WAFFLE, [(8, 7.5, 4.2, 2.9, "J")], [(5, 10, "J"), (5
 ART["syrupFrenchToast"] = topped(ART["frenchToast"], [(8, 7, 4.6, 2.4, "J")], [(4, 9, "J"), (4, 10, "J"), (4, 11, "J"), (8, 10, "J"), (11, 9, "J"), (11, 10, "J"), (11, 11, "J"), (11, 12, "J"), (5, 6, "j"), (6, 6, "j"), (4, 7, "j"), (8, 9, "J")])
 ART["chocSnowCone"] = snowcone("b", "D")
 
+# ---------------- New Year batch ----------------
+DOUBLE = ["......kkkk......", ".....kffffk.....", "....kfwffffk....", "....kffffffk....", "....kffffcck....", "...kkkffcckkk...", "...kppkkkkppk...", "...kpwppppPPk...", "...kppppppPPk...",
+          "...kkppppPPkk...", "...knkkkkkknk...", "....kNnnNnnk....", "....knnNnnNk....", ".....kNnnNk.....", "......knNk......", ".......kk......."]
+TRIPLE = ["......kkkk......", ".....kfwffk.....", ".....kffcck.....", "....kkkffkkk....", "....kppkkppk....", "....kpwppPPk....", "...kkkppPPkkk...", "...kbbkkkkbbk...", "...kbNbbbbDDk...",
+          "...kbbbbbDDDk...", "...kkkkkkkkkk...", "....kNnnNnnk....", "....knnNnnNk....", ".....kNnnNk.....", "......knNk......", ".......kk......."]
+def _fancycocoa():
+    g = from_rows(mug("b", "d", steam=False)); g.ell(6.5, 5, 4.8, 2, "k"); g.ell(6.5, 3.4, 3.6, 2.2, "k"); g.ell(6.5, 5, 4, 1.4, "w"); g.ell(6.5, 3.4, 2.7, 1.6, "w"); g.rect(6, 1, 7, 2, "w"); g.px(8, 4, "h"); g.px(9, 5, "h"); g.px(4, 5, "h")
+    for x, y in [(5, 3), (7, 2), (8, 3), (6, 5), (9, 4)]: g.px(x, y, "b")
+    return g.outline().rows()
+ART["fancyCocoa"] = _fancycocoa(); 
+# one cone for every mix of flavors: v vanilla, s strawberry, c chocolate (main color, shine, shadow); ids match recipes.js
+SCOOP = {"v": "fwc", "s": "pwP", "c": "bND"}
+def cone(rows, starts, flavors):
+    out = []
+    for y, r in enumerate(rows):
+        i = sum(y >= b for b in starts) - 1
+        if y >= 10: out.append(r); continue
+        out.append("".join(SCOOP[flavors[i]][0 if c in "fpb" else 1 if c in "wN" else 2] if c in "fpbwNcPD" else c for c in r))
+    return out
+MIX2 = [a + b for i, a in enumerate("vsc") for b in "vsc"[i:]]; MIX3 = [a + b for i, a in enumerate("vsc") for b in MIX2 if b[0] in "vsc"[i:]]
+for m in MIX2: ART["cone_" + m] = cone(DOUBLE, [0, 6], m)
+for m in MIX3: ART["cone_" + m] = cone(TRIPLE, [0, 4, 7], m)
+ART["chipPancakes"] = topped(BARE_PANCAKES, (), [(x, y, "d") for x, y in [(3, 6), (6, 6), (9, 6), (12, 6), (2, 9), (5, 10), (8, 9), (11, 10), (4, 7), (10, 7)]] + [(5, 4, "b"), (6, 4, "d"), (9, 4, "b"), (10, 4, "d")])
+ART["confettiPancakes"] = topped(BARE_PANCAKES, [(8, 4.4, 3.6, 1.2, "w")], [(x, y, c) for x, y, c in [(6, 4, "r"), (8, 4, "x"), (10, 4, "G"), (3, 6, "r"), (5, 6, "x"), (8, 6, "y"), (10, 6, "p"), (12, 6, "G"), (2, 9, "p"), (5, 9, "y"), (8, 10, "r"), (11, 9, "x"), (4, 7, "G"), (13, 10, "y")]])
+def _alamode():
+    g = from_rows(["................"] * 3 + ART["applePie"][2:-1]); g.ell(8, 4.4, 4.2, 3.6, "k"); g.ell(8, 4.4, 3.3, 2.8, "f"); g.px(6, 3, "w"); g.px(7, 3, "w"); g.px(10, 5, "c"); g.px(9, 6, "c"); g.rect(5, 7, 6, 7, "f"); g.px(9, 7, "f"); g.px(9, 8, "f"); g.px(5, 8, "f")
+    return g.outline().rows()
+ART["pieALaMode"] = _alamode()
+ART["blueberryLemonade"] = topped(tumbler("V", "v", ice=True, rim=("y", "Y")), (), [(6, 12, "X"), (7, 12, "X"), (6, 13, "B"), (7, 13, "X"), (9, 12, "X"), (10, 12, "X"), (9, 13, "B"), (10, 13, "X")])
+def _cloud():
+    g = from_rows(WAFFLE)
+    for cx, cy, rx, ry in [(5.6, 7.4, 2.6, 2), (10.4, 7.4, 2.6, 2), (8, 5.4, 2.8, 2.2)]: g.ell(cx, cy, rx + .9, ry + .9, "k")
+    for cx, cy, rx, ry in [(5.6, 7.4, 2.6, 2), (10.4, 7.4, 2.6, 2), (8, 5.4, 2.8, 2.2), (8, 7.6, 3, 1.5)]: g.ell(cx, cy, rx, ry, "w")
+    for x, y in [(10, 6), (12, 8), (7, 8), (4, 8), (9, 8)]: g.px(x, y, "h")
+    return g.outline().rows()
+ART["cloudWaffle"] = _cloud()
+def _eggsicle():        # an egg frozen solid on a stick
+    g = G(); g.ell(8, 6.2, 4.6, 5.6, "i"); g.shade("i", "g", "right", 2); g.rect(7, 12, 8, 15, "n"); g.rect(8, 12, 8, 15, "N")
+    for x, y in [(6, 3), (5, 4), (5, 5), (7, 2)]: g.px(x, y, "w")
+    for x, y in [(8, 5), (8, 6), (8, 7), (8, 8), (8, 9), (6, 7), (7, 7), (9, 7), (10, 7), (7, 6), (9, 6), (7, 8), (9, 8)]: g.px(x, y, "x")
+    g.px(8, 7, "w"); return g.outline().rows()
+ART["eggsicle"] = _eggsicle()
+ART["chocToaster"] = (lambda g: ([g.rect(x, 6, x, 6 + h, "b") for x, h in [(2, 3), (3, 1), (5, 6), (6, 3), (8, 2), (9, 1), (11, 5), (13, 3)]], g.rect(4, 2, 6, 5, "b"), g.rect(9, 2, 11, 5, "b"), g.px(4, 2, "N"), g.px(9, 2, "N"), g.px(5, 8, "N"), g.px(11, 7, "N"), g.outline())[-1].rows())(from_rows(TOASTER))
+
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
 pal = {k: PAL[k] for k in used}

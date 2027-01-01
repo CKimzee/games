@@ -423,8 +423,35 @@ const KITCHEN = (() => {
     ["blender", ["strawberryPuree", "syrup"], "strawberrySauce"],
     ["bowl", ["blueberryPuree", "syrup"], "blueberrySyrup"],
     ["blender", ["blueberryPuree", "syrup"], "blueberrySyrup"],
-    ["pan", ["syrup"], "caramel"]
+    ["pan", ["syrup"], "caramel"],
+    ["hand", ["hotChoc", "whipped"], "fancyCocoa", "☕", "Fancy Hot Chocolate", "treats"],
+    ["hand", ["applePie", "iceCream"], "pieALaMode", "🥧", "Pie à la Mode", "treats"],
+    ["hand", ["blueberryPie", "iceCream"], "pieALaMode"],
+    ["hand", ["strawberryPie", "iceCream"], "pieALaMode"],
+    ["hand", ["berryPie", "iceCream"], "pieALaMode"],
+    ["hand", ["pancake", "chocolate"], "chipPancakes", "🥞", "Chocolate Chip Pancakes", "treats"],
+    ["hand", ["pancake", "chocShavings"], "chipPancakes"],
+    ["hand", ["pancake", "sprinkles"], "confettiPancakes", "🥞", "Confetti Pancakes", "treats"],
+    ["hand", ["waffle", "whipped"], "cloudWaffle", "☁️", "Cloud Waffle", "treats"],
+    ["blender", ["lemonade", "blueberry"], "blueberryLemonade", "🫐", "Blueberry Lemonade", "drinks"],
+    ["blender", ["lemonade", "blueberryPuree"], "blueberryLemonade"],
+    ["hand", ["lemonade", "blueberrySyrup"], "blueberryLemonade"],
+    ["freezer", ["egg"], "eggsicle", "🥚", "Egg-sicle", "silly"],
+    ["toaster", ["chocolate"], "chocToaster", "🌋", "Chocolate Volcano Toaster", "silly"],
+    ["blender", ["cream"], "whipped"],
+    ["blender", ["whipped"], "butter"],
+    ["hand", ["cookie", "milk"], "milkAndCookies"],
+    ["pan", ["bread"], "toast"]
   ];
+  // stacked scoops: every mix of the three ice creams gets its own cone ("cone_vs" is vanilla and strawberry), whatever order they're stacked in
+  const ICE = { v: ["iceCream", "Vanilla"], s: ["strawberryIce", "Strawberry"], c: ["chocIce", "Chocolate"] }, CONES = [], mixed = m => "cone_" + [...m].sort((a, b) => "vsc".indexOf(a) - "vsc".indexOf(b)).join("");
+  for (const a in ICE) for (const b in ICE) { if (mixed(a + b) === "cone_" + a + b) MORE.push(["hand", [ICE[a][0], ICE[b][0]], "cone_" + a + b, "🍦", a === b ? `Double ${ICE[a][1]} Cone` : `${ICE[a][1]}-${ICE[b][1]} Cone`, "treats"]), CONES.push(a + b); }
+  for (const d of CONES.slice()) for (const x in ICE) {
+    const id = mixed(d + x), m = id.slice(5), name = m === "vsc" ? "Neapolitan Cone" : m[0] === m[2] ? `Triple ${ICE[x][1]} Cone` : [...m].map(q => ICE[q][1]).join("-") + " Cone";
+    MORE.push(["hand", ["cone_" + d, ICE[x][0]], id, "🍦", name, "treats"]); if (!CONES.includes(m)) CONES.push(m);
+  }
+  // a fourth scoop is one too many, and cones melt in the oven
+  for (const m of CONES) { MORE.push(["oven", ["cone_" + m], "meltedIceCream"]); if (m.length === 3) for (const x in ICE) MORE.push(["hand", ["cone_" + m, ICE[x][0]], "meltedIceCream"]); }
   for (const [t, ins, id, e, n, g] of MORE) { if (!ITEMS[id]) ITEMS[id] = [e, n, g]; RECIPES.push([t, ins, id]); }
   // anything already baked that goes back in the oven alone comes out burnt
   for (const id of Object.keys(ITEMS)) if (ITEMS[id][2] === "baked") RECIPES.push(["oven", [id], "burnt"]);
@@ -468,8 +495,15 @@ const KITCHEN = (() => {
     "freezer:hotChoc": "Brrr! The hot chocolate isn't hot anymore.",
     "oven:whipped": "Whipped cream does NOT like the oven.",
     "hand:cheese+iceCream": "Cheese on ice cream. Hmm, interesting!",
-    "hand:chocPudding+cookieCrumbs": "A dirt cup! Gummy worms not included."
+    "hand:chocPudding+cookieCrumbs": "A dirt cup! Gummy worms not included.",
+    "freezer:egg": "Brrr! That egg is frozen solid.",
+    "toaster:chocolate": "Uh oh, it's erupting!",
+    "blender:whipped": "You whipped it so long that it turned into butter! That really happens.",
+    "hand:chocIce+cone_vs": "Vanilla, strawberry and chocolate together is called Neapolitan!",
+    "hand:cone_sc+iceCream": "Vanilla, strawberry and chocolate together is called Neapolitan!",
+    "hand:cone_vc+strawberryIce": "Vanilla, strawberry and chocolate together is called Neapolitan!"
   };
+  for (const m of CONES) if (m.length === 3) for (const x in ICE) SAY[key("hand", ["cone_" + m, ICE[x][0]])] = "Four scoops? Wobble, wobble… SPLAT! They all fell over.";
   const sayFor = (tool, ins, out) => SAY[key(tool, ins)] || (out === "burnt" ? "Oops! It was already baked. Now it's burnt crumbs!" : null);
   const BY = new Map(RECIPES.map(([t, ins, out]) => [key(t, ins), out]));
   const make = (tool, ins) => BY.get(key(tool, ins)) || null;
