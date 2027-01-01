@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Word Quest (test version)</title>
+<style>
+  html { background: #1d1a3a; touch-action: manipulation; }
+  body { position: fixed; inset: 0; margin: 0; background: #1d1a3a; color: #fff; font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; overflow: hidden; }
+  button { font: inherit; font-weight: 800; color: #fff; background: #4b45a1; border: 3px solid #7a73e0; border-radius: 16px; box-shadow: 0 4px 0 #15122b; cursor: pointer; padding: 8px 14px; } button:active { transform: translateY(2px); } button:disabled { opacity: .35; }
+  canvas { image-rendering: pixelated; display: block; } .screen { display: none; height: 100%; box-sizing: border-box; } .screen.show { display: flex; flex-direction: column; }
+  .scroll { overflow-y: auto; padding: 16px; align-items: center; -webkit-overflow-scrolling: touch; } .scroll > div { margin: auto 0; width: 100%; max-width: 760px; text-align: center; }
+  h1 { font-size: clamp(30px, 7vw, 54px); margin: 0; color: #ffd23f; text-shadow: 0 4px 0 #15122b; } h2 { margin: 18px 0 10px; font-size: 20px; } p { margin: 6px 0 14px; opacity: .85; line-height: 1.4; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; } .hero { width: 150px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px; } .hero canvas { width: 80px; height: 80px; } small { font-weight: 600; opacity: .85; font-size: 13px; line-height: 1.3; display: block; }
+  .start { width: 160px; font-size: 19px; } .start b { display: block; font-size: 24px; color: #ffd23f; } .plain { background: #2b2758; border-color: #4b45a1; } .skill { width: 220px; font-size: 15px; text-align: left; }
+  #bar { flex: none; height: 50px; display: flex; align-items: center; gap: 8px; padding: 0 10px; } #bar button { width: 42px; height: 40px; padding: 0; flex: none; font-size: 18px; box-shadow: 0 3px 0 #15122b; } #lvl { flex: 1; min-width: 0; font-weight: 800; font-size: 15px; line-height: 1.15; overflow: hidden; } #hearts { position: absolute; top: 8px; left: 10px; white-space: nowrap; font-size: 17px; letter-spacing: -1px; }
+  #play { flex: 1; min-height: 0; display: grid; grid-template: minmax(110px, 27%) minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px; padding: 0 10px 12px; }
+  #scene { position: relative; border-radius: 18px; overflow: hidden; border: 3px solid #15122b; } #scene .who { position: absolute; bottom: 9%; height: 68%; aspect-ratio: 1; } #scene canvas { width: 100%; height: 100%; } #me { left: 12%; } #foe { right: 12%; } #foe.boss { height: 84%; } #foe canvas { transform: scaleX(-1); }
+  #hp { position: absolute; top: 8px; right: 10px; width: 46%; text-align: right; font-weight: 800; font-size: 15px; text-shadow: 0 2px 0 #15122b; } #hp div { height: 12px; border-radius: 8px; background: #15122b; margin-top: 3px; overflow: hidden; border: 2px solid #15122b; } #hp i { display: block; height: 100%; background: #ff5d6c; border-radius: 6px; transition: width .3s; }
+  .lunge { animation: lunge .35s; } .hurt { animation: hurt .4s; } .gone { opacity: 0; transform: translateY(30px) scale(.4); transition: .5s; } .lunge2 { animation: lunge2 .35s; } @keyframes lunge { 50% { transform: translateX(34%); } } @keyframes lunge2 { 50% { transform: translateX(-34%); } } @keyframes hurt { 25% { transform: translateX(6px) rotate(4deg); } 50% { transform: translateX(-6px); } 75% { transform: translateX(5px); } } .bob { animation: bob 1.8s ease-in-out infinite; } @keyframes bob { 50% { translate: 0 -5%; } } @media (prefers-reduced-motion: reduce) { .lunge, .lunge2, .hurt, .bob { animation: none; } }
+  #q { background: #2b2758; border-radius: 18px; padding: 8px 12px; display: flex; flex-direction: column; align-items: center; overflow-y: auto; text-align: center; position: relative; } #q > div { margin: auto 0; max-width: 680px; } #ask { font-weight: 800; font-size: clamp(17px, 3.4vw, 24px); color: #ffd23f; } #pic { font-size: clamp(54px, 12vh, 110px); line-height: 1.15; } #text { font-weight: 800; font-size: clamp(38px, 9vw, 70px); line-height: 1.15; letter-spacing: 1px; } #text.long { font-size: clamp(21px, 4.2vw, 34px); line-height: 1.4; letter-spacing: 0; font-weight: 700; } #text.story { font-size: clamp(18px, 3.5vw, 28px); font-weight: 600; text-align: left; } #text mark { background: none; color: #ffe27a; text-decoration: underline; } .gap { display: inline-block; border-bottom: 5px solid #ffd23f; margin: 0 4px; } #tip { color: #9ff0c0; font-weight: 700; font-size: 16px; margin-top: 6px; }
+  #slots { display: flex; gap: 6px; justify-content: center; margin-top: 6px; } #slots b { width: clamp(40px, 10vw, 62px); height: clamp(46px, 11vw, 68px); background: #1d1a3a; border: 3px dashed #7a73e0; border-radius: 12px; font-size: clamp(30px, 7vw, 46px); display: flex; align-items: center; justify-content: center; } #slots b.full { border-style: solid; }
+  #ans { display: grid; gap: 9px; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 680px; width: 100%; margin: 0 auto; } #ans button { font-size: clamp(24px, 5.4vw, 40px); padding: 10px 2px; min-height: 62px; } #ans.pics button { font-size: clamp(40px, 9vw, 66px); background: #f4f1ff; padding: 4px; } #ans.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } #ans.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } #ans.words { grid-template-columns: repeat(2, minmax(0, 1fr)); } #ans.wide { grid-template-columns: 1fr; gap: 7px; } #ans.wide button { font-size: clamp(16px, 3.4vw, 22px); min-height: 46px; padding: 6px 10px; } #ans.tiles { grid-template-columns: none; display: flex; flex-wrap: wrap; justify-content: center; } #ans.tiles button { width: clamp(50px, 13vw, 76px); } #ans.tiles .go { background: #2f9e5a; border-color: #4dd888; }
+  #ans button.right { background: #2f9e5a !important; border-color: #7dffb0; } #ans button.wrong { background: #b9474f !important; border-color: #ff9aa2; }
+  #fix, #card { display: none; position: absolute; inset: 0; z-index: 5; background: rgba(20, 17, 43, .88); align-items: center; justify-content: center; padding: 16px; } #fix.show, #card.show { display: flex; } .box { background: #2b2758; border: 4px solid #ffd23f; border-radius: 24px; padding: 18px 22px; text-align: center; max-width: 520px; max-height: 92%; overflow-y: auto; } .box .big { font-size: clamp(26px, 6vw, 44px); font-weight: 800; color: #7dffb0; margin: 8px 0 14px; line-height: 1.3; } .box .big.longish { font-size: clamp(19px, 4vw, 26px); } .box .pic { font-size: 64px; line-height: 1.1; } .box canvas { width: 128px; height: 128px; margin: 0 auto; }
+  #q > div { display: flex; flex-direction: column; align-items: center; } #q > div.tale #ask { order: 1; margin-top: 12px; }
+  @media (min-width: 700px) and (min-height: 700px) { #pic { font-size: min(170px, 15vh); } #ask { font-size: 30px; } #text { font-size: min(96px, 9vh); } #text.long { font-size: 38px; } #text.story { font-size: 31px; line-height: 1.5; } #tip { font-size: 21px; margin-top: 12px; } #ans button { min-height: 92px; font-size: 48px; } #ans.pics button { font-size: 78px; } #ans.wide button { min-height: 64px; font-size: 25px; } #slots b { width: 72px; height: 76px; font-size: 52px; } #ans.tiles button { width: 88px; } #ans { max-width: 760px; } #q > div { max-width: 720px; } .box { font-size: 20px; } .box .pic { font-size: 100px; } .hero { width: 170px; } .hero canvas { width: 112px; height: 112px; } #lvl { font-size: 18px; } }
+  @media (orientation: landscape) and (max-height: 560px) { #play { grid-template: minmax(0, 1fr) auto / 30% minmax(0, 1fr); } #scene { grid-row: 1 / 3; } #scene .who { height: auto; width: 46%; } #foe.boss { height: auto; width: 56%; } #me { left: 2%; } #foe { right: 2%; } #hp { width: 84%; top: 34px; } #bar { height: 44px; } #bar button { height: 36px; } #pic { font-size: clamp(38px, 15vh, 64px); } #text { font-size: clamp(28px, 11vh, 50px); } #text.long { font-size: 19px; } #text.story { font-size: 16px; line-height: 1.35; } #ans.words:not(.wide) { grid-template-columns: repeat(4, minmax(0, 1fr)); } #ans button { min-height: 48px; padding: 4px 2px; font-size: 22px; } #ans.pics button { font-size: 38px; } #ans.wide button { min-height: 36px; font-size: 15px; padding: 3px 8px; } #slots b { width: 40px; height: 44px; font-size: 30px; } #ask { font-size: 16px; } }
+</style>
+</head>
+<body>
+<div class="screen scroll show" id="home"><div>
+  <h1>Word Quest</h1><p>A test page for reading battles. Pick a hero! Each one keeps its own reading level.</p><p id="novoice" style="display:none;color:#ffd23f">🔇 This device has no built-in voice ready, so nothing will be read aloud.</p>
+  <div class="row" id="heroes"></div>
+  <h2>For grown-ups: try any skill</h2><div class="row"><button class="plain" id="showSkills">🔧 See all the skills</button></div><div class="row" id="skills" style="display:none;margin-top:12px"></div>
+</div></div>
+<div class="screen scroll" id="pick"><div><h1>Where should we start?</h1><p>The game moves up or down by itself after that.</p><div class="row" id="starts"></div><p></p><button class="plain" id="pickBack">⬅ Back</button></div></div>
+<div class="screen" id="battle">
+  <div id="bar"><button id="back" aria-label="Back to the heroes">⬅</button><div id="lvl"></div><button id="again" aria-label="Hear it again">🔈</button><button id="hint" aria-label="Hint">💡</button><button id="mus" aria-label="Music">🎵</button></div>
+  <div id="play"><div id="scene"><div id="hearts"></div><div id="hp"><span id="foeName"></span><div><i></i></div></div><div class="who" id="me"></div><div class="who" id="foe"></div></div>
+    <div id="q"><div><div id="ask"></div><div id="pic"></div><div id="text"></div><div id="slots"></div><div id="tip"></div></div></div><div id="ans"></div></div>
+</div>
+<div id="fix"><div class="box"><div>Not quite! The answer is…</div><div class="pic" id="fixPic"></div><div class="big" id="fixShow"></div><button id="fixSay" aria-label="Hear it">🔈</button> <button id="fixGo">Got it!</button></div></div>
+<div id="card"><div class="box"><div id="cardPic"></div><div class="big" id="cardTitle"></div><p id="cardText"></p><button id="cardGo">Next ▶</button></div></div>
+<script src="../number-knights/sprites.js"></script>
+<script src="../number-knights/monsters.js"></script>
+<script src="../number-knights/music.js"></script>
+<script src="words.js?v=1"></script>
+<script src="voice.js?v=1"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const store = { get(k, d) { try { const v = localStorage.getItem("wl:" + k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem("wl:" + k, JSON.stringify(v)); } catch {} } };
+  // ---------- sound: made only when a finger lifts, and replaced if it gets stuck ----------
+  const AC = window.AudioContext || window.webkitAudioContext; let audio = null, tries = 0, last = 0, music = store.get("music", true), tune = null;
+  function blip() { const s = audio.createBufferSource(); s.buffer = audio.createBuffer(1, 1, 22050); s.connect(audio.destination); s.start(); }
+  function ready() { MUSIC.useContext(audio); MUSIC.setVolume(.12); if (tune && music) MUSIC.play(tune, audio); }
+  function wakeAudio(e) {
+    if (!AC || ((e.type === "pointerdown" || e.type === "mousedown") && e.pointerType !== "mouse")) return;
+    try { if (!audio) { audio = new AC(); blip(); ready(); return; } if (audio.state === "running") { tries = 0; return; } const now = performance.now(); if (now - last < 300) return; last = now;
+      if (tries++) { try { audio.close(); } catch {} audio = new AC(); tries = 0; ready(); } audio.resume().catch(() => {}); blip(); } catch {}
+  }
+  ["pointerdown", "pointerup", "touchend", "mousedown", "click", "keydown"].forEach(t => document.addEventListener(t, wakeAudio, true));
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { VOICE.stop(); if (audio) audio.suspend().catch(() => {}); } else if (audio) audio.resume().catch(() => {}); });
+  function playTune(t) { tune = t; if (!audio) return; if (t && music) MUSIC.play(t, audio); else MUSIC.stop(); }
+  function beep(f, d = .12, type = "triangle", v = .09, at = 0) { if (!audio) return; try { const t = audio.currentTime + at, o = audio.createOscillator(), g = audio.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(audio.destination); o.start(t); o.stop(t + d); } catch {} }
+  const sfx = { tap: () => beep(660, .05), right: () => { beep(784, .1); beep(1047, .16, "triangle", .09, .08); }, wrong: () => { beep(330, .12); beep(247, .2, "triangle", .1, .12); }, win: () => [523, 659, 784, 1047].forEach((f, i) => beep(f, .18, "triangle", .09, i * .11)) };
+  // ---------- buttons act when the finger lifts ----------
+  let down = null, eat = 0;
+  document.addEventListener("pointerdown", e => { down = e.target.closest("button"); });
+  document.addEventListener("pointerup", e => { const b = e.target.closest("button"); if (b && b === down && !b.disabled && b.onclick) { eat = performance.now(); b.onclick(); } down = null; });
+  document.addEventListener("click", e => { if (performance.now() - eat < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
+  // ---------- pictures ----------
+  function sprite(name, over) { const sp = SPRITES[name], pal = { k: "#1b1b2f", w: "#ffffff", e: "#1b1b2f", ...sp.pal, ...(over || {}) }, c = document.createElement("canvas"); c.width = sp.rows[0].length; c.height = sp.rows.length; const g = c.getContext("2d"); sp.rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== "." && pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); } })); return c; }
+  const HEROES = [["knight", "Knight"], ["wizard", "Wizard"], ["ranger", "Ranger"], ["ninja", "Ninja"]], SKY = ["#7cc7f2, #7cc7f2 58%, #6fbf5a 58%", "#1f6fa8, #2b8fc0 62%, #d9c38a 62%", "#2c2a55, #45407a 60%, #5b5590 60%", "#ffc9de, #ffe3ee 60%, #c98a5a 60%", "#2a2140, #40305c 60%, #4d4660 60%", "#1b1030, #33184a 60%, #3a3450 60%"];
+  const show = id => document.querySelectorAll(".screen").forEach(s => s.classList.toggle("show", s.id === id));
+  const clean = h => h && Number.isInteger(h.level) ? { level: Math.max(0, Math.min(WORDS.SKILLS.length - 1, h.level)), recent: Array.isArray(h.recent) ? h.recent : [], stats: h.stats || {}, rev: h.rev || {}, world: (h.world | 0) % WORLDS.length, n: h.n | 0, found: h.found || {} } : null;
+  let hero = null, who = null, q = null, foe = null, hearts = 5, hp = 0, max = 5, busy = false, hinted = false, entry = [], only = null, timer = 0, run = 0;
+  const save = () => { if (!only) store.set("hero:" + who, hero); };
+  const later = (fn, ms) => { const my = run; timer = setTimeout(() => { if (my === run) fn(); }, ms); };
+  function home() {
+    run++; clearTimeout(timer); VOICE.stop(); setTimeout(() => { $("novoice").style.display = VOICE.canHear() ? "none" : ""; }, 1500); playTune("title"); only = null; $("fix").classList.remove("show"); $("card").classList.remove("show"); show("home"); const box = $("heroes"); box.replaceChildren();
+    HEROES.forEach(([id, name]) => { const h = clean(store.get("hero:" + id, null)), b = el("button", "hero"); b.append(sprite(id), name, el("small", "", h ? `${WORDS.GRADE[WORDS.SKILLS[h.level].grade]}: ${WORDS.SKILLS[h.level].name}` : "New!")); if (h) b.append(el("small", "", `${Object.keys(h.found).length} monsters caught`)); b.onclick = () => { sfx.tap(); who = id; if (h) { hero = h; battle(); } else show("pick"); }; box.append(b); });
+  }
+  WORDS.STARTS.forEach(s => { const b = el("button", "start"); b.append(el("b", "", s.ex), s.name); b.onclick = () => { sfx.tap(); hero = clean({ level: s.level }); save(); battle(); }; $("starts").append(b); });
+  WORDS.SKILLS.forEach((s, i) => { const b = el("button", "plain skill", `${i + 1}. ${s.name}`); b.append(el("small", "", WORDS.GRADE[s.grade])); b.onclick = () => { sfx.tap(); who = "knight"; hero = clean({ level: i }); only = i + 1; battle(); }; $("skills").append(b); });
+  $("showSkills").onclick = () => { $("skills").style.display = $("skills").style.display === "none" ? "" : "none"; };
+  $("pickBack").onclick = home; $("back").onclick = home;
+  $("mus").onclick = () => { music = !music; store.set("music", music); playTune(tune); $("mus").style.opacity = music ? 1 : .45; }; $("mus").style.opacity = music ? 1 : .45;
+
+  // ---------- battles ----------
+  function battle() { run++; hearts = 5; show("battle"); $("me").replaceChildren(sprite(who)); meet(); }
+  function meet() {   // five monsters, new ones first, then the world's boss
+    const W = WORLDS[hero.world], boss = hero.n >= 5, left = W.monsters.filter(m => !hero.found[m.name]), list = left.length ? left : W.monsters; foe = boss ? W.boss : list[Math.floor(Math.random() * list.length)]; max = boss ? 8 : 5; hp = max;
+    const f = $("foe"); f.className = "who" + (boss ? " boss" : "") + (foe.float ? " bob" : ""); f.replaceChildren(sprite(foe.sprite, foe.pal)); $("foeName").textContent = foe.name; $("scene").style.background = `linear-gradient(${SKY[hero.world]})`; playTune(W.tune); bars(); ask();
+  }
+  function bars() { $("hearts").textContent = "❤️".repeat(hearts) + "🖤".repeat(5 - hearts); document.querySelector("#hp i").style.width = Math.max(0, hp / max * 100) + "%"; const s = WORDS.SKILLS[hero.level]; $("lvl").textContent = s.name; $("lvl").append(el("small", "", only ? "Trying one skill" : WORDS.GRADE[s.grade])); }
+  const isPic = o => !/[a-z0-9]/i.test(o) || /\uFE0F\u20E3/.test(o);
+  function write(box, t, mark) { box.replaceChildren(); t.split(/(＿+|___)/).forEach(p => { if (/^[＿_]+$/.test(p)) { const g = el("span", "gap", "\u00a0"); g.style.width = (p === "___" ? 3 : p.length) * .62 + "em"; box.append(g); } else if (mark && p.includes(mark)) { const i = p.indexOf(mark); box.append(p.slice(0, i), el("mark", "", mark), p.slice(i + mark.length)); } else box.append(p); }); }
+  function ask() {
+    busy = false; hinted = false; entry = []; q = only ? { ...WORDS.SKILLS[only - 1].gen(), skill: only - 1 } : WORDS.next(hero, VOICE.canHear());
+    if (only && q.ears && !VOICE.canHear()) q.text = "🔇 This one needs a voice";
+    $("ask").textContent = q.ask; $("pic").textContent = q.pic || (q.ears ? "👂" : ""); $("pic").style.display = q.pic || q.ears ? "" : "none"; $("text").className = (q.long ? "long" : "") + (q.story ? " story" : ""); write($("text"), q.text || "", q.mark); $("text").style.display = q.text ? "" : "none"; $("tip").textContent = ""; $("slots").replaceChildren(); $("hint").disabled = false; $("q").scrollTop = 0; $("q").firstElementChild.className = q.story ? "tale" : "";
+    const box = $("ans"); box.replaceChildren();
+    if (q.mode === "spell") { box.className = "tiles"; q.tiles.forEach((t, i) => { const b = el("button", "", t); b.onclick = () => { if (busy || entry.length >= q.answer.length) return; sfx.tap(); entry.push(i); spelling(); }; box.append(b); }); const x = el("button", "", "⌫"), go = el("button", "go", "✓"); x.setAttribute("aria-label", "Take back a letter"); go.setAttribute("aria-label", "Done"); x.onclick = () => { if (!busy && entry.length > (hinted ? 1 : 0)) { entry.pop(); spelling(); } }; go.onclick = () => { if (!busy && entry.length === q.answer.length) answer(entry.map(i => q.tiles[i]).join(""), null); }; box.append(x, go); spelling(); }
+    else { const pics = q.options.every(isPic), long = Math.max(...q.options.map(o => o.length)); box.className = q.wide ? "wide" : pics ? "pics" + (q.options.length === 3 ? " n3" : "") : long > 3 && q.options.length > 3 ? "words" : q.options.length === 3 ? (long > 7 ? "wide" : "n3") : q.options.length === 2 ? "n2" : "";
+      q.options.forEach(o => { const b = el("button", "", o); b.onclick = () => { if (!busy) answer(o, b); }; box.append(b); }); }
+    later(() => VOICE.say(q.say), 350);
+  }
+  function spelling() { $("slots").replaceChildren(...[...q.answer].map((_, i) => el("b", entry[i] !== undefined ? "full" : "", entry[i] !== undefined ? q.tiles[entry[i]] : ""))); [...$("ans").children].forEach((b, i) => { if (i < q.tiles.length) b.disabled = entry.includes(i); }); $("ans").querySelector(".go").disabled = entry.length < q.answer.length; }
+  $("again").onclick = () => { if (q) VOICE.say(q.say); };
+  $("hint").onclick = () => {   // a hint gives a tip and takes away half the work; the answer then counts as "needed help"
+    if (busy || hinted) return; hinted = true; $("hint").disabled = true; $("tip").textContent = "💡 " + q.tip; VOICE.say(q.tip);
+    if (q.mode === "spell") { entry = [q.tiles.indexOf(q.answer[0])]; spelling(); } else if (q.options.length > 2) { const no = [...$("ans").children].filter(b => b.textContent !== q.answer); no.slice(0, no.length - 1).forEach(b => { b.disabled = true; }); }
+  };
+  const move = (id, c) => { const e = $(id); e.classList.remove(c); void e.offsetWidth; e.classList.add(c); setTimeout(() => e.classList.remove(c), 420); };
+  function answer(a, btn) {
+    busy = true; VOICE.stop(); const ok = a === q.answer, change = only ? null : WORDS.record(hero, ok && !hinted, q.skill); save();
+    if (btn) btn.classList.add(ok ? "right" : "wrong");
+    if (ok) { sfx.right(); move("me", "lunge"); move("foe", "hurt"); hp -= hinted ? .5 : 1; bars(); const w = q.showPic ? null : q.show; if (w && /^[a-z]+$/.test(w)) later(() => VOICE.say(w), 250); later(() => { if (hp <= 0) return beat(change); moved(change, ask); }, 1150); }
+    else { sfx.wrong(); move("foe", "lunge2"); move("me", "hurt"); hearts--; bars(); later(() => { $("fixPic").textContent = q.showPic || q.pic || ""; $("fixShow").textContent = q.show; $("fixShow").className = "big" + (q.show.length > 22 ? " longish" : ""); $("fix").classList.add("show"); VOICE.say(q.show.replace(/[·≈↔=]/g, ",")); $("fixGo").onclick = () => { sfx.tap(); $("fix").classList.remove("show"); if (hearts <= 0) card(null, "Time for a rest!", "Your hero takes a nap and wakes up strong. The monster is still waiting!", () => { hearts = 5; hp = max; bars(); moved(change, ask); }); else moved(change, ask); }; }, 700); }
+  }
+  $("fixSay").onclick = () => VOICE.say(q.show.replace(/[·≈↔=]/g, ","));
+  function card(pic, title, text, then) { $("cardPic").replaceChildren(...(pic ? [pic] : [])); $("cardTitle").textContent = title; $("cardText").textContent = text; $("card").classList.add("show"); $("cardGo").onclick = () => { sfx.tap(); $("card").classList.remove("show"); then(); }; }
+  function moved(change, then) { if (!change) return then(); bars(); const s = WORDS.SKILLS[hero.level].name; if (change === "up") { sfx.win(); card(sprite(who), "⚡ New power!", s, then); } else card(sprite(who), "Let's practice", s, then); }
+  function beat(change) {
+    sfx.win(); $("foe").classList.add("gone"); const boss = foe === WORLDS[hero.world].boss, first = !hero.found[foe.name]; hero.found[foe.name] = (hero.found[foe.name] || 0) + 1; hero.n++; let more = "";
+    if (boss) { hero.n = 0; hero.world = (hero.world + 1) % WORLDS.length; more = ` Next stop: ${WORLDS[hero.world].name}!`; } save(); hearts = Math.min(5, hearts + 1);
+    later(() => card(sprite(foe.sprite, foe.pal), (first ? "You caught " : "You beat ") + foe.name + "!", foe.blurb + more, () => moved(change, meet)), 650);
+  }
+  window.__wl = { get q() { return q; }, get hero() { return hero; }, get hp() { return hp; }, get hearts() { return hearts; }, get busy() { return busy; } };
+  home();
+})();
+</script>
+</body>
+</html>

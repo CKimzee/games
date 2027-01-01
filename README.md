@@ -31,3 +31,5 @@ The homepage (`index.html`) shows a tile for each game. Add a tile there for eve
 ## For whoever builds next
 - Contributing: work in your own fork and open a pull request; nothing is merged without the owner's approval. Ask the owner for the Design Bible and Contributor Guide.
 - [Music guide](MUSIC-GUIDE.md) — what this family likes in game music, how the music engine works, and the steps that work.
+
+Test pages (not on the homepage): word-lab/ is a reading version of Number Knights battles. words.js holds the skills (tools/check-words.js checks every question is fair; tools/lines.js lists every spoken line), voice.js reads aloud. It borrows sprites, monsters and music from number-knights/ without changing them, and saves under wl:.
