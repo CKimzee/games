@@ -33,6 +33,7 @@
   .zone { border-radius: 10px; pointer-events: none; }   /* drop targets are found by position, so taps pass through to doors */
   .zone.drop { outline: 3px solid #6bbf59; background: rgba(107,191,89,0.18); }
   .door, .shut { background: transparent; border: 0; padding: 0; cursor: pointer; }
+  .spice { transition: opacity .2s, filter .2s; } .spice.behind { opacity: .5; filter: blur(1.3px); }
   .item.loose { background: none !important; border: 0 !important; align-items: flex-end !important; } .item.loose img { width: 94%; height: auto; }
   .item { display: flex; align-items: center; justify-content: center; background: rgba(255,250,240,0.92); border: 2px solid #d9a66b; border-radius: 10px; padding: 0; cursor: pointer; line-height: 1; }
   .tray { position: absolute; display: flex; gap: 3px; align-items: center; justify-content: center; pointer-events: none; }
@@ -162,10 +163,10 @@
   <button class="btn" id="ideasClose" style="margin-top:12px">Close</button>
 </div></div>
 
-<script src="recipes.js?v=35"></script>
-<script src="kitchen.js?v=35"></script>
-<script src="icons.js?v=35"></script>
-<script src="bakers.js?v=35"></script>
+<script src="recipes.js?v=36"></script>
+<script src="kitchen.js?v=36"></script>
+<script src="icons.js?v=36"></script>
+<script src="bakers.js?v=36"></script>
 <script>
 (() => {
   const K = KITCHEN, S = SCENE, $ = id => document.getElementById(id);
@@ -262,6 +263,8 @@
     baker.workUntil = work ? performance.now() + 900 : 0; baker.waveUntil = 0;
     homeLater(); loop();
   }
+  // jars behind the baker's hat go soft and faint, but can still be seen and tapped
+  function softSpices() { for (const b of ui.querySelectorAll(".spice")) b.classList.toggle("behind", Math.abs(+b.dataset.x - baker.x) < 16); }
   function loop() { if (!looping) { looping = true; requestAnimationFrame(tick); } }
   let lastFrame = 0;
   function tick(t) {
@@ -272,7 +275,7 @@
     const arrivedWork = !moving && t < baker.workUntil, waving = t < baker.waveUntil;
     baker.pose = waving ? "wave" : arrivedWork ? "work" : null;
     baker.bob = moving ? Math.floor(t / 120) % 2 : 0;
-    baker.t = t; drawScene();
+    baker.t = t; drawScene(); softSpices();
     if (moving || arrivedWork || waving) requestAnimationFrame(tick);
     else { looping = false; lastFrame = 0; baker.pose = null; drawScene(); }
   }
@@ -331,11 +334,12 @@
     const sp = Object.keys(K.STORE).filter(i => K.STORE[i] === "spices"), sb = S.BOX.spices, slot = sb.w / sp.length;
     sp.forEach((it, k) => {
       if (!o.pantry.has(it)) return;
-      const sz = Math.min(slot - 1, sb.h - 2), b = document.createElement("button"); b.className = "item"; face(b, it); b.setAttribute("aria-label", N(it));
+      const sz = Math.min(slot - 1, sb.h - 2), b = document.createElement("button"); b.className = "item spice"; face(b, it); b.dataset.x = sb.x + (k + .5) * slot; b.setAttribute("aria-label", N(it));
       placeBox(b, { x: sb.x + k * slot + (slot - sz) / 2, y: sb.y + sb.h - sz - 1, w: sz, h: sz }); b.style.fontSize = fs(sz * 0.62);
       b.onclick = () => { walk("spices"); if (place(it)) { sfx.take(); say(`${E(it)} ${N(it)} on the counter.`); renderCounter(); } };
       ui.appendChild(b);
     });
+    softSpices();
     // the freezer: a tool you can drop things on, and (open) a shelf with the ice and a frosty spot for dragging into
     if (o.tools.has("freezer")) {
       if (!freezerOpen) {
@@ -505,6 +509,9 @@
   ui.addEventListener("pointerup", e => {
     if (e.target !== ui || cur === null) return;
     const r = ui.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * S.W, sy = (e.clientY - r.top) / r.height * S.H;
+    // near the spice shelf the jars win, even in the gaps between them
+    const sb = S.BOX.spices, jars = [...ui.querySelectorAll(".spice")];
+    if (jars.length && sx >= sb.x - 2 && sx <= sb.x + sb.w + 2 && sy >= sb.y - 3 && sy <= sb.y + sb.h + 4) { const near = jars.sort((a, b) => Math.abs(a.dataset.x - sx) - Math.abs(b.dataset.x - sx))[0]; if (Math.abs(near.dataset.x - sx) < 8) { near.onclick(); return; } }
     if (Math.abs(sx - baker.x) <= S.BAKER_BOX.w / 2 + 2 && sy >= S.BAKER_BOX.y - 2 && sy <= S.BAKER_BOX.y + S.BAKER_BOX.h) {
       baker.waveUntil = performance.now() + 1400; sfx.hi(); say(`${BAKER_ART.BAKERS[baker.id].name} says hi! 👋`); loop();
     }

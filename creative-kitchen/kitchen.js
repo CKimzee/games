@@ -54,8 +54,6 @@ const SCENE = (() => {
     R(58, 80, 130, 38, "#b9824f"); R(58, 80, 130, 2, "#a06d3e");
     for (const x of [60, 142, 166]) { R(x, 84, 20, 30, "#c99460"); R(x + 1, 85, 18, 28, "#b9824f"); R(x + 16, 97, 2, 6, "#e8d2a8"); }
     R(82, 84, 14, 30, "#c99460"); R(83, 85, 12, 28, "#b9824f"); R(85, 97, 2, 6, "#e8d2a8");
-    // a shelf with jars above the blender
-    R(148, 26, 38, 2, "#a06d3e"); R(151, 18, 7, 8, "#f2c14e"); R(160, 20, 6, 6, "#e57373"); R(169, 17, 8, 9, "#81c784"); R(179, 21, 5, 5, "#9ad0ec");
   }
   function bowl(lit) {
     // a round mixing bowl with a blue stripe and a wooden spoon in it
@@ -150,6 +148,8 @@ const SCENE = (() => {
     ctx = canvas.getContext("2d"); ctx.imageSmoothingEnabled = false;
     wall(); windowAt(60, 12); board();
     // the baker stands behind the counter: seen from the waist up, with the tools on the counter in front of them
+    // the spice shelf is on the wall, so it goes behind the baker
+    R(148, 26, 38, 2, "#a06d3e"); R(151, 18, 7, 8, "#f2c14e"); R(160, 20, 6, 6, "#e57373"); R(169, 17, 8, 9, "#81c784"); R(179, 21, 5, 5, "#9ad0ec");
     // drawn at double size so they're person-sized next to the counter (the counter comes up to their hips)
     if (st.baker && typeof BAKER_ART !== "undefined") {
       if (!bakerCanvas) { bakerCanvas = document.createElement("canvas"); bakerCanvas.width = 24; bakerCanvas.height = 32; }
