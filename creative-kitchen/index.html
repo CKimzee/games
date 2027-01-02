@@ -163,10 +163,10 @@
   <button class="btn" id="ideasClose" style="margin-top:12px">Close</button>
 </div></div>
 
-<script src="recipes.js?v=36"></script>
-<script src="kitchen.js?v=36"></script>
-<script src="icons.js?v=36"></script>
-<script src="bakers.js?v=36"></script>
+<script src="recipes.js?v=37"></script>
+<script src="kitchen.js?v=37"></script>
+<script src="icons.js?v=37"></script>
+<script src="bakers.js?v=37"></script>
 <script>
 (() => {
   const K = KITCHEN, S = SCENE, $ = id => document.getElementById(id);
@@ -329,8 +329,9 @@
       }
     }
     // the spice shelf on the wall: always open, one jar per spice once it arrives
-    Object.keys(K.STORE).filter(i => K.STORE[i] === "top" && o.pantry.has(i)).forEach((it, n) => {
-      const t = S.BOX.fridgeTop, b = document.createElement("button"); b.className = "item loose"; face(b, it); b.setAttribute("aria-label", N(it)); placeBox(b, { x: t.x + n * 18, y: t.y, w: 17, h: t.h + 1 }); b.style.fontSize = fs(11); b.onclick = () => { walk("fridge"); if (place(it)) { sfx.take(); say(`${E(it)} ${N(it)} on the counter.`); renderCounter(); } }; ui.appendChild(b); });
+    for (const [shelf, box, spot] of [["top", S.BOX.fridgeTop, "fridge"], ["pantryTop", S.BOX.pantryTop, "pantry"]]) Object.keys(K.STORE).filter(i => K.STORE[i] === shelf && o.pantry.has(i)).forEach((it, n) => {
+      const b = document.createElement("button"); b.className = "item loose"; face(b, it); b.setAttribute("aria-label", N(it)); placeBox(b, { x: box.x + n * 20, y: box.y, w: 18, h: box.h + 1 }); b.style.fontSize = fs(11);
+      b.onclick = () => { walk(spot); if (place(it)) { sfx.take(); say(`${E(it)} ${N(it)} on the counter.`); renderCounter(); } }; ui.appendChild(b); });
     const sp = Object.keys(K.STORE).filter(i => K.STORE[i] === "spices"), sb = S.BOX.spices, slot = sb.w / sp.length;
     sp.forEach((it, k) => {
       if (!o.pantry.has(it)) return;
@@ -476,7 +477,7 @@
     const box = $("recipeBody"), h = document.createElement("h3"), base = K.ITEMS[id][2] === "pantry"; box.replaceChildren(); h.textContent = N(id); box.append(pic(id, true), h);
     const note = t => { const d = document.createElement("div"); d.className = "note"; d.textContent = t; box.append(d); };
     const { all, show } = waysFor(id), list = base && !(ways[id] || []).length ? [] : show;
-    if (base && K.STORE[id]) note(`You'll find this ${K.STORE[id] === "top" ? "on top of" : "in"} the ${{ top: "fridge", pantry: "pantry", fridge: "fridge", freezer: "freezer", spices: "spice shelf" }[K.STORE[id]] || "kitchen"}.`);
+    if (base && K.STORE[id]) note(`You'll find this ${/top$/i.test(K.STORE[id]) ? "on top of" : "in"} the ${{ top: "fridge", pantryTop: "pantry", pantry: "pantry", fridge: "fridge", freezer: "freezer", spices: "spice shelf" }[K.STORE[id]] || "kitchen"}.`);
     list.forEach(([t, ins]) => {
       const row = document.createElement("div"); row.className = "way"; row.append(tile(ins[0]));
       if (ins[1]) { const p = document.createElement("b"); p.textContent = "+"; row.append(p, tile(ins[1])); }

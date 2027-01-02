@@ -1043,6 +1043,103 @@ ART["blendedWater"] = ["..........krrk..", ".........krkk...", "....kkkkkrk.....
                        "...kxxxxixXk....", "...kxixxxxXk....", "...kxxxxxxXk....", "...kxxxixxXk....", "....kxxxxXk.....", "....kXXXXXk.....", ".....kkkkk......"]   # foam on top and a straw, very fancy for water
 
 
+# ---------------- tomato, pasta and potato ----------------
+def _tomato():
+    g = G(); g.ell(8, 9, 6.2, 5, "r"); g.shade("r", "R", "right", 2); g.rect(4, 7, 5, 8, "p"); g.px(4, 9, "E"); g.px(6, 6, "E"); g.rect(5, 4, 11, 4, "G"); g.rect(7, 3, 9, 5, "G"); g.px(4, 5, "G"); g.px(12, 5, "G"); g.px(8, 2, "q"); g.px(9, 5, "q"); g.px(6, 5, "q"); return g.outline().rows()
+ART["tomato"] = _tomato()
+def _pasta():           # a tall glass jar of dry spaghetti
+    g = G(); g.rect(4, 1, 11, 2, "a"); g.rect(4, 2, 11, 2, "b"); g.rect(4, 3, 11, 14, "i"); g.rect(5, 4, 10, 14, "y")
+    for x in (6, 8, 10): g.rect(x, 4, x, 14, "o")
+    g.px(5, 4, "i"); g.px(8, 4, "i"); g.rect(4, 8, 11, 11, "w"); g.rect(5, 9, 9, 9, "r"); g.rect(5, 10, 8, 10, "h"); return g.outline().rows()
+ART["pasta"] = _pasta()
+def _potato(c="l", d="a", hi="m"):
+    g = G(); g.ell(7.4, 8.6, 6, 4.6, c); g.ell(10.4, 7.4, 4, 4, c); g.shade(c, d, "bottom", 2)
+    for x, y in [(4, 8), (9, 6), (11, 9), (7, 10), (13, 7)]: g.px(x, y, d)
+    for x, y in [(5, 6), (6, 5), (4, 7), (10, 4), (11, 4)]: g.px(x, y, hi)
+    return g.outline().rows()
+ART["potato"] = _potato()
+ART["tomatoSauce"] = jamjar("r", "R", lid="G")
+ART["ketchup"] = (lambda g: (g.rect(7, 0, 8, 1, "w"), g.rect(6, 2, 9, 3, "w"), g.px(9, 3, "h"), g.rect(5, 4, 10, 5, "r"), g.rect(4, 6, 11, 14, "r"), g.rect(10, 5, 11, 14, "R"), g.rect(4, 14, 11, 14, "R"), g.rect(4, 6, 4, 9, "E"), g.rect(5, 8, 10, 11, "w"), g.ell(8, 10, 1.8, 1.5, "r"), g.px(8, 8, "G"), g.outline())[-1].rows())(G())
+def soup(fill, dark, bits=(), back=None):       # a wide bowl, looking down at the soup
+    g = G()
+    if back: back(g)
+    g.ell(8, 7.4, 8, 3.6, "k"); g.ell(8, 7.4, 7, 2.7, "w"); g.ell(8, 7.6, 5.9, 1.9, fill); g.rect(3, 9, 12, 9, dark) if False else None
+    for y, x0 in [(9, 1), (10, 1), (11, 2), (12, 3), (13, 5)]:
+        for x in range(x0, 16 - x0):
+            if g.g[y][x] in ".k" or y > 9: g.px(x, y, "X" if x > 11 - (y - 9) // 2 else "x")
+    for x in range(1, 15):      # no white along the near edge: the bowl's own front is there
+        if g.g[9][x] == "w": g.px(x, 9, "x")
+    g.px(3, 10, "i"); g.px(3, 11, "i"); g.px(4, 11, "i")
+    for x, y in [(12, 8), (11, 8)]: g.px(x, y, dark)
+    for x, y, c in bits:
+        if y < 9: g.px(x, y, c)
+    return g.outline().rows()
+ART["tomatoSoup"] = soup("r", "R", [(5, 7, "f"), (6, 7, "f"), (7, 8, "f"), (8, 8, "f"), (9, 7, "f"), (4, 8, "E"), (8, 6, "E"), (10, 8, "G"), (7, 6, "G")])
+ART["pizzaDough"] = recolor(ART["pizza"], {"y": "r", "Y": "E", "o": "R", "E": "r"})
+ART["tomatoPizza"] = topped(ART["pizza"], [(5.4, 6.6, 1.9, 1.5, "r"), (10.4, 5.4, 1.8, 1.3, "r"), (11, 8.8, 1.9, 1.4, "r"), (6.4, 9.6, 1.9, 1.3, "r")], [(5, 6, "p"), (10, 5, "p"), (11, 8, "p"), (6, 9, "p"), (8, 7, "G"), (3, 8, "G"), (13, 6, "G"), (8, 4, "G")])
+def _soupsand():        # a bowl of tomato soup, and half a grilled cheese lying in front: a wide, low triangle with the cheese showing
+    g = from_rows(soup("r", "R", [(4, 7, "f"), (5, 7, "f"), (4, 8, "E"), (7, 7, "f"), (8, 7, "f"), (10, 6, "E")])[1:] + ["." * 16])   # the bowl sits a pixel higher, so more soup shows
+    g.poly([(2.4, 11), (8.6, 6), (10.4, 6), (16.6, 11)], "k"); g.rect(3, 10, 15, 15, "k")
+    g.poly([(4, 11.2), (8.8, 7.4), (10.2, 7.4), (15, 11.2)], "N"); g.poly([(6.4, 11.2), (9.2, 8.6), (9.8, 8.6), (12.6, 11.2)], "n"); g.px(9, 9, "C"); g.px(8, 10, "C"); g.px(11, 10, "C")
+    g.rect(4, 11, 14, 11, "m"); g.rect(4, 12, 14, 12, "y"); g.rect(4, 13, 14, 13, "m"); g.rect(4, 14, 14, 14, "N"); g.px(6, 13, "y"); g.px(11, 13, "y"); g.px(11, 14, "y"); return g.rows()
+ART["soupSandwich"] = _soupsand()
+ART["tomatoToaster"] = recolor(ART["chocToaster"], {"b": "r", "N": "E"}) if "b" in "".join(ART["chocToaster"]) else ART["chocToaster"]
+def noodles(extra=(), c="y", d="o", hi="Y"):    # a bowl of loopy noodles
+    return bowl(c, d, bits=[(x, y, d) for x, y in [(6, 4), (7, 4), (5, 5), (8, 5), (9, 4), (10, 5), (4, 7), (5, 7), (6, 6), (7, 7), (8, 7), (9, 7), (10, 7), (11, 6), (3, 9), (4, 9), (6, 9), (7, 9), (9, 9), (10, 9), (12, 8)]] + [(x, y, hi) for x, y in [(6, 5), (7, 5), (9, 5), (5, 6), (4, 8), (5, 8), (8, 8), (9, 8), (11, 8)]] + list(extra))
+ART["cookedPasta"] = noodles()
+ART["butteredNoodles"] = topped(noodles(), [(8, 4.4, 2.4, 1.5, "Y")], [(7, 4, "w"), (8, 4, "w"), (9, 5, "y"), (6, 7, "G"), (10, 7, "G"), (4, 8, "G"), (8, 8, "G")])
+ART["spaghetti"] = topped(noodles(), [(8, 4.6, 3.8, 2, "r")], [(4, 7, "r"), (8, 7, "r"), (11, 6, "r"), (7, 4, "E"), (6, 5, "E"), (9, 5, "R"), (10, 5, "R"), (8, 3, "G"), (5, 7, "R"), (8, 6, "r")])
+ART["chocPasta"] = topped(noodles(), [(8, 4.6, 3.8, 2, "b")], [(4, 7, "b"), (8, 7, "b"), (11, 6, "b"), (7, 4, "N"), (6, 5, "N"), (9, 5, "D"), (10, 5, "D"), (5, 7, "b"), (8, 6, "b")])
+def _mac():             # plump bent elbows in orange cheese, each with two dark cut ends
+    g = from_rows(bowl("O", "O")); inside = lambda x, y: y < 10 and g.g[y][x] not in ".k"
+    def elbow(x0, y0, up):
+        A = ["_YYyy_", "YyyyyO", "yy__yy", "bb__bb"] if up else ["bb__bb", "Yy__yy", "Yyyyyy", "_yyyo_"]
+        for dy, r in enumerate(A):
+            for dx, c in enumerate(r):
+                if c == "_": continue
+                x, y = x0 + dx, y0 + dy
+                if inside(min(15, x + 1), min(15, y + 1)) and g.g[min(15, y + 1)][min(15, x + 1)] == "O": g.px(x + 1, y + 1, "N")
+        for dy, r in enumerate(A):
+            for dx, c in enumerate(r):
+                if c != "_" and inside(x0 + dx, y0 + dy): g.px(x0 + dx, y0 + dy, "o" if c == "O" else c)
+    elbow(5, 2, True); elbow(1, 6, True); elbow(9, 6, True)
+    return g.rows()
+ART["macCheese"] = _mac()
+ART["bakedPasta"] = (lambda g: (g.rect(1, 5, 14, 8, "y"), g.rect(2, 4, 13, 4, "y"), [g.px(x, y, "n") for x, y in [(3, 5), (4, 5), (7, 4), (8, 5), (11, 5), (12, 6), (5, 7), (9, 7), (2, 7), (13, 8)]], [g.px(x, y, "r") for x, y in [(5, 5), (6, 6), (10, 6), (3, 7), (8, 8), (12, 8), (9, 4)]], [g.px(x, y, "Y") for x, y in [(4, 4), (10, 4), (2, 5), (7, 6), (11, 7)]], g.px(7, 7, "G"), g.px(12, 5, "G"),
+    g.rect(0, 9, 15, 10, "x"), g.rect(1, 11, 14, 13, "x"), g.rect(1, 13, 14, 13, "X"), g.rect(1, 9, 5, 9, "i"), g.outline())[-1].rows())(G())
+ART["noodleSoup"] = soup("r", "R", [(x, y, "y") for x, y in [(4, 7), (5, 7), (6, 8), (7, 8), (8, 7), (9, 7), (10, 8), (11, 7), (5, 9), (6, 6), (7, 6), (9, 9), (10, 6)]] + [(8, 8, "G"), (4, 8, "G"), (11, 8, "G"), (5, 8, "Y"), (9, 8, "Y")])
+def _baked(extra=()):   # split down the middle and fluffy
+    g = from_rows(_potato("N", "a", "n")); g.ell(8, 6.6, 5, 2.6, "b"); g.ell(8, 6.4, 4.4, 2.2, "u"); g.px(5, 6, "w"); g.px(7, 5, "w"); g.px(10, 6, "w"); g.px(9, 7, "m"); g.px(6, 7, "m")
+    for x, y, c in extra: g.px(x, y, c)
+    return g.outline().rows()
+ART["bakedPotato"] = _baked([(7, 5, "Y"), (8, 5, "Y"), (7, 6, "y"), (8, 6, "y"), (9, 6, "y")])
+ART["loadedPotato"] = _baked([(x, y, c) for x, y, c in [(5, 6, "y"), (6, 5, "y"), (7, 5, "O"), (8, 5, "y"), (9, 5, "O"), (10, 6, "y"), (6, 6, "O"), (7, 6, "y"), (8, 6, "y"), (9, 6, "y"), (6, 7, "y"), (9, 7, "O"), (8, 7, "G"), (7, 7, "G"), (4, 8, "y"), (4, 9, "y"), (11, 8, "y"), (11, 7, "y"), (8, 4, "G"), (10, 5, "G")]])
+ART["mashedPotato"] = bowl("u", "m", bits=[(7, 4, "y"), (8, 4, "y"), (9, 4, "y"), (7, 5, "o"), (8, 5, "y"), (9, 5, "o"), (8, 6, "y"), (5, 6, "w"), (4, 8, "w"), (6, 8, "w"), (10, 7, "w"), (11, 8, "G"), (6, 5, "G"), (8, 8, "G")])
+def _fries(box="r", dark="R", extra=()):
+    g = G()
+    for x, t in [(3, 4), (5, 2), (7, 3), (9, 1), (11, 3)]: g.rect(x - 1, t - 1, x + 2, 9, "k"); g.rect(x, t, x + 1, 9, "y"); g.rect(x + 1, t, x + 1, 9, "o"); g.px(x, t, "Y")
+    g.poly([(2, 7.5), (14, 7.5), (12.6, 15), (3.4, 15)], box); [g.px(x, 7, box) for x in (2, 3, 12, 13)]; g.rect(11, 8, 12, 14, dark); g.rect(7, 10, 8, 12, "w")
+    for x, y, c in extra: g.px(x, y, c)
+    return g.outline().rows()
+ART["fries"] = _fries()
+ART["cheeseFries"] = _fries("x", "X", [(x, y, "O") for x, y in [(3, 5), (4, 5), (5, 4), (6, 4), (7, 4), (8, 4), (9, 3), (10, 3), (5, 5), (6, 5), (7, 5), (8, 5), (9, 4), (10, 4), (11, 5), (12, 5), (9, 5), (10, 5), (4, 6), (7, 6), (8, 7), (10, 6), (12, 6), (5, 6)]] + [(5, 4, "Y"), (9, 3, "Y")])
+ART["ketchupFries"] = _fries("w", "h", [(x, y, "r") for x, y in [(3, 4), (4, 4), (5, 3), (6, 3), (5, 4), (6, 4), (7, 4), (8, 4), (9, 3), (10, 3), (9, 2), (10, 2), (11, 4), (12, 4), (8, 5), (5, 5), (11, 5), (7, 10), (8, 10), (7, 11), (8, 11), (7, 12), (8, 12)]] + [(5, 3, "E"), (9, 2, "E")])
+def _chips():           # a crinkly bag with a chip on the front, and a few chips spilled out beside it
+    g = G(); g.rect(3, 1, 11, 13, "r"); g.rect(3, 1, 11, 1, "e"); [g.px(x, 1, "z") for x in (4, 6, 8, 10)]; g.rect(3, 2, 11, 2, "E"); g.rect(3, 12, 11, 12, "R"); g.rect(10, 3, 11, 12, "R"); g.rect(3, 13, 11, 13, "e"); g.px(3, 5, "E"); g.px(3, 6, "E"); g.px(4, 4, "E")
+    g.ell(7, 7, 3.4, 2.7, "w"); g.ell(7, 7, 2.6, 1.9, "y"); g.px(6, 6, "Y"); g.px(7, 6, "Y"); g.px(8, 7, "o"); g.px(7, 8, "o"); g.outline()
+    for cx, cy, rx, ry in [(12.4, 11, 2.7, 1.7), (9, 13.4, 3.1, 1.6)]: g.ell(cx, cy, rx + .9, ry + .9, "k"); g.ell(cx, cy, rx, ry, "y"); g.px(int(cx - 1), int(cy - 1), "Y"); g.px(int(cx), int(cy - 1), "Y"); g.px(int(cx + 1), int(cy), "n"); g.px(int(cx - 1), int(cy + .6), "o"); g.px(int(cx), int(cy + .6), "o")
+    return g.rows()
+ART["potatoChips"] = _chips()
+ART["hashBrowns"] = (lambda g: ([(g.ell(cx, cy, 6.3, 3.6, "k"), g.ell(cx, cy, 5.5, 2.8, "N"), g.ell(cx, cy - .6, 5.3, 2.2, "n"), [g.px(int(cx + dx), int(cy + dy), c) for dx, dy, c in [(-3, -1, "y"), (-1, -2, "Y"), (1, -1, "y"), (3, -2, "y"), (-2, 0, "a"), (2, 0, "a"), (0, 0, "y"), (4, -1, "a"), (-4, 0, "Y")]]) for cx, cy in [(8, 11), (8, 6.4)]], g.outline())[-1].rows())(G())
+ART["potatoSoup"] = soup("f", "c", [(5, 7, "y"), (6, 7, "O"), (9, 7, "y"), (7, 8, "G"), (10, 8, "G"), (8, 6, "G"), (4, 8, "u"), (5, 8, "u"), (11, 7, "O"), (8, 8, "y"), (6, 9, "u")])
+def _shakefries():
+    g = G()
+    for x, t in [(5, 1), (8, 0), (11, 2)]: g.rect(x - 1, t, x + 2, 6, "k"); g.rect(x, t, x + 1, 6, "y"); g.rect(x + 1, t, x + 1, 6, "o"); g.px(x, t, "Y")
+    g.ell(8, 6, 5, 2, "k"); g.ell(8, 6.3, 4.2, 1.6, "w"); [g.rect(x, 4, x + 1, 5, "y") for x in (5, 8)]; g.px(11, 5, "y")
+    g.poly([(3, 7), (13, 7), (11.4, 14.6), (4.6, 14.6)], "p"); g.shade("p", "P", "right"); g.rect(3, 7, 12, 7, "i"); g.px(5, 9, "w"); g.px(5, 10, "w"); g.px(5, 11, "w"); return g.outline().rows()
+ART["shakeFries"] = _shakefries()
+ART["potatoPop"] = frosty(topped(_potato("l", "a", "m"), (), [(6, 7, "i"), (9, 8, "i"), (4, 9, "i"), (11, 6, "i")]), 9)
+
 # ---------------- write icons.js and a contact sheet ----------------
 used = sorted(set("".join("".join(r) for r in ART.values())) - {"."})
 pal = {k: PAL[k] for k in used}

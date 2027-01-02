@@ -12,6 +12,7 @@ const SCENE = (() => {
     fridge:  { x: 192, y: 50, w: 42, h: 68 },
     fridgeIn:{ x: 195, y: 53, w: 36, h: 62 },
     freezer: { x: 192, y: 18, w: 42, h: 31 },
+    pantryTop: { x: 8, y: 3, w: 40, h: 16 },     // and on top of the pantry
     fridgeTop: { x: 194, y: 2, w: 38, h: 16 },    // things that live on top of the fridge, always in reach
     bowl:    { x: 60,  y: 52, w: 30, h: 24 },
     pan:     { x: 100, y: 58, w: 38, h: 18 },
