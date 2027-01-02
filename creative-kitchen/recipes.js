@@ -696,12 +696,22 @@ const KITCHEN = (() => {
     "hand:cone_vc+strawberryIce": "Vanilla, strawberry and chocolate together is called Neapolitan!"
   };
   for (const m of CONES) if (m.length === 3) for (const x in ICE) SAY[key("hand", ["cone_" + m, ICE[x][0]])] = "Four scoops? Wobble, wobble… SPLAT! They all fell over.";
-  const sayFor = (tool, ins, out) => SAY[key(tool, ins)] || (out === "burnt" ? "Oops! It was already baked. Now it's burnt crumbs!" : null);
+  const sayFor = (tool, ins, out) => SAY[key(tool, ins)] || (toppled(tool, ins) ? "That's too many scoops! Wobble, wobble… SPLAT!" : SAY[key(tool, used(tool, ins))]) || (out === "burnt" ? "Oops! It was already baked. Now it's burnt crumbs!" : null);
   const BY = new Map(RECIPES.map(([t, ins, out]) => [key(t, ins), out]));
-  const make = (tool, ins) => BY.get(key(tool, ins)) || null;
+  // ice cream is ice cream: a cone, or any flavor, works wherever plain ice cream does. A combination with its own recipe always wins,
+  // then the flavors really on the cone, then vanilla. (Not vanilla in the bowl: stirring strawberries into chocolate isn't strawberry ice cream.)
+  const scoops = i => i.startsWith("cone_") ? [...new Set(i.slice(5))].map(f => ICE[f][0]) : [];
+  const toppled = (tool, ins) => tool === "hand" && ins.length === 2 && ins.every(i => i.startsWith("cone_"));
+  function used(tool, ins) {   // the ingredients as the recipe knows them
+    if (BY.has(key(tool, ins)) || toppled(tool, ins)) return ins;
+    const at = ins.findIndex(i => i.startsWith("cone_") || i === "strawberryIce" || i === "chocIce"); if (at < 0) return ins;
+    for (const f of [...scoops(ins[at]), ...(tool === "bowl" ? [] : ["iceCream"])]) { const t = ins.slice(); t[at] = f; if (BY.has(key(tool, t))) return t; }
+    return ins;
+  }
+  const make = (tool, ins) => BY.get(key(tool, used(tool, ins))) || (toppled(tool, ins) ? "meltedIceCream" : null);
   const GOALS = [...new Set(RECIPES.map(r => r[2]))].filter(i => ITEMS[i][2] !== "pantry");   // everything there is to discover
   // things that happen to the kitchen itself: they count as discoveries, but nothing lands on the counter
   const EFFECTS = new Set(["cleanOven"]);
-  return { ITEMS, TOOLS, RECIPES, STORE, START, UNLOCKS, GOALS, EFFECTS, make, key, sayFor };
+  return { ITEMS, TOOLS, RECIPES, STORE, START, UNLOCKS, GOALS, EFFECTS, make, key, used, sayFor };
 })();
 if (typeof module !== "undefined") module.exports = KITCHEN;

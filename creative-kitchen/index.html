@@ -156,10 +156,10 @@
   <button class="btn" id="ideasClose" style="margin-top:12px">Close</button>
 </div></div>
 
-<script src="recipes.js?v=33"></script>
-<script src="kitchen.js?v=33"></script>
-<script src="icons.js?v=33"></script>
-<script src="bakers.js?v=33"></script>
+<script src="recipes.js?v=34"></script>
+<script src="kitchen.js?v=34"></script>
+<script src="icons.js?v=34"></script>
+<script src="bakers.js?v=34"></script>
 <script>
 (() => {
   const K = KITCHEN, S = SCENE, $ = id => document.getElementById(id);
@@ -193,7 +193,7 @@
   const save = () => { if (cur === null) return; store.set("found", [...found]); store.set("counter", counter); store.set("ways", ways); };
   // how each thing has been made in this kitchen: item id -> the recipe keys used, for the book
   let ways = {};
-  function learn(t, ins, out) { const k = K.key(t, ins), w = ways[out] || (ways[out] = []); if (!w.includes(k)) w.push(k); }
+  function learn(t, ins, out) { const k = K.key(t, K.used(t, ins)), w = ways[out] || (ways[out] = []); if (!w.includes(k)) w.push(k); }
   function open() {
     const pantry = new Set(K.START.pantry), tools = new Set(K.START.tools);
     for (const u of K.UNLOCKS) if (found.size >= u.at) { (u.pantry || []).forEach(x => pantry.add(x)); (u.tools || []).forEach(x => tools.add(x)); }
