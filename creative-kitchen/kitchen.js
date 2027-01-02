@@ -12,6 +12,7 @@ const SCENE = (() => {
     fridge:  { x: 192, y: 50, w: 42, h: 68 },
     fridgeIn:{ x: 195, y: 53, w: 36, h: 62 },
     freezer: { x: 192, y: 18, w: 42, h: 31 },
+    fridgeTop: { x: 194, y: 2, w: 38, h: 16 },    // things that live on top of the fridge, always in reach
     bowl:    { x: 60,  y: 52, w: 30, h: 24 },
     pan:     { x: 100, y: 58, w: 38, h: 18 },
     oven:    { x: 98,  y: 82, w: 42, h: 36 },
@@ -132,7 +133,7 @@ const SCENE = (() => {
     }
     if (open) {
       R(x + 3, y + 35, w - 6, 62, "#f4fbff"); R(x + 3, y + 35, w - 6, 2, "#ffffff");
-      for (const yy of [y + 50, y + 65, y + 81]) { R(x + 3, yy, w - 6, 1, "#bcd3de"); R(x + 3, yy + 1, w - 6, 1, "#e2eef3"); }
+      for (const yy of [y + 55, y + 76]) { R(x + 3, yy, w - 6, 1, "#bcd3de"); R(x + 3, yy + 1, w - 6, 1, "#e2eef3"); }
       R(x + w, y + 33, 6, 66, body); R(x + w + 5, y + 33, 1, 66, dark); R(x + w + 2, y + 50, 2, 14, light);   // the door, swung out to the right
       return;
     }

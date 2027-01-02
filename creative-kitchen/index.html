@@ -33,6 +33,7 @@
   .zone { border-radius: 10px; pointer-events: none; }   /* drop targets are found by position, so taps pass through to doors */
   .zone.drop { outline: 3px solid #6bbf59; background: rgba(107,191,89,0.18); }
   .door, .shut { background: transparent; border: 0; padding: 0; cursor: pointer; }
+  .item.loose { background: none !important; border: 0 !important; align-items: flex-end !important; } .item.loose img { width: 94%; height: auto; }
   .item { display: flex; align-items: center; justify-content: center; background: rgba(255,250,240,0.92); border: 2px solid #d9a66b; border-radius: 10px; padding: 0; cursor: pointer; line-height: 1; }
   .tray { position: absolute; display: flex; gap: 3px; align-items: center; justify-content: center; pointer-events: none; }
   .tray .chip img.px, .tray .go { flex: none; }
@@ -64,6 +65,11 @@
   .found button { font: inherit; color: inherit; border: 0; cursor: pointer; text-align: left; box-shadow: 0 2px 0 #e3c9a0; } .found button img.px { width: 1.4em; height: 1.4em; display: inline-block; vertical-align: -0.35em; }
   .found span, .found button { background: #fff; border-radius: 10px; padding: 4px 8px; font-size: 15px; }
   .found span.q { color: #b9a58c; }
+  #bookTop { position: sticky; top: -18px; z-index: 2; background: #fff7ea; margin: -16px -16px 8px; padding: 16px 16px 4px; border-radius: 22px 22px 0 0; } #bookX { float: right; width: 46px; height: 42px; padding: 0; margin-left: 8px; } #bookTop h3 { margin: 0; }
+  #bookNav { display: flex; gap: 8px; justify-content: center; margin: 4px 0 12px; } #bookPrev, #bookNext { min-width: 64px; }
+  .chapters, .dishes { display: grid; gap: 9px; } .chapters { grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); } .dishes { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+  .chapter, .dish { font: inherit; color: inherit; background: #fff; border: 0; border-radius: 14px; padding: 9px 5px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; box-shadow: 0 2px 0 #e3c9a0; line-height: 1.2; box-sizing: border-box; min-width: 0; } .chapter { cursor: pointer; font-weight: 800; font-size: 15px; justify-content: space-between; } .chapter small { font-weight: 600; opacity: .8; } .dish { font-size: 12.5px; font-weight: 700; min-height: 92px; } button.dish { cursor: pointer; } .dish.no { background: rgba(255,255,255,.45); box-shadow: none; justify-content: center; font-size: 26px; opacity: .7; }
+  .chapter i, .dish i { font-style: normal; font-size: 34px; line-height: 1; } .chapter i img, .dish i img { width: 48px; height: 48px; image-rendering: pixelated; display: block; } .chapter i img { width: 64px; height: 64px; }
   .note { font-size: 15px; font-weight: 600; opacity: .85; margin: 8px 0; }
   #recipe { z-index: 42; } #recipeBody { text-align: center; } #recipeBody i { font-style: normal; font-size: 40px; line-height: 1; display: block; } #recipeBody i img { width: 56px; height: 56px; image-rendering: pixelated; display: block; margin: 0 auto; } #recipeBody i.big { font-size: 90px; } #recipeBody i.big img { width: 112px; height: 112px; } #recipeBody h3 { margin: 6px 0 10px; }
   .way { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 8px 0; background: rgba(255,255,255,.55); border-radius: 16px; padding: 10px 6px; } .way > b { font-size: 22px; flex: none; }
@@ -142,7 +148,7 @@
 </div></div>
 
 <div class="overlay" id="book"><div class="card">
-  <h3>📖 Discoveries</h3><div class="note">Tap anything you've found to see how it's made.</div><div id="bookList"></div>
+  <div id="bookTop"><button class="btn" id="bookX" aria-label="Close the book">✕</button><h3 id="bookTitle">📖 Discoveries</h3><div class="note" id="bookNote"></div><div id="bookNav"><button class="btn" id="bookPrev" aria-label="Chapter before">◀</button><button class="btn" id="bookAll">📖 Chapters</button><button class="btn" id="bookNext" aria-label="Next chapter">▶</button></div></div><div id="bookList"></div>
   <button class="btn" id="bookClose" style="margin-top:12px">Close</button>
 </div></div>
 <div class="overlay" id="recipe"><div class="card">
@@ -156,10 +162,10 @@
   <button class="btn" id="ideasClose" style="margin-top:12px">Close</button>
 </div></div>
 
-<script src="recipes.js?v=34"></script>
-<script src="kitchen.js?v=34"></script>
-<script src="icons.js?v=34"></script>
-<script src="bakers.js?v=34"></script>
+<script src="recipes.js?v=35"></script>
+<script src="kitchen.js?v=35"></script>
+<script src="icons.js?v=35"></script>
+<script src="bakers.js?v=35"></script>
 <script>
 (() => {
   const K = KITCHEN, S = SCENE, $ = id => document.getElementById(id);
@@ -309,7 +315,7 @@
         if (name === "pantry") { const d2 = document.createElement("button"); d2.className = "shut"; d2.setAttribute("aria-label", "Close the pantry"); placeBox(d2, { x: S.BOX.pantry.x + S.BOX.pantry.w, y: S.BOX.pantry.y, w: 7, h: S.BOX.pantry.h }); d2.onclick = shut; ui.appendChild(d2); }
         // what's inside: two to a shelf
         const items = Object.keys(K.STORE).filter(i => K.STORE[i] === name && o.pantry.has(i)), inb = S.BOX[inside];
-        const [rows, cols] = name === "pantry" ? [4, 2] : [4, 3], rowH = inb.h / rows, colW = inb.w / cols, sz = Math.min(17, rowH - 5, colW - 2);
+        const [rows, cols] = name === "pantry" ? [4, 2] : [3, 3], rowH = inb.h / rows, colW = inb.w / cols, sz = Math.min(17, rowH - 5, colW - 1);
         items.forEach((it, k) => {
           const r = Math.floor(k / cols), c = k % cols, b = document.createElement("button"); b.className = "item"; face(b, it); b.title = N(it); b.setAttribute("aria-label", N(it));
           placeBox(b, { x: inb.x + c * colW + (colW - sz) / 2, y: inb.y + r * rowH + (rowH - sz) / 2 - 1, w: sz, h: sz }); b.style.fontSize = fs(sz * 0.62);
@@ -320,6 +326,8 @@
       }
     }
     // the spice shelf on the wall: always open, one jar per spice once it arrives
+    Object.keys(K.STORE).filter(i => K.STORE[i] === "top" && o.pantry.has(i)).forEach((it, n) => {
+      const t = S.BOX.fridgeTop, b = document.createElement("button"); b.className = "item loose"; face(b, it); b.setAttribute("aria-label", N(it)); placeBox(b, { x: t.x + n * 18, y: t.y, w: 17, h: t.h + 1 }); b.style.fontSize = fs(11); b.onclick = () => { walk("fridge"); if (place(it)) { sfx.take(); say(`${E(it)} ${N(it)} on the counter.`); renderCounter(); } }; ui.appendChild(b); });
     const sp = Object.keys(K.STORE).filter(i => K.STORE[i] === "spices"), sb = S.BOX.spices, slot = sb.w / sp.length;
     sp.forEach((it, k) => {
       if (!o.pantry.has(it)) return;
@@ -435,18 +443,20 @@
   document.addEventListener("pointerup", endDrag); document.addEventListener("pointercancel", endDrag);
 
   // ---------- book and order board ----------
-  const GROUPS = { mixes: "Mixes", baked: "Baked", cooked: "From the pan", drinks: "Drinks", frozen: "Frozen", toasted: "From the toaster", treats: "Put together", silly: "Silly surprises" };
-  $("bookBtn").onclick = () => {
-    const box = $("bookList"); box.replaceChildren();
-    Object.entries(GROUPS).forEach(([g, label]) => {
-      const ids = Object.keys(K.ITEMS).filter(i => K.ITEMS[i][2] === g);
-      const h = document.createElement("div"); h.className = "grp"; h.textContent = `${label}: ${ids.filter(i => found.has(i)).length} of ${ids.length}`;
-      const f = document.createElement("div"); f.className = "found";
-      ids.forEach(i => { const s = document.createElement(found.has(i) ? "button" : "span"); if (found.has(i)) { face(s, i); s.append(" " + N(i)); s.onclick = () => openRecipe(i, true); } else { s.textContent = "❔ ???"; s.className = "q"; } f.appendChild(s); });
-      box.append(h, f);
-    });
-    $("book").classList.add("show");
-  };
+  // the book opens on its chapters; each chapter is a page of pictures, drawn only when it's opened
+  const dish = id => { const on = found.has(id), e = document.createElement(on ? "button" : "span"); e.className = "dish" + (on ? "" : " no"); if (on) { const i = document.createElement("i"); face(i, id); e.append(i, N(id)); e.onclick = () => openRecipe(id, true); } else e.textContent = "❔"; return e; };
+  function bookPage(n) {   // n: a chapter, or null for the cover
+    const box = $("bookList"), C = K.CHAPTERS; box.replaceChildren(); box.className = n === null ? "chapters" : "dishes"; $("bookNav").style.display = n === null ? "none" : "";
+    if (n === null) {
+      $("bookTitle").textContent = "📖 Discoveries"; $("bookNote").textContent = `${found.size} of ${K.GOALS.length} found. Pick a chapter!`;
+      C.forEach((c, k) => { const got = c.ids.filter(i => found.has(i)), b = document.createElement("button"), i = document.createElement("i"), s = document.createElement("small"); b.className = "chapter"; if (got.length) face(i, got[0]); else i.textContent = "❔"; s.textContent = (got.length === c.ids.length ? "⭐ " : "") + `${got.length} of ${c.ids.length}`; b.append(i, c.name, s); b.onclick = () => bookPage(k); box.append(b); });
+    } else {
+      const c = C[n]; $("bookTitle").textContent = c.name; $("bookNote").textContent = `${c.ids.filter(i => found.has(i)).length} of ${c.ids.length} found. Tap one to see how it's made.`; c.ids.forEach(i => box.append(dish(i)));
+      $("bookPrev").onclick = () => bookPage((n + C.length - 1) % C.length); $("bookNext").onclick = () => bookPage((n + 1) % C.length); $("bookAll").onclick = () => bookPage(null);
+    }
+    $("book").scrollTop = 0; const card = $("book").querySelector(".card"); if (card) card.scrollTop = 0;
+  }
+  $("bookBtn").onclick = () => { bookPage(null); $("book").classList.add("show"); };
   // one page of the book: how something is made, in pictures. Tap an ingredient to see how that is made.
   let trail = [];
   const pic = (id, big) => { const e = document.createElement("i"); if (big) e.className = "big"; face(e, id); return e; };
@@ -462,7 +472,7 @@
     const box = $("recipeBody"), h = document.createElement("h3"), base = K.ITEMS[id][2] === "pantry"; box.replaceChildren(); h.textContent = N(id); box.append(pic(id, true), h);
     const note = t => { const d = document.createElement("div"); d.className = "note"; d.textContent = t; box.append(d); };
     const { all, show } = waysFor(id), list = base && !(ways[id] || []).length ? [] : show;
-    if (base && K.STORE[id]) note(`You'll find this in the ${{ pantry: "pantry", fridge: "fridge", freezer: "freezer", spices: "spice shelf" }[K.STORE[id]] || "kitchen"}.`);
+    if (base && K.STORE[id]) note(`You'll find this ${K.STORE[id] === "top" ? "on top of" : "in"} the ${{ top: "fridge", pantry: "pantry", fridge: "fridge", freezer: "freezer", spices: "spice shelf" }[K.STORE[id]] || "kitchen"}.`);
     list.forEach(([t, ins]) => {
       const row = document.createElement("div"); row.className = "way"; row.append(tile(ins[0]));
       if (ins[1]) { const p = document.createElement("b"); p.textContent = "+"; row.append(p, tile(ins[1])); }
@@ -473,6 +483,7 @@
   }
   $("recipeBack").onclick = () => { trail.pop(); openRecipe(trail.pop()); };
   $("recipeClose").onclick = () => $("recipe").classList.remove("show");
+  $("bookX").onclick = () => $("book").classList.remove("show");
   $("bookClose").onclick = () => $("book").classList.remove("show");
   function openIdeas() {
     const o = open(), have = new Set([...o.pantry, ...found]);

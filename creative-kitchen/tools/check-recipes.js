@@ -30,3 +30,7 @@ console.log("finished things (lead nowhere):", leaves.map(i => K.ITEMS[i][1]).jo
 const oddLeaves = leaves.filter(i => ["pantry", "mixes"].includes(K.ITEMS[i][2]));
 if (oddLeaves.length) { console.log("mixes or pantry items that lead nowhere:", oddLeaves.join(", ")); problems++; }
 console.log(problems ? problems + " problems" : "all good");
+
+// every discovery sits in exactly one chapter of the book
+{ const K = require("../recipes.js"), all = K.CHAPTERS.flatMap(c => c.ids), lost = K.GOALS.filter(g => !all.includes(g)), extra = all.filter((i, n) => !K.GOALS.includes(i) || all.indexOf(i) !== n);
+  console.log(lost.length || extra.length ? `BOOK PROBLEM: not in a chapter: ${lost}; twice or unknown: ${extra}` : `book: ${K.CHAPTERS.length} chapters, every discovery in one`); }

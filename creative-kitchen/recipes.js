@@ -176,7 +176,7 @@ const KITCHEN = (() => {
   ];
   // where each base ingredient is kept (more storage, like a fruit bowl or spice rack, can join later)
   const STORE = { flour: "pantry", sugar: "pantry", chocolate: "pantry", banana: "pantry", bread: "pantry", oats: "pantry", rice: "pantry", peanutButter: "pantry",
-    egg: "fridge", butter: "fridge", milk: "fridge", strawberry: "fridge", apple: "fridge", lemon: "fridge", blueberry: "fridge", yogurt: "fridge", cheese: "fridge", tapWater: "fridge",
+    egg: "fridge", butter: "fridge", milk: "fridge", strawberry: "fridge", apple: "fridge", lemon: "fridge", blueberry: "fridge", yogurt: "fridge", cheese: "fridge", tapWater: "top",
     ice: "freezer", cinnamon: "spices", vanilla: "spices", sprinkles: "spices", honey: "spices" };
   // the kitchen opens up as you discover things: start small so the first choices aren't overwhelming
   const START = { pantry: ["flour", "egg", "sugar", "butter"], tools: ["hand", "bowl", "oven"] };
@@ -711,7 +711,24 @@ const KITCHEN = (() => {
   const make = (tool, ins) => BY.get(key(tool, used(tool, ins))) || (toppled(tool, ins) ? "meltedIceCream" : null);
   const GOALS = [...new Set(RECIPES.map(r => r[2]))].filter(i => ITEMS[i][2] !== "pantry");   // everything there is to discover
   // things that happen to the kitchen itself: they count as discoveries, but nothing lands on the counter
+  // the book's chapters. Every discovery belongs to exactly one (tools/check-recipes.js checks); anything silly goes in the last one by itself.
+  const CHAPTERS = [
+    ["Ice Cream", "iceCream strawberryIce chocIce sundae strawberrySundae blueberrySundae caramelSundae brownieSundae rainbowSundae waffleSundae bananaSplit cookiesCream iceCreamSandwich iceCreamCake froyo honeyFroyo strawberryFroyo blueberryFroyo sprinkleFroyo chipFroyo cookieFroyo granolaFroyo " + CONES.map(m => "cone_" + m).join(" ")],
+    ["Frozen Treats", "snow snowCone blueberrySnowCone chocSnowCone sorbet blueberrySorbet fruitPop lemonPop icePop yogurtPop blueberryYogurtPop puddingPop frozenBanana chocoBananaPop frozenBerries"],
+    ["Drinks", "chocMilk strawberryMilk vanillaMilk oatMilk warmMilk honeyMilk frostyMilk hotChoc cinnamonCocoa fancyCocoa marshmallowCocoa icedChoc frappe eggnog holidayNog milkshake strawberryShake chocShake pbShake cookieShake bananaSmoothie berryBanana blueberrySmoothie fruitSmoothie berryYogurtShake appleJuice lemonade pinkLemonade blueberryLemonade frozenLemonade partyPunch slushie bananaSlushie appleSlushie berrySlushie"],
+    ["Cookies and Bars", "cookie frostedCookie sprinkleCookie dippedCookie chipCookie oatCookie snickerdoodle pbCookie noBake pbNoBake sprinkleNoBake cookieStack milkAndCookies brownie granolaBar crispyTreat smore"],
+    ["Cakes and Muffins", "sponge frostedCake strawberryCake chocCake funfettiCake birthdayCake shortcake trifle appleCake lemonCake lemonDrizzle cupcake pinkCupcake fancyCupcake sprinkleCupcake cheesecake strawberryCheesecake meringue pavlova muffin chocMuffin blueberryMuffin toastedMuffin"],
+    ["Pies, Donuts and Pastries", "crust strawberryPie applePie blueberryPie berryPie chocPie pieALaMode jamTart lemonTart lemonMeringue crumble appleCrumble croissant cinnamonRoll frostedRoll churro donut chocDonut pinkDonut sprinkleDonut powderedDonut jellyDonut cinnamonDonut"],
+    ["Pancakes and Waffles", "pancake pancakeStack butterStack syrupPancakes honeyPancakes strawberryPancakes blueberryPancakes bananaPancakes applePancakes fancyPancakes chipPancakes confettiPancakes waffle syrupWaffle honeyWaffle strawberryWaffle blueberryWaffle cloudWaffle frenchToast fancyFrenchToast berryFrenchToast syrupFrenchToast crepe crepeStrawberry"],
+    ["Eggs, Oatmeal and Yogurt", "friedEgg scrambled omelet eggInHole eggsOnToast breakfastPlate oatmeal bananaOatmeal honeyOatmeal blueberryOatmeal strawberryOatmeal appleOatmeal chocOatmeal granola strawberryYogurt blueberryYogurt honeyYogurt parfait strawberryParfait blueberryParfait"],
+    ["Toast, Lunch and Rice", "toast butteredToast jamToast blueberryJamToast honeyToast cinnamonToast pbToast pbBananaToast pbSandwich pbj pbHoney grilledCheese cheesyBread pizza bananaBread toastedBananaBread applePlate cookedRice friedRice chocRice puffedRice"],
+    ["Fruit and Pudding", "fruitSalad bakedApple appleALaMode butteryApples cinnamonApples applesauce cinnamonApplesauce applePB caramelBanana custard chocCustard chocCoveredCustard vanillaPudding chocPudding bananaPudding ricePudding dirtCup puddingCookie bananaCream"],
+    ["Candy and Chocolate", "caramel caramelApple meltedChoc chocShavings chocStrawberry chocApple pbCup oatFudge marshmallow toastedMarshmallow"],
+    ["Toppings, Syrups and Jams", "cream whipped frosting pinkFrosting chocFrosting powderedSugar cinnamonSugar sugarWater syrup chocSyrup strawberrySauce blueberrySyrup strawberryPuree blueberryPuree jam blueberryJam lemonCurd sugaredBerries berryMix cookieCrumbs"],
+    ["Batters and Doughs", "batter cakeBatter chocBatter lemonBatter funfettiBatter crepeBatter pastry cookieDough chipDough oatDough snickerDough pbDough oatMix chocOatMix crumbleMix custardMix cheesecakeMix beatenEgg meringueMix"],
+    ["Silly Surprises", GOALS.filter(i => ITEMS[i][2] === "silly").join(" ")]
+  ].map(([name, ids]) => ({ name, ids: ids.split(" ") }));
   const EFFECTS = new Set(["cleanOven"]);
-  return { ITEMS, TOOLS, RECIPES, STORE, START, UNLOCKS, GOALS, EFFECTS, make, key, used, sayFor };
+  return { ITEMS, TOOLS, RECIPES, STORE, START, UNLOCKS, GOALS, CHAPTERS, EFFECTS, make, key, used, sayFor };
 })();
 if (typeof module !== "undefined") module.exports = KITCHEN;
